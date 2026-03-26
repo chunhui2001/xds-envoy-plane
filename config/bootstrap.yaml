@@ -1,0 +1,300 @@
+logger:
+  log_level: debug
+  log_output: console,file
+  log_dir: ./logs
+  log_file_name: log.log
+  log_file_format: txt
+  log_file_max_backups: 100 # 个
+  log_file_max_size: 600 # mib
+  log_file_max_age: 30 # day
+
+redis:
+  #redis_mode: "disable"
+  redis_mode: "standalone"
+  redis_host: 127.0.0.1:6579
+  # redis_url: redis://<user>:<pass>@localhost:6379/<db>
+  #redis_password: cc
+  redis_password:
+  redis_database: 0
+  redis_max_idle: 30
+  redis_max_active: 30
+  redis_idle_timeout: 200s
+  ### just redis sentinel mode have master name
+  redis_master_name: __my_redis_master_name_here__
+  redis_addrs: 127.0.0.1:6381,127.0.0.1:6382,127.0.0.1:6383,127.0.0.4:6384,127.0.0.1:6385
+  ### to route commands by latency or randomly, enable one of the following.
+  redis_route_by_latency: false
+  redis_route_randomly: true
+
+click_house:
+  server: "127.0.0.1:19000"
+  database: "default"
+  username: "default"
+  password: "123456"
+  dial_timeout: 5s
+
+etcd_conf:
+  server: 127.0.0.1:2379
+
+clusters:
+  - cluster_name: access_log_cluster
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: rls_server
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: ext-authz-cluster
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: shadow-service
+    host_name: ""
+    discover_type: eds
+    protocol: http
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18081
+        weight: 100
+  - cluster_name: ext_proc_cluster
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+
+listeners:
+  - listener_name: listener_http
+    listener_port: 10010
+    route_name: main_route
+    grpc_enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      #- EXTProcFilter
+    clusters:
+      - cluster_name: envoy_site
+        service_name: EnvoySiteService
+        host_name: www.envoyproxy.io
+        port: 443
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        routers:
+          - prefix: "/envoy"
+            prefix_rewrite: "/"
+          - prefix: "/images"
+            prefix_rewrite: "/images"
+          - prefix: "/theme"
+            prefix_rewrite: "/theme"
+      - cluster_name: httpbin1
+        service_name: httpbin1_service
+        host_name: httpbin.org
+        port: 443
+        sni: httpbin.org
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        retry_policy: 5xx,connect-failure,refused-stream
+        routers:
+          - prefix: "/get1"
+            prefix_rewrite: "/get"
+      - cluster_name: httpbin2
+        service_name: httpbin2_service
+        host_name: httpbin.org
+        port: 443
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        retry_policy: 5xx,connect-failure,refused-stream
+        routers:
+          - prefix: "/get2"
+            prefix_rewrite: "/get"
+          - prefix: "/get3"
+            prefix_rewrite: "/get"
+
+  # // websocat -v --ping-interval=2 ws://127.0.0.1:10008/stream
+  # // wscat --no-check -c http://127.0.0.1:10011/stream
+  # // {"action": "Subscribe", "data": "SERVER_TIME"}
+  - listener_name: listener_zero4go
+    listener_port: 10011
+    route_name: zero4go_route
+    grpc_enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      - EXTProcFilter
+    clusters:
+      - cluster_name: zero4go
+        service_name: zero4go_service
+        host_name: ""
+        discover_type: eds
+        protocol: http
+        insecure_skip_verify: true
+        health_check:
+          path: "/info"
+          log: "./logs/health.log"
+          enable: true
+        retry_policy: 5xx,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/"
+            prefix_rewrite: ""
+        endpoints:
+          - host: 127.0.0.1
+            port: 8111
+            weight: 100
+  # grpcurl -plaintext localhost:10012 list
+  # grpcurl -plaintext localhost:10012 list
+  # grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10012 rpc.Greeter/SayHello
+  - listener_name: listener_zero4go_grpc
+    listener_port: 10012
+    route_name: zero4go_grpc_route
+    grpc_enable: true
+    filters:
+      #- LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      #- EXTProcFilter
+    clusters:
+      - cluster_name: zero4go_grpc
+        service_name: zero4go_grpc_service
+        host_name: ""
+        discover_type: eds
+        protocol: grpc
+        insecure_skip_verify: true
+        retry_policy: 5xx,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/"
+            prefix_rewrite: ""
+        endpoints:
+          - host: 127.0.0.1
+            port: 51051
+            weight: 100
+
+  # // wscat --no-check -c http://127.0.0.1:10013/devstream/ws
+  # // {"ty":"Subscribe","data":{"channel":"ServerTime"}}
+  # // wscat --no-check -c http://localhost:10013/websocat/echo/ws
+  # // {"id": "1", "action": "Subscribe", "data": {"channel": "ServerTime"}}
+  - listener_name: listener_zero4rs
+    listener_port: 10013
+    route_name: zero4rs_route
+    grpc_enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      - EXTProcFilter
+    clusters:
+      - cluster_name: zero4rs
+        service_name: zero4rs_service
+        host_name: ""
+        discover_type: eds
+        protocol: http
+        insecure_skip_verify: true
+        health_check:
+          path: "/info"
+          log: "./logs/health.log"
+          enable: true
+        retry_policy: 5xx,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/"
+            prefix_rewrite: ""
+        endpoints:
+          - host: 127.0.0.1
+            port: 9200
+            weight: 100
+
+  - listener_name: listener_blog
+    listener_port: 10014
+    route_name: blog_route
+    grpc_enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      #- EXTProcFilter
+    clusters:
+      - cluster_name: blog_cluster
+        service_name: myblog_service
+        host_name: ""
+        discover_type: eds
+        protocol: http
+        insecure_skip_verify: true
+        retry_policy: 5xx,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/"
+            prefix_rewrite: ""
+        endpoints:
+          - host: 127.0.0.1
+            port: 9000
+            weight: 100
+
+  # // wscat --no-check -c wss://api.mainnet-beta.solana.com
+  # // wscat --no-check -c ws://127.0.0.1:10015/solana-mainnet-full/:apikey
+  # // { "jsonrpc": "2.0", "id": 1, "method": "slotSubscribe" }
+  # // { "jsonrpc": "2.0", "id": 2, "method": "slotUnsubscribe", "params": [123456] }
+  - listener_name: listener_solana_mainnet
+    listener_port: 10015
+    route_name: solana_route
+    grpc_enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      - EXTProcFilter
+    clusters:
+      - cluster_name: solana_mainnet
+        service_name: infura_service
+        host_name: "api.mainnet-beta.solana.com"
+        port: 443
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        retry_policy: 5xx,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/solana-mainnet-full"
+            prefix_rewrite: "/"

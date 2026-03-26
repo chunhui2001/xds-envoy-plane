@@ -1,0 +1,114 @@
+package conf
+
+import (
+	"os"
+	"time"
+
+	"github.com/goccy/go-yaml"
+)
+
+var Conf *Config
+
+func Init(configFile string) *Config {
+	data, err := os.ReadFile(configFile)
+
+	if err != nil {
+		panic(err)
+	}
+
+	_conf := Config{}
+
+	if err := yaml.Unmarshal(data, &_conf); err != nil {
+		panic(err)
+	}
+
+	Conf = &_conf
+
+	return &_conf
+}
+
+type Config struct {
+	Logger     LoggerConf     `yaml:"logger"`
+	Redis      RedisConf      `yaml:"redis"`
+	ClickHouse ClickHouseConf `yaml:"click_house"`
+	EtcdConf   ClickHouseConf `yaml:"etcd_conf"`
+	Listeners  []ListenerConf `yaml:"listeners"`
+	Clusters   []ClusterConf  `yaml:"clusters"`
+}
+
+type LoggerConf struct {
+	LogLevel          string `yaml:"log_level"`
+	LogOutput         string `yaml:"log_output"`
+	LogDir            string `yaml:"log_dir"`
+	LogFileName       string `yaml:"log_file_name"`
+	LogFileFormat     string `yaml:"log_file_format"`
+	LogFileMaxBackups int    `yaml:"log_file_max_backups"`
+	LogFileMaxSize    int    `yaml:"log_file_max_size"`
+	LogFileMaxAge     int    `yaml:"log_file_max_age"`
+}
+
+type RedisConf struct {
+	RedisMode           string        `yaml:"redis_mode"`
+	RedisHost           string        `yaml:"redis_host"`
+	RedisURL            string        `yaml:"redis_url"`
+	RedisPassword       string        `yaml:"redis_password"`
+	RedisDatabase       int           `yaml:"redis_database"`
+	RedisMaxIdle        int           `yaml:"redis_max_idle"`
+	RedisMaxActive      int           `yaml:"redis_max_active"`
+	RedisIdleTimeout    time.Duration `yaml:"redis_idle_timeout"`
+	RedisMasterName     string        `yaml:"redis_master_name"`
+	RedisAddrs          string        `yaml:"redis_addrs"`
+	RedisRouteByLatency bool          `yaml:"redis_route_by_latency"`
+	RedisRouteRandomly  bool          `yaml:"redis_route_randomly"`
+}
+
+type ClickHouseConf struct {
+	Server      string        `yaml:"server"`
+	Database    string        `yaml:"database"`
+	Username    string        `yaml:"username"`
+	Password    string        `yaml:"password"`
+	DialTimeout time.Duration `yaml:"dial_timeout"`
+}
+
+type ListenerConf struct {
+	ListenerName string        `yaml:"listener_name"`
+	ListenerPort int           `yaml:"listener_port"`
+	RouteName    string        `yaml:"route_name"`
+	GRPCEnable   bool          `yaml:"grpc_enable"`
+	Filters      []string      `yaml:"filters"`
+	Clusters     []ClusterConf `yaml:"clusters"`
+}
+
+type ClusterConf struct {
+	ClusterName        string           `yaml:"cluster_name"`
+	ServiceName        string           `yaml:"service_name"`
+	HostName           string           `yaml:"host_name"`
+	Port               int              `yaml:"port,omitempty"`
+	SNI                string           `yaml:"sni,omitempty"`
+	DiscoverType       string           `yaml:"discover_type"` // dns / eds
+	Protocol           string           `yaml:"protocol"`      // http / https
+	InsecureSkipVerify bool             `yaml:"insecure_skip_verify"`
+	RetryPolicy        string           `yaml:"retry_policy,omitempty"` // ⚠️ 保持 YAML 拼写
+	MirrorCluster      string           `yaml:"mirror_cluster,omitempty"`
+	MirrorPercent      int              `yaml:"mirror_percent,omitempty"`
+	Routers            []RouterConf     `yaml:"routers"`
+	Endpoints          []EndpointConf   `yaml:"endpoints,omitempty"`
+	HealthCheck        *HealthCheckConf `yaml:"health_check,omitempty"`
+}
+
+type RouterConf struct {
+	Prefix        string `yaml:"prefix"`
+	PrefixRewrite string `yaml:"prefix_rewrite"`
+}
+
+type EndpointConf struct {
+	Host   string `yaml:"host"`
+	Port   int    `yaml:"port"`
+	Weight int    `yaml:"weight"`
+}
+
+type HealthCheckConf struct {
+	Path   string `yaml:"path"`
+	Log    string `yaml:"log"` // 注意 YAML 是大写 Log
+	Enable bool   `yaml:"enable"`
+}

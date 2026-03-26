@@ -1,0 +1,134 @@
+logger:
+  log_level: info
+  log_output: console
+  log_dir: ./logs
+  log_file_name: log.log
+  log_file_format: txt
+  log_file_max_backups: 100 # 个
+  log_file_max_size: 600 # mib
+  log_file_max_age: 30 # day
+
+redis:
+  #redis_mode: "disable"
+  redis_mode: "standalone"
+  redis_host: redis7.2.3:6379
+  # redis_url: redis://<user>:<pass>@localhost:6379/<db>
+  #redis_password: cc
+  redis_password:
+  redis_database: 0
+  redis_max_idle: 30
+  redis_max_active: 30
+  redis_idle_timeout: 200s
+  ### to route commands by latency or randomly, enable one of the following.
+  redis_route_by_latency: false
+  redis_route_randomly: true
+
+click_house:
+  server: "clickhouse-26.2:9000"
+  database: "default"
+  username: "default"
+  password: "123456"
+  dial_timeout: 5s
+
+etcd_conf:
+  server: etcd-3.6.8:2379
+
+clusters:
+  - cluster_name: access_log_cluster
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: rls_server
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: ext-authz-cluster
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: shadow-service
+    host_name: ""
+    discover_type: eds
+    protocol: http
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18081
+        weight: 100
+  - cluster_name: ext_proc_cluster
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+
+listeners:
+  - listener_name: listener_http
+    listener_port: 10010
+    route_name: main_route
+    grpc_enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      #- EXTProcFilter
+    clusters:
+      - cluster_name: envoy_site
+        service_name: EnvoySiteService
+        host_name: www.envoyproxy.io
+        port: 443
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        routers:
+          - prefix: "/envoy"
+            prefix_rewrite: "/"
+          - prefix: "/images"
+            prefix_rewrite: "/images"
+          - prefix: "/theme"
+            prefix_rewrite: "/theme"
+      - cluster_name: httpbin1
+        service_name: httpbin1_service
+        host_name: httpbin.org
+        port: 443
+        sni: httpbin.org
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        retry_policy: 5xx,connect-failure,refused-stream
+        routers:
+          - prefix: "/get1"
+            prefix_rewrite: "/get"
+      - cluster_name: httpbin2
+        service_name: httpbin2_service
+        host_name: httpbin.org
+        port: 443
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        retry_policy: 5xx,connect-failure,refused-stream
+        routers:
+          - prefix: "/get2"
+            prefix_rewrite: "/get"
+          - prefix: "/get3"
+            prefix_rewrite: "/get"
