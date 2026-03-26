@@ -1,0 +1,7155 @@
+> api/mod.go
+package api
+
+import (
+	"xds-envoy/core/types"
+	"xds-envoy/core/xds_server"
+	"xds-envoy/pkg/request"
+)
+
+func PushChanged(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	xds_server.Builder.PushSnapshot(tenantID)
+
+	c.OK(true)
+}
+
+func AddListener(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	var payload = types.ListenerSpec{}
+
+	if err := c.BindJSON(&payload); err != nil {
+		c.Failc(413, "Error=%+v", err)
+
+		return
+	}
+
+	xds_server.Builder.AddRDsListener(payload)
+
+	c.OK(true)
+}
+
+func RemoveListener(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	listenerName := c.Query("listenerName")
+
+	if listenerName == "" {
+		c.Failc(413, "%s", "listenerName required")
+
+		return
+	}
+
+	xds_server.Builder.RemoveListener(listenerName)
+
+	c.OK(true)
+}
+
+func AddCluster(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	var payload = types.ClusterSpec{}
+
+	if err := c.BindJSON(&payload); err != nil {
+		c.Failc(413, "Error=%+v", err)
+
+		return
+	}
+
+	xds_server.Builder.AddCluster(payload)
+
+	c.OK(true)
+}
+
+func RemoveCluster(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	clusterName := c.Query("clusterName")
+
+	if clusterName == "" {
+		c.Failc(413, "%s", "clusterName required")
+
+		return
+	}
+
+	xds_server.Builder.RemoveCluster(clusterName)
+
+	c.OK(true)
+}
+
+func AddEndpoint(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	clusterName := c.Param("clusterName")
+
+	if clusterName == "" {
+		c.Failc(413, "%s", "clusterName required")
+
+		return
+	}
+
+	var payload = types.EndpointSpec{}
+
+	if err := c.BindJSON(&payload); err != nil {
+		c.Failc(413, "Error=%+v", err)
+
+		return
+	}
+
+	xds_server.Builder.AddEndpoint(clusterName, payload)
+
+	c.OK(true)
+}
+
+func RemoveEndpoint(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	clusterName := c.Query("clusterName")
+
+	if clusterName == "" {
+		c.Failc(413, "%s", "clusterName required")
+
+		return
+	}
+
+	xds_server.Builder.RemoveEndpoint(clusterName)
+
+	c.OK(true)
+}
+
+func RemoveUpstream(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	clusterName := c.Query("clusterName")
+
+	if clusterName == "" {
+		c.Failc(413, "%s", "clusterName required")
+
+		return
+	}
+
+	var payload = types.EndpointSpec{}
+
+	if err := c.BindJSON(&payload); err != nil {
+		c.Failc(413, "Error=%+v", err)
+
+		return
+	}
+
+	xds_server.Builder.RemoveUpstream(clusterName, payload)
+
+	c.OK(true)
+}
+
+func AddRoute(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	var payload = types.RouteSpec{}
+
+	if err := c.BindJSON(&payload); err != nil {
+		c.Failc(413, "Error=%+v", err)
+
+		return
+	}
+
+	xds_server.Builder.AddRoute(payload)
+
+	c.OK(true)
+}
+
+func RemoveRoute(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	routeName := c.Query("routeName")
+
+	if routeName == "" {
+		c.Failc(413, "%s", "routeName required")
+
+		return
+	}
+
+	xds_server.Builder.RemoveRoute(routeName)
+
+	c.OK(true)
+}
+
+func UpdateUpstreamWeight(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	clusterName := c.Query("clusterName")
+
+	if clusterName == "" {
+		c.Failc(413, "%s", "clusterName required")
+
+		return
+	}
+
+	var payload = types.EndpointSpec{}
+
+	if err := c.BindJSON(&payload); err != nil {
+		c.Failc(413, "Error=%+v", err)
+
+		return
+	}
+
+	updated := xds_server.Builder.UpdateUpstreamWeight(
+		clusterName,
+		payload,
+	)
+
+	c.OK(updated)
+}
+
+
+> config/bootstrap-dev.yaml
+logger:
+  log_level: info
+  log_output: console
+  log_dir: ./logs
+  log_file_name: log.log
+  log_file_format: txt
+  log_file_max_backups: 100 # 个
+  log_file_max_size: 600 # mib
+  log_file_max_age: 30 # day
+
+redis:
+  #redis_mode: "disable"
+  redis_mode: "standalone"
+  redis_host: redis7.2.3:6379
+  # redis_url: redis://<user>:<pass>@localhost:6379/<db>
+  #redis_password: cc
+  redis_password:
+  redis_database: 0
+  redis_max_idle: 30
+  redis_max_active: 30
+  redis_idle_timeout: 200s
+  ### to route commands by latency or randomly, enable one of the following.
+  redis_route_by_latency: false
+  redis_route_randomly: true
+
+click_house:
+  server: "clickhouse-26.2:9000"
+  database: "default"
+  username: "default"
+  password: "123456"
+  dial_timeout: 5s
+
+etcd_conf:
+  server: etcd-3.6.8:2379
+
+clusters:
+  - cluster_name: access_log_cluster
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: rls_server
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: ext-authz-cluster
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: shadow-service
+    host_name: ""
+    discover_type: eds
+    protocol: http
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18081
+        weight: 100
+  - cluster_name: ext_proc_cluster
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+
+listeners:
+  - listener_name: listener_http
+    listener_port: 10010
+    route_name: main_route
+    grpc_enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      #- EXTProcFilter
+    clusters:
+      - cluster_name: envoy_site
+        service_name: EnvoySiteService
+        host_name: www.envoyproxy.io
+        port: 443
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        routers:
+          - prefix: "/envoy"
+            prefix_rewrite: "/"
+          - prefix: "/images"
+            prefix_rewrite: "/images"
+          - prefix: "/theme"
+            prefix_rewrite: "/theme"
+      - cluster_name: httpbin1
+        service_name: httpbin1_service
+        host_name: httpbin.org
+        port: 443
+        sni: httpbin.org
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        retry_policy: 5xx,connect-failure,refused-stream
+        routers:
+          - prefix: "/get1"
+            prefix_rewrite: "/get"
+      - cluster_name: httpbin2
+        service_name: httpbin2_service
+        host_name: httpbin.org
+        port: 443
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        retry_policy: 5xx,connect-failure,refused-stream
+        routers:
+          - prefix: "/get2"
+            prefix_rewrite: "/get"
+          - prefix: "/get3"
+            prefix_rewrite: "/get"
+
+
+> config/bootstrap.yaml
+logger:
+  log_level: debug
+  log_output: console
+  log_dir: ./logs
+  log_file_name: log.log
+  log_file_format: txt
+  log_file_max_backups: 100 # 个
+  log_file_max_size: 600 # mib
+  log_file_max_age: 30 # day
+
+redis:
+  #redis_mode: "disable"
+  redis_mode: "standalone"
+  redis_host: 127.0.0.1:6579
+  # redis_url: redis://<user>:<pass>@localhost:6379/<db>
+  #redis_password: cc
+  redis_password:
+  redis_database: 0
+  redis_max_idle: 30
+  redis_max_active: 30
+  redis_idle_timeout: 200s
+  ### just redis sentinel mode have master name
+  redis_master_name: __my_redis_master_name_here__
+  redis_addrs: 127.0.0.1:6381,127.0.0.1:6382,127.0.0.1:6383,127.0.0.4:6384,127.0.0.1:6385
+  ### to route commands by latency or randomly, enable one of the following.
+  redis_route_by_latency: false
+  redis_route_randomly: true
+
+click_house:
+  server: "127.0.0.1:19000"
+  database: "default"
+  username: "default"
+  password: "123456"
+  dial_timeout: 5s
+
+etcd_conf:
+  server: 127.0.0.1:2379
+
+clusters:
+  - cluster_name: access_log_cluster
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: rls_server
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: ext-authz-cluster
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: shadow-service
+    host_name: ""
+    discover_type: eds
+    protocol: http
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18081
+        weight: 100
+  - cluster_name: ext_proc_cluster
+    host_name: ""
+    discover_type: eds
+    protocol: grpc
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+
+listeners:
+  - listener_name: listener_http
+    listener_port: 10010
+    route_name: main_route
+    grpc_enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      #- EXTProcFilter
+    clusters:
+      - cluster_name: envoy_site
+        service_name: EnvoySiteService
+        host_name: www.envoyproxy.io
+        port: 443
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        routers:
+          - prefix: "/envoy"
+            prefix_rewrite: "/"
+          - prefix: "/images"
+            prefix_rewrite: "/images"
+          - prefix: "/theme"
+            prefix_rewrite: "/theme"
+      - cluster_name: httpbin1
+        service_name: httpbin1_service
+        host_name: httpbin.org
+        port: 443
+        sni: httpbin.org
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        retry_policy: 5xx,connect-failure,refused-stream
+        routers:
+          - prefix: "/get1"
+            prefix_rewrite: "/get"
+      - cluster_name: httpbin2
+        service_name: httpbin2_service
+        host_name: httpbin.org
+        port: 443
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        retry_policy: 5xx,connect-failure,refused-stream
+        routers:
+          - prefix: "/get2"
+            prefix_rewrite: "/get"
+          - prefix: "/get3"
+            prefix_rewrite: "/get"
+
+  # // websocat -v --ping-interval=2 ws://127.0.0.1:10008/stream
+  # // wscat --no-check -c http://127.0.0.1:10011/stream
+  # // {"action": "Subscribe", "data": "SERVER_TIME"}
+  - listener_name: listener_zero4go
+    listener_port: 10011
+    route_name: zero4go_route
+    grpc_enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      - EXTProcFilter
+    clusters:
+      - cluster_name: zero4go
+        service_name: zero4go_service
+        host_name: ""
+        discover_type: eds
+        protocol: http
+        insecure_skip_verify: true
+        health_check:
+          path: "/info"
+          log: "./logs/health.log"
+          enable: true
+        retry_policy: 5xx,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/"
+            prefix_rewrite: ""
+        endpoints:
+          - host: 127.0.0.1
+            port: 8111
+            weight: 100
+  # grpcurl -plaintext localhost:10012 list
+  # grpcurl -plaintext localhost:10012 list
+  # grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10012 rpc.Greeter/SayHello
+  - listener_name: listener_zero4go_grpc
+    listener_port: 10012
+    route_name: zero4go_grpc_route
+    grpc_enable: true
+    filters:
+      #- LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      #- EXTProcFilter
+    clusters:
+      - cluster_name: zero4go_grpc
+        service_name: zero4go_grpc_service
+        host_name: ""
+        discover_type: eds
+        protocol: grpc
+        insecure_skip_verify: true
+        retry_policy: 5xx,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/"
+            prefix_rewrite: ""
+        endpoints:
+          - host: 127.0.0.1
+            port: 51051
+            weight: 100
+
+  # // wscat --no-check -c http://127.0.0.1:10013/devstream/ws
+  # // {"ty":"Subscribe","data":{"channel":"ServerTime"}}
+  # // wscat --no-check -c http://localhost:10013/websocat/echo/ws
+  # // {"id": "1", "action": "Subscribe", "data": {"channel": "ServerTime"}}
+  - listener_name: listener_zero4rs
+    listener_port: 10013
+    route_name: zero4rs_route
+    grpc_enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      - EXTProcFilter
+    clusters:
+      - cluster_name: zero4rs
+        service_name: zero4rs_service
+        host_name: ""
+        discover_type: eds
+        protocol: http
+        insecure_skip_verify: true
+        health_check:
+          path: "/info"
+          log: "./logs/health.log"
+          enable: true
+        retry_policy: 5xx,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/"
+            prefix_rewrite: ""
+        endpoints:
+          - host: 127.0.0.1
+            port: 9200
+            weight: 100
+
+  - listener_name: listener_blog
+    listener_port: 10014
+    route_name: blog_route
+    grpc_enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      #- EXTProcFilter
+    clusters:
+      - cluster_name: blog_cluster
+        service_name: myblog_service
+        host_name: ""
+        discover_type: eds
+        protocol: http
+        insecure_skip_verify: true
+        retry_policy: 5xx,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/"
+            prefix_rewrite: ""
+        endpoints:
+          - host: 127.0.0.1
+            port: 9000
+            weight: 100
+
+  # // wscat --no-check -c wss://api.mainnet-beta.solana.com
+  # // wscat --no-check -c ws://127.0.0.1:10015/solana-mainnet-full/:apikey
+  # // { "jsonrpc": "2.0", "id": 1, "method": "slotSubscribe" }
+  # // { "jsonrpc": "2.0", "id": 2, "method": "slotUnsubscribe", "params": [123456] }
+  - listener_name: listener_solana_mainnet
+    listener_port: 10015
+    route_name: solana_route
+    grpc_enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      - EXTProcFilter
+    clusters:
+      - cluster_name: solana_mainnet
+        service_name: infura_service
+        host_name: "api.mainnet-beta.solana.com"
+        port: 443
+        discover_type: dns
+        protocol: https
+        insecure_skip_verify: false
+        retry_policy: 5xx,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/solana-mainnet-full"
+            prefix_rewrite: "/"
+
+
+> controllers/controller_plane.go
+package controllers
+
+import (
+	"sort"
+
+	"github.com/gin-gonic/gin"
+
+	"xds-envoy/entities"
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/request"
+	"xds-envoy/service"
+)
+
+func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
+	clusters := make([]entities.ClusterStatus, 0)
+
+	nodeId := ""
+
+	if len(envoys) == 0 || !envoys[0].Connected {
+		c.Render(200, "index", gin.H{"envoys": envoys, "nodeId": nodeId, "clusters": clusters})
+
+		return
+	}
+
+	nodeId = envoys[0].NodeID
+	var envoy *entities.EnvoyInfo = nil
+
+	for _, node := range envoys {
+		if node.NodeID == nodeId {
+			envoy = &node
+
+			break
+		}
+	}
+
+	if envoy == nil {
+		c.Render(200, "index", gin.H{"envoys": envoys, "nodeId": nodeId, "clusters": clusters})
+
+		return
+	}
+
+	cl, err := service.QueryClusters(envoy.AdminAddr)
+
+	if err != nil {
+		logx.Infof("Error: %+v", err)
+		c.Render(200, "index", gin.H{"envoys": envoys, "nodeId": nodeId, "clusters": clusters})
+
+		return
+	}
+
+	listeners, routers, err := service.QueryConfig(envoy.AdminAddr)
+
+	if err != nil {
+		logx.Infof("Error: %+v", err)
+		c.Render(200, "index", gin.H{"envoys": envoys, "nodeId": nodeId, "clusters": clusters})
+
+		return
+	}
+
+	clusters = cl
+
+	sort.Slice(
+		clusters,
+		func(i, j int) bool {
+			vi := clusters[i].Name
+			vj := clusters[j].Name
+
+			return vi < vj
+		},
+	)
+
+	sort.Slice(
+		listeners,
+		func(i, j int) bool {
+			vi := listeners[i].ListenerName
+			vj := listeners[j].ListenerName
+
+			return vi < vj
+		},
+	)
+
+	sort.Slice(
+		routers,
+		func(i, j int) bool {
+			vi := routers[i].Name
+			vj := routers[j].Name
+
+			return vi < vj
+		},
+	)
+
+	c.Render(
+		200,
+		"index",
+		gin.H{
+			"envoys":    envoys,
+			"nodeId":    nodeId,
+			"clusters":  clusters,
+			"listeners": listeners,
+			"routers":   routers,
+		},
+	)
+}
+
+func AalsList(c *request.Context) {
+	keyword := c.Query("keyword")
+
+	list := service.AccessLogList(keyword)
+
+	c.Render(
+		200,
+		"access_log",
+		gin.H{
+			"accessLogList": list,
+			"keyword":       keyword,
+		},
+	)
+}
+
+
+> controllers/controller_updater.go
+package controllers
+
+import (
+	"strings"
+
+	"github.com/gin-gonic/gin"
+
+	"xds-envoy/core/types"
+	"xds-envoy/core/xds_server"
+	"xds-envoy/pkg/request"
+)
+
+type IpConfig struct {
+	IpAddress string `json:"ip_address" form:"ip_address" binding:"required,ip" comment:"IP地址"`
+	PortValue int    `json:"port_value" form:"port_value" binding:"required,min=1,max=65535" comment:"端口号"`
+}
+
+// AddClusterRequest 添加集群请求参数
+type AddClusterRequest struct {
+	// 集群名称
+	ClusterName string `json:"cluster_name" form:"cluster_name" binding:"required,min=2,max=50" comment:"集群名称"`
+
+	// 协议类型: HTTP, HTTPS, TCP
+	Protocol string `json:"protocol" form:"protocol" binding:"required,oneof=HTTP HTTPs gRPC" comment:"协议类型"`
+
+	// 服务名称
+	ServiceName string `json:"service_name" form:"service_name" binding:"required,min=2,max=100" comment:"服务名称"`
+
+	// 发现类型: DNS, IP, Static
+	DiscoverType string `json:"discover_type" form:"discover_type" binding:"required,oneof=DNS EDS" comment:"发现类型"`
+
+	// IP地址
+	IpConfigs []IpConfig `form:"ip_configs" json:"ip_configs" binding:"required"`
+
+	// 健康检查URI
+	HealthCheckUri string `json:"health_check_uri" form:"health_check_uri" binding:"omitempty,startswith=/" comment:"健康检查URI"`
+
+	// 是否启用健康检查
+	HealthCheckEnable bool `json:"health_check_enable" form:"health_check_enable" comment:"是否启用健康检查"`
+
+	// 描述信息
+	Description string `json:"description" form:"description" binding:"omitempty,max=500" comment:"描述信息"`
+}
+
+// AddRouteRequest 添加路由请求参数
+type AddRouteRequest struct {
+	// 集群名称
+	ClusterName string `json:"cluster_name" form:"cluster_name" binding:"required,min=2,max=50" comment:"集群名称"`
+
+	// 协议类型: HTTP, HTTPS, TCP
+	Protocol string `json:"protocol" form:"protocol" binding:"required,oneof=HTTP HTTPs gRPC" comment:"协议类型"`
+
+	// 服务名称
+	ServiceName string `json:"service_name" form:"service_name" binding:"required,min=2,max=100" comment:"服务名称"`
+
+	// RouteName
+	RouteName string `json:"route_name" form:"route_name" binding:"required,min=2,max=100" comment:"RouteName"`
+
+	HostRewrite string `json:"host_rewrite" form:"host_rewrite" comment:"HostRewrite"`
+
+	// IP地址
+	RouteConfigs []RouteConfig `form:"route_configs" json:"route_configs" binding:"required"`
+}
+
+type RouteConfig struct {
+	RouteFrom string `json:"route_from" form:"route_from" binding:"required" comment:"RouteFrom"`
+	RouteTO   string `json:"route_to" form:"route_to" comment:"RouteTO"`
+}
+
+// 对应的枚举类型（可选）
+type ProtocolType string
+
+const (
+	ProtocolHTTP  ProtocolType = "HTTP"
+	ProtocolHTTPS ProtocolType = "HTTPs"
+	ProtocolGRPC  ProtocolType = "gRPC"
+)
+
+type DiscoverType string
+
+const (
+	DiscoverTypeDNS DiscoverType = "DNS"
+	DiscoverTypeEDS DiscoverType = "EDS"
+)
+
+func AddListenerForm(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	c.Render(
+		200,
+		"add_listener",
+		gin.H{
+			"tenantID": tenantID,
+		},
+	)
+}
+
+func AddListenerPost(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	var payload = types.ListenerSpec{}
+
+	if err := c.BindJSON(&payload); err != nil {
+		c.Failc(413, "Error=%+v", err)
+
+		return
+	}
+
+	xds_server.Builder.AddRDsListener(payload)
+	xds_server.Builder.PushSnapshot(tenantID)
+
+	c.OK(true)
+}
+
+func AddClusterForm(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	c.Render(
+		200,
+		"add_cluster",
+		gin.H{
+			"tenantID": tenantID,
+		},
+	)
+}
+
+func AddClusterPost(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	var req AddClusterRequest
+
+	if err := c.ShouldBind(&req); err != nil {
+		c.Failc(413, "%+v", err.Error())
+
+		return
+	}
+
+	var payload = &types.ClusterSpec{
+		ClusterName:  req.ClusterName,
+		ServiceName:  req.ServiceName,
+		DiscoverType: strings.ToLower(req.DiscoverType),
+		Protocol:     types.Protocol(req.Protocol),
+		HealthCheck: &types.HealthCheckSpec{
+			URi:    req.HealthCheckUri,
+			Log:    "/tmp/logs/health.log",
+			Enable: req.HealthCheckEnable,
+		},
+	}
+
+	if strings.ToLower(req.DiscoverType) == "dns" {
+		payload.Host = req.IpConfigs[0].IpAddress
+		payload.Port = uint32(req.IpConfigs[0].PortValue)
+	}
+
+	xds_server.Builder.AddCluster(*payload)
+
+	if strings.ToLower(req.DiscoverType) == "eds" {
+		var spec = make([]types.EndpointSpec, 0)
+
+		for _, item := range req.IpConfigs {
+			spec = append(spec, types.EndpointSpec{
+				Address:   item.IpAddress,
+				PortValue: uint32(item.PortValue),
+				Weight:    100,
+			})
+		}
+
+		xds_server.Builder.AddEndpoint(payload.ClusterName, spec...)
+	}
+
+	xds_server.Builder.PushSnapshot(tenantID)
+
+	c.OK(true)
+}
+
+func AddRouteForm(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	c.Render(
+		200,
+		"add_route",
+		gin.H{
+			"tenantID": tenantID,
+		},
+	)
+}
+
+func AddRoutePost(c *request.Context, xds_server *xds_server.XdsServer) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	var req AddRouteRequest
+
+	if err := c.ShouldBind(&req); err != nil {
+		c.Failc(413, "%+v", err.Error())
+
+		return
+	}
+
+	var payload = &types.RouteSpec{
+		Cluster:      req.ClusterName,
+		ServiceName:  req.ServiceName,
+		Protocol:     types.Protocol(req.Protocol),
+		Name:         req.RouteName,
+		RouteMapping: make(map[string]string),
+		// Envoy 转发时 upstream 收到的请求头不符合 Solana WebSocket policy
+		HostRewrite: req.HostRewrite,
+	}
+
+	for _, item := range req.RouteConfigs {
+		payload.RouteMapping[item.RouteFrom] = item.RouteTO
+	}
+
+	xds_server.Builder.AddRoute(*payload)
+	xds_server.Builder.PushSnapshot(tenantID)
+
+	c.OK(true)
+}
+
+
+> core/callbacks/mod.go
+package callbacks
+
+import (
+	"context"
+	"fmt"
+	"sync"
+	"time"
+	"xds-envoy/entities"
+	"xds-envoy/pkg/logx"
+
+	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	discoveryv3 "github.com/envoyproxy/go-control-plane/envoy/service/discovery/v3"
+	"github.com/envoyproxy/go-control-plane/pkg/server/v3"
+)
+
+var _ server.Callbacks = (*XdsCallbacks)(nil)
+
+type XdsCallbacks struct {
+	mu        sync.RWMutex
+	envoys    map[string]*entities.EnvoyInfo
+	streamMap map[int64]string // streamID -> nodeID
+}
+
+func (cb *XdsCallbacks) ListEnvoys() []entities.EnvoyInfo {
+	cb.mu.RLock()
+	defer cb.mu.RUnlock()
+
+	result := make([]entities.EnvoyInfo, 0, len(cb.envoys))
+
+	for _, v := range cb.envoys {
+		result = append(result, *v)
+	}
+
+	return result
+}
+
+func NewXdsCallbacks() *XdsCallbacks {
+	return &XdsCallbacks{
+		envoys:    make(map[string]*entities.EnvoyInfo),
+		streamMap: make(map[int64]string),
+	}
+}
+
+func (x *XdsCallbacks) OnDeltaStreamClosed(streamID int64, node *corev3.Node) {
+	logx.Infof("OnDeltaStreamClosed, not support!: streamId=%d, NodeId=%s", streamID, node.GetId())
+}
+
+func (x *XdsCallbacks) OnDeltaStreamOpen(ctx context.Context, streamId int64, typeURL string) error {
+	logx.Warnf("Delta xDS not supported, ignoring")
+
+	return nil
+}
+
+func (x *XdsCallbacks) OnFetchRequest(ctx context.Context, req *discoveryv3.DiscoveryRequest) error {
+	logx.Infof("OnFetchRequest: NodeId=%s, typeURL=%s", req.Node.GetId(), req.GetTypeUrl())
+
+	return nil
+}
+
+func (x *XdsCallbacks) OnFetchResponse(req *discoveryv3.DiscoveryRequest, res *discoveryv3.DiscoveryResponse) {
+	logx.Infof("OnFetchResponse: NodeId=%s, typeURL=%s", req.Node.GetId(), req.GetTypeUrl())
+}
+
+func (x *XdsCallbacks) OnStreamClosed(streamID int64, node *corev3.Node) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+
+	nodeId := x.streamMap[streamID]
+
+	for _, item := range x.envoys {
+		if item.NodeID == nodeId {
+			item.Connected = false
+		}
+	}
+
+	logx.Infof("OnStreamClosed: streamId=%d, NodeId=%s", streamID, node.GetId())
+}
+
+func (x *XdsCallbacks) OnStreamDeltaRequest(streamID int64, req *discoveryv3.DeltaDiscoveryRequest) error {
+	logx.Warnf("Delta xDS request ignored")
+
+	return nil
+}
+
+func (x *XdsCallbacks) OnStreamDeltaResponse(streamId int64, req *discoveryv3.DeltaDiscoveryRequest, res *discoveryv3.DeltaDiscoveryResponse) {
+	// logx.Infof("OnStreamDeltaResponse: streamId=%d, NodeId=%s, typeURL=%s", streamId, req.Node.GetId(), req.GetTypeUrl())
+}
+
+func (x *XdsCallbacks) OnStreamOpen(ctx context.Context, streamId int64, typeURL string) error {
+	logx.Infof("OnStreamOpen: streamId=%d, typeURL=%s", streamId, typeURL)
+
+	return nil
+}
+
+func (x *XdsCallbacks) OnStreamRequest(streamID int64, req *discoveryv3.DiscoveryRequest) error {
+	if req.Node == nil {
+		return nil
+	}
+
+	version := req.Node.GetUserAgentVersion()
+	// name := node.GetUserAgentName()
+	region := req.Node.Locality.Region
+	zone := req.Node.Locality.Zone
+	subzone := req.Node.Locality.SubZone
+
+	if version == "" && req.Node.GetUserAgentBuildVersion() != nil {
+		v := req.Node.GetUserAgentBuildVersion().Version
+
+		version = fmt.Sprintf("%d.%d.%d", v.GetMajorNumber(), v.GetMinorNumber(), v.GetPatch())
+	}
+
+	nodeID := req.Node.GetId()
+	adminAddr := extractAdminAddr(req.Node)
+	serverAddr := extractServerPort(req.Node)
+
+	x.mu.Lock()
+	defer x.mu.Unlock()
+
+	x.streamMap[streamID] = nodeID
+
+	info, exists := x.envoys[nodeID]
+
+	if !exists {
+		info = &entities.EnvoyInfo{
+			StreamID: streamID,
+			NodeID:   nodeID,
+		}
+
+		x.envoys[nodeID] = info
+	}
+
+	info.ServerAddr = serverAddr
+	info.AdminAddr = adminAddr
+	info.Connected = true
+	info.LastSeen = time.Now()
+	info.BuildVersion = version
+	info.Region = region
+	info.Zone = zone
+	info.SubZone = subzone
+
+	// ACK / NACK
+	if req.ErrorDetail != nil {
+		logx.Errorf("❌ NACK: node=%s, type=%s, err=%s",
+			nodeID, req.TypeUrl, req.ErrorDetail.Message,
+		)
+	} else if req.VersionInfo == "" {
+		logx.Infof("📥 InitialRequest: node=%s, type=%s",
+			nodeID, req.TypeUrl,
+		)
+	} else {
+		logx.Infof("✅ ACK: node=%s type=%s, version=%s",
+			nodeID, req.TypeUrl, req.VersionInfo,
+		)
+	}
+
+	return nil
+}
+
+func (x *XdsCallbacks) OnStreamResponse(ctx context.Context, streamId int64, req *discoveryv3.DiscoveryRequest, res *discoveryv3.DiscoveryResponse) {
+	logx.Infof("OnStreamResponse: streamId=%d, NodeId=%s, typeURL=%s, push_version=%s", streamId, req.Node.GetId(), req.GetTypeUrl(), res.VersionInfo)
+}
+
+func extractAdminAddr(node *corev3.Node) string {
+	meta := node.GetMetadata()
+
+	if meta == nil {
+		return ""
+	}
+
+	fields := meta.GetFields()
+
+	hostVal, ok1 := fields["admin_host"]
+	portVal, ok2 := fields["admin_port"]
+
+	if !ok1 || !ok2 {
+		return ""
+	}
+
+	host := hostVal.GetStringValue()
+	port := portVal.GetNumberValue()
+
+	if host == "" || port == 0 {
+		return ""
+	}
+
+	return fmt.Sprintf("%s:%d", host, int(port))
+}
+
+func extractServerPort(node *corev3.Node) string {
+	meta := node.GetMetadata()
+
+	if meta == nil {
+		return ""
+	}
+
+	fields := meta.GetFields()
+
+	hostVal, ok1 := fields["server_host"]
+	portVal, ok2 := fields["server_port"]
+
+	if !ok1 || !ok2 {
+		return ""
+	}
+
+	host := hostVal.GetStringValue()
+	port := portVal.GetNumberValue()
+
+	if host == "" || port == 0 {
+		return ""
+	}
+
+	return fmt.Sprintf("%s:%d", host, int(port))
+}
+
+
+> core/cluster/mod.go
+package cluster
+
+import (
+	"path/filepath"
+	"time"
+
+	clusterpb "github.com/envoyproxy/go-control-plane/envoy/config/cluster/v3"
+	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	hcfile "github.com/envoyproxy/go-control-plane/envoy/extensions/health_check/event_sinks/file/v3"
+	tlsv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/transport_sockets/tls/v3"
+	httpv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/upstreams/http/v3"
+	typev3 "github.com/envoyproxy/go-control-plane/envoy/type/v3"
+
+	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/structpb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
+
+	"xds-envoy/core/endpoint"
+	"xds-envoy/core/types"
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/utils"
+)
+
+func NewCluster(spec types.ClusterSpec) *clusterpb.Cluster {
+	cl := &clusterpb.Cluster{
+		Name:           spec.ClusterName,
+		ConnectTimeout: durationpb.New(5 * time.Second),
+		LbPolicy:       clusterpb.Cluster_ROUND_ROBIN,
+		TypedExtensionProtocolOptions: map[string]*anypb.Any{
+			"envoy.extensions.upstreams.http.v3.HttpProtocolOptions": buildHttpProtocolOptions(spec.Protocol),
+		},
+	}
+
+	if spec.ServiceName != "" {
+		cl.Metadata = &corev3.Metadata{
+			FilterMetadata: map[string]*structpb.Struct{
+				"als.access_log.cl": {
+					Fields: map[string]*structpb.Value{
+						"ServiceName": structpb.NewStringValue(spec.ServiceName),
+					},
+				},
+			},
+		}
+	}
+
+	if spec.DiscoverType == "dns" {
+		cl.ClusterDiscoveryType = &clusterpb.Cluster_Type{
+			Type: clusterpb.Cluster_LOGICAL_DNS,
+		}
+
+		cl.DnsLookupFamily = clusterpb.Cluster_AUTO
+		cl.LoadAssignment = endpoint.NewEndpoint(spec.ClusterName, types.EndpointSpec{Address: spec.Host, PortValue: spec.Port, Weight: 100})
+	}
+
+	if spec.DiscoverType == "eds" {
+		cl.ClusterDiscoveryType = &clusterpb.Cluster_Type{
+			Type: clusterpb.Cluster_EDS,
+		}
+
+		cl.EdsClusterConfig = &clusterpb.Cluster_EdsClusterConfig{
+			ServiceName: spec.ClusterName,
+			EdsConfig: &corev3.ConfigSource{
+				ConfigSourceSpecifier: &corev3.ConfigSource_Ads{},
+			},
+		}
+	}
+
+	if ctx := buildUpstreamTlsContext(spec); ctx != nil {
+		cl.TransportSocket = &corev3.TransportSocket{
+			Name: "envoy.transport_sockets.tls",
+			ConfigType: &corev3.TransportSocket_TypedConfig{
+				TypedConfig: utils.MustAny(ctx), // 配置 TLS
+			},
+		}
+	}
+
+	healthLogPath := ""
+
+	if spec.HealthCheck != nil && spec.HealthCheck.Enable {
+		healthLogPath = spec.HealthCheck.Log
+
+		if err := utils.EnsureDir(spec.HealthCheck.Log); err != nil {
+			logx.Errorf("Error=%+v", err)
+		}
+
+		healthLogPath, _ = filepath.Abs(spec.HealthCheck.Log)
+
+		fileSink := &hcfile.HealthCheckEventFileSink{
+			EventLogPath: spec.HealthCheck.Log,
+		}
+
+		anySink, _ := anypb.New(fileSink)
+
+		cl.HealthChecks = []*corev3.HealthCheck{
+			{
+				Timeout:            durationpb.New(2 * time.Second),
+				Interval:           durationpb.New(5 * time.Second),
+				NoTrafficInterval:  durationpb.New(5 * time.Second),
+				IntervalJitter:     durationpb.New(1 * time.Second),
+				UnhealthyThreshold: wrapperspb.UInt32(3),
+				HealthyThreshold:   wrapperspb.UInt32(2),
+				EventLogger: []*corev3.TypedExtensionConfig{
+					{
+						Name:        "envoy.health_check.event_sinks.file",
+						TypedConfig: anySink,
+					},
+				},
+				// HealthChecker: &corev3.HealthCheck_TcpHealthCheck_{},
+				HealthChecker: &corev3.HealthCheck_HttpHealthCheck_{
+					HttpHealthCheck: &corev3.HealthCheck_HttpHealthCheck{
+						// Host:            host,
+						Path:            spec.HealthCheck.URi,
+						CodecClientType: typev3.CodecClientType_HTTP1,
+						// CodecClientType: typev3.CodecClientType_HTTP2,
+						ExpectedStatuses: []*typev3.Int64Range{
+							{
+								Start: 200,
+								End:   300,
+							},
+						},
+					},
+				},
+			},
+		}
+
+		// 如果 cluster 只有 1 个 host：当 healthy = 0
+		// Envoy 会进入 panic 模式：忽略健康状态, 继续路由流量
+		// 这是为了防止整个集群断流。
+		cl.CommonLbConfig = &clusterpb.Cluster_CommonLbConfig{
+			HealthyPanicThreshold: &typev3.Percent{
+				Value: 0,
+			},
+		}
+	}
+
+	logx.Infof("⚖️ Added Cluster: Name=%s, Host=%s, Port=%d, healthLogPath=%s", spec.ClusterName, spec.Host, spec.Port, healthLogPath)
+
+	return cl
+}
+
+// ✅ 只有 HTTPS / gRPC+TLS 才配置 TransportSocket
+func buildUpstreamTlsContext(cl types.ClusterSpec) *tlsv3.UpstreamTlsContext {
+	// if cl.UseSDS {
+	// 	return cl.buildUpstreamTlsContextSDS()
+	// }
+
+	if !cl.Protocol.IsTLS() {
+
+		return nil
+	}
+
+	ct := &tlsv3.CommonTlsContext{}
+
+	// ✅ 只有 gRPC / HTTP2 backend 才需要 h2 ALPN
+	if cl.Protocol == types.ProtoGRPC {
+		// ct.AlpnProtocols = []string{"h2", "http/1.1"}
+		ct.AlpnProtocols = []string{"h2"}
+	}
+
+	tlsContext := &tlsv3.UpstreamTlsContext{
+		Sni:              cl.Host,
+		CommonTlsContext: ct,
+	}
+
+	// // 如果提供了证书和私钥，则设置双向 TLS
+	// if cl.getTlsCert() != "" && cl.getTlsKey() != "" {
+	// 	tlsContext.CommonTlsContext.TlsCertificates = []*tlsv3.TlsCertificate{
+	// 		{
+	// 			CertificateChain: &corev3.DataSource{
+	// 				Specifier: &corev3.DataSource_Filename{Filename: cl.getTlsCert()},
+	// 			},
+	// 			PrivateKey: &corev3.DataSource{
+	// 				Specifier: &corev3.DataSource_Filename{Filename: cl.getTlsKey()},
+	// 			},
+	// 		},
+	// 	}
+	// }
+
+	// // 设置验证策略
+	// if cl.InsecureSkipVerify {
+	// 	tlsContext.CommonTlsContext.ValidationContextType = &tlsv3.CommonTlsContext_ValidationContext{
+	// 		ValidationContext: &tlsv3.CertificateValidationContext{
+	// 			TrustChainVerification: tlsv3.CertificateValidationContext_ACCEPT_UNTRUSTED,
+	// 		},
+	// 	}
+	// } else if cl.getRootCA() != "" {
+	// 	tlsContext.CommonTlsContext.ValidationContextType = &tlsv3.CommonTlsContext_ValidationContext{
+	// 		ValidationContext: &tlsv3.CertificateValidationContext{
+	// 			TrustedCa: &corev3.DataSource{
+	// 				Specifier: &corev3.DataSource_Filename{Filename: cl.getRootCA()},
+	// 			},
+	// 		},
+	// 	}
+	// }
+
+	return tlsContext
+}
+
+func buildHttpProtocolOptions(proto types.Protocol) *anypb.Any {
+	var opts *httpv3.HttpProtocolOptions
+
+	switch proto {
+	case types.ProtoGRPC:
+		opts = &httpv3.HttpProtocolOptions{
+			CommonHttpProtocolOptions: &corev3.HttpProtocolOptions{
+				IdleTimeout: durationpb.New(0 * time.Second),
+			},
+			UpstreamProtocolOptions: &httpv3.HttpProtocolOptions_ExplicitHttpConfig_{
+				ExplicitHttpConfig: &httpv3.HttpProtocolOptions_ExplicitHttpConfig{
+					ProtocolConfig: &httpv3.HttpProtocolOptions_ExplicitHttpConfig_Http2ProtocolOptions{
+						Http2ProtocolOptions: &corev3.Http2ProtocolOptions{},
+					},
+				},
+			},
+		}
+	default:
+		opts = &httpv3.HttpProtocolOptions{
+			CommonHttpProtocolOptions: &corev3.HttpProtocolOptions{
+				IdleTimeout: durationpb.New(0 * time.Second),
+			},
+			UpstreamProtocolOptions: &httpv3.HttpProtocolOptions_ExplicitHttpConfig_{
+				ExplicitHttpConfig: &httpv3.HttpProtocolOptions_ExplicitHttpConfig{
+					ProtocolConfig: &httpv3.HttpProtocolOptions_ExplicitHttpConfig_HttpProtocolOptions{
+						HttpProtocolOptions: &corev3.Http1ProtocolOptions{},
+					},
+				},
+			},
+		}
+	}
+
+	return utils.MustAny(opts)
+}
+
+
+> core/endpoint/mod.go
+package endpoint
+
+import (
+	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	endpointpb "github.com/envoyproxy/go-control-plane/envoy/config/endpoint/v3"
+	"google.golang.org/protobuf/types/known/wrapperspb"
+
+	"xds-envoy/core/types"
+	"xds-envoy/pkg/logx"
+)
+
+func NewEndpoint(clusterName string, endpoints ...types.EndpointSpec) *endpointpb.ClusterLoadAssignment {
+	lbEndpoints := []*endpointpb.LbEndpoint{}
+
+	for _, item := range endpoints {
+		_endpoint := &endpointpb.LbEndpoint{
+			HostIdentifier: &endpointpb.LbEndpoint_Endpoint{
+				Endpoint: &endpointpb.Endpoint{
+					Address: &corev3.Address{
+						Address: &corev3.Address_SocketAddress{
+							SocketAddress: &corev3.SocketAddress{
+								Address: item.Address,
+								PortSpecifier: &corev3.SocketAddress_PortValue{
+									PortValue: item.PortValue,
+								},
+							},
+						},
+					},
+				},
+			},
+		}
+
+		// 40 / (40 + 40 + 80) = 25%
+		// 40 / (40 + 40 + 80) = 25%
+		// 80 / (40 + 40 + 80) = 50%
+		if item.Weight == 0 {
+			_endpoint.HealthStatus = corev3.HealthStatus_UNHEALTHY
+		} else {
+			_endpoint.LoadBalancingWeight = wrapperspb.UInt32(item.Weight)
+		}
+
+		lbEndpoints = append(lbEndpoints, _endpoint)
+	}
+
+	// priority = 0  → 主节点（primary）
+	// priority = 1  → 备用节点（failover）
+	// priority = 2  → 备用备用节点
+	lbEndpoint := &endpointpb.LocalityLbEndpoints{
+		Priority:    0,
+		LbEndpoints: lbEndpoints,
+	}
+
+	logx.Infof("🪢 Added Endpoint: clusterName=%s, spec=%+v", clusterName, endpoints)
+
+	return &endpointpb.ClusterLoadAssignment{
+		ClusterName: clusterName,
+		Endpoints: []*endpointpb.LocalityLbEndpoints{
+			lbEndpoint,
+		},
+	}
+}
+
+
+> core/filters/als_filter.go
+package filters
+
+import (
+	accesslogv3 "github.com/envoyproxy/go-control-plane/envoy/config/accesslog/v3"
+	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	alsv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/access_loggers/grpc/v3"
+
+	"google.golang.org/protobuf/types/known/anypb"
+)
+
+func AccessLogALS() *accesslogv3.AccessLog {
+	grpcAccessLog := &alsv3.HttpGrpcAccessLogConfig{
+		CommonConfig: &alsv3.CommonGrpcAccessLogConfig{
+			LogName: "access-log-als",
+			// 指定 Envoy 连接的 cluster 名称
+			GrpcService: &corev3.GrpcService{
+				TargetSpecifier: &corev3.GrpcService_EnvoyGrpc_{
+					EnvoyGrpc: &corev3.GrpcService_EnvoyGrpc{
+						ClusterName: "access_log_cluster", // ⚠️ 必须有这个 cluster
+					},
+				},
+			},
+		},
+		// 👇 关键
+		AdditionalRequestHeadersToLog: []string{
+			"x-request-id",
+			"x-user-role",
+			"x-user-token",
+			"x-api-key",
+			"x-forwarded-for",
+			"user-agent",
+		},
+	}
+
+	grpcAny, _ := anypb.New(grpcAccessLog)
+
+	return &accesslogv3.AccessLog{
+		Name: "envoy.access_loggers.grpc",
+		ConfigType: &accesslogv3.AccessLog_TypedConfig{
+			TypedConfig: grpcAny,
+		},
+	}
+}
+
+
+> core/filters/ext_authz_filter.go
+package filters
+
+import (
+	"xds-envoy/pkg/utils"
+
+	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	extauthzv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/ext_authz/v3"
+	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
+)
+
+func ExtAuthzFilter() *hcmpb.HttpFilter {
+	extAuth := extauthzv3.ExtAuthz{
+		IncludePeerCertificate: true, // 可选
+		TransportApiVersion:    corev3.ApiVersion_V3,
+		Services: &extauthzv3.ExtAuthz_GrpcService{
+			GrpcService: &corev3.GrpcService{
+				TargetSpecifier: &corev3.GrpcService_EnvoyGrpc_{
+					EnvoyGrpc: &corev3.GrpcService_EnvoyGrpc{
+						ClusterName: "ext-authz-cluster",
+					},
+				},
+			},
+		},
+		FailureModeAllow: false, // 授权服务挂了是否放行
+		// MetadataContextNamespaces:      []string{"als.access_log.rt"},
+		RouteMetadataContextNamespaces: []string{"als.access_log.rt"}, // 不写: 拿不到 route metadata 的。
+	}
+
+	// HTTP body 是 finite entity
+	// gRPC body 是 framed stream
+	// ext_authz body buffering 是按 HTTP 设计的
+	// --------------------------------------------------------------
+	// ext_authz 的 WithRequestBody 会强制 Envoy 先完整缓冲 HTTP body
+	// 但 gRPC 本质是 HTTP/2 framed stream
+	// grpcurl 的发送行为和 Go 原生 client 不完全一样
+	// 于是触发了流控等待 → 双方僵住
+	// 推荐配置：
+	// PerConnectionBufferLimitBytes: 100MB
+	// ext_authz 不缓冲 body
+	// HTTP buffer filter 限制 100MB
+	// if !enableGrpc {
+	// 	// -- 修复 Envoy filter chain + gRPC framing 级别问题
+	// 	// (***让Envoy变成纯流式转发，而不是缓存, 否则上传大文件会返回403***)
+	// 	// 流式转发会导致 grpcurl 错误
+	// 	// extAuth.WithRequestBody = &extauthzv3.BufferSettings{
+	// 	// 	MaxRequestBytes:     1024 * 1024 * 1024, // 1MiB
+	// 	// 	AllowPartialMessage: true,
+	// 	// }
+	// }
+
+	return &hcmpb.HttpFilter{
+		Name: "envoy.filters.http.ext_authz",
+		ConfigType: &hcmpb.HttpFilter_TypedConfig{
+			TypedConfig: utils.MustAny(&extAuth),
+		},
+	}
+}
+
+
+> core/filters/ext_proc_filter.go
+package filters
+
+import (
+	"xds-envoy/pkg/utils"
+
+	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	fextprocv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/ext_proc/v3"
+	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
+)
+
+func ExtProcFilter() *hcmpb.HttpFilter {
+	return &hcmpb.HttpFilter{
+		Name: "envoy.filters.http.ext_proc",
+		ConfigType: &hcmpb.HttpFilter_TypedConfig{
+			TypedConfig: utils.MustAny(&fextprocv3.ExternalProcessor{
+				GrpcService: &corev3.GrpcService{
+					TargetSpecifier: &corev3.GrpcService_EnvoyGrpc_{
+						EnvoyGrpc: &corev3.GrpcService_EnvoyGrpc{
+							ClusterName: "ext_proc_cluster",
+						},
+					},
+				},
+				// 让 Envoy 先完成 endpoint 选择，再执行 ext_proc
+				RouteCacheAction: fextprocv3.ExternalProcessor_CLEAR,
+				// 告诉 Envoy 把 namespace = rpc 的 metadata 发送给 ext_proc
+				MetadataOptions: &fextprocv3.MetadataOptions{
+					ClusterMetadataForwardingNamespaces: &fextprocv3.MetadataOptions_MetadataNamespaces{
+						Untyped: []string{"rpc"},
+					},
+				},
+				ProcessingMode: &fextprocv3.ProcessingMode{
+					RequestHeaderMode:  fextprocv3.ProcessingMode_SEND,
+					ResponseHeaderMode: fextprocv3.ProcessingMode_SEND,
+					ResponseBodyMode:   fextprocv3.ProcessingMode_STREAMED, // response 可以流式
+					// RequestBodyMode:    fextprocv3.ProcessingMode_STREAMED,
+					// RequestBodyMode: fextprocv3.ProcessingMode_BUFFERED, // request JSON 必须完整
+					RequestBodyMode: fextprocv3.ProcessingMode_STREAMED,
+					// // 不处理 response body
+					// ResponseBodyMode: fextprocv3.ProcessingMode_NONE,
+				},
+			}),
+		},
+	}
+}
+
+
+> core/filters/lua_filter.go
+package filters
+
+import (
+	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	luapb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/lua/v3"
+	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
+	"google.golang.org/protobuf/types/known/anypb"
+)
+
+func BuildLuaRpcFilter() *hcmpb.HttpFilter {
+	luaCode := `
+function envoy_on_request(request_handle)
+  local headers = request_handle:headers()
+
+  -- websocket upgrade 直接放行
+  local upgrade = headers:get("upgrade")
+
+  if upgrade ~= nil and string.lower(upgrade) == "websocket" then
+    return
+  end
+
+  -- 只处理 JSON RPC
+  -- local content_type = headers:get("content-type")
+
+  -- if content_type == nil or not string.find(content_type, "application/json") then
+
+  --   return
+  -- end
+
+  -- 只处理 POST
+  local method = headers:get(":method")
+
+  if method ~= "POST" then
+
+    return
+  end
+
+  local body = request_handle:body()
+
+  if body == nil then
+
+    return
+  end
+
+  local size = math.min(body:length(), 512)
+  local data = body:getBytes(0, size)
+  local method = string.match(data, '"method"%s*:%s*"([^"]+)"')
+
+  -- request_handle:logInfo("added x-rpc-method")
+
+  if method ~= nil then
+    -- 给 ratelimit 用
+    request_handle:headers():replace("x-rpc-method", method)
+    -- 给 als 用
+    request_handle:streamInfo():dynamicMetadata():set("rpc", "method", method)
+  end
+end
+`
+	luaConfig := &luapb.Lua{
+		DefaultSourceCode: &corev3.DataSource{
+			Specifier: &corev3.DataSource_InlineString{
+				InlineString: luaCode,
+			},
+		},
+	}
+
+	anyLuaConfig, _ := anypb.New(luaConfig)
+
+	return &hcmpb.HttpFilter{
+		Name: "envoy.filters.http.lua",
+		ConfigType: &hcmpb.HttpFilter_TypedConfig{
+			TypedConfig: anyLuaConfig,
+		},
+	}
+}
+
+func BuildLuaHeaderFilter() *hcmpb.HttpFilter {
+	luaCode := `
+function envoy_on_response(response_handle)
+  local headers = response_handle:headers()
+  headers:remove("x-envoy-upstream-service-time")
+end
+`
+	luaConfig := &luapb.Lua{
+		SourceCodes: map[string]*corev3.DataSource{
+			"inline.lua": {
+				Specifier: &corev3.DataSource_InlineString{
+					InlineString: luaCode,
+				},
+			},
+		},
+	}
+
+	anyLuaConfig, _ := anypb.New(luaConfig)
+
+	return &hcmpb.HttpFilter{
+		Name: "envoy.filters.http.lua",
+		ConfigType: &hcmpb.HttpFilter_TypedConfig{
+			TypedConfig: anyLuaConfig,
+		},
+	}
+}
+
+
+> core/filters/max_request_bytes_filter.go
+package filters
+
+import (
+	"xds-envoy/pkg/utils"
+
+	bufferpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/buffer/v3"
+	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
+
+	"google.golang.org/protobuf/types/known/wrapperspb"
+)
+
+// buffer filter 会把整个请求体缓存在内存或磁盘中，再发给上游, 对大文件不友好
+// 如果上游支持流式上传，可以 移除 buffer filter，这样 Envoy 直接转发请求流，不会触发 413。
+func MaxRequestBytesFilter() *hcmpb.HttpFilter {
+	return &hcmpb.HttpFilter{
+		Name: "envoy.filters.http.buffer",
+		ConfigType: &hcmpb.HttpFilter_TypedConfig{
+			TypedConfig: utils.MustAny(&bufferpb.Buffer{
+				MaxRequestBytes: wrapperspb.UInt32(3 * 1024 * 1024 * 1024), // 3GiB
+			}),
+		},
+	}
+}
+
+
+> core/filters/rbac_filter.go
+package filters
+
+import (
+	"xds-envoy/pkg/utils"
+
+	rbacconfigv3 "github.com/envoyproxy/go-control-plane/envoy/config/rbac/v3"
+	rbacv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/rbac/v3"
+	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
+)
+
+func RbacHTTPFilter() *hcmpb.HttpFilter {
+	return &hcmpb.HttpFilter{
+		Name: "envoy.filters.http.rbac",
+		ConfigType: &hcmpb.HttpFilter_TypedConfig{
+			TypedConfig: utils.MustAny(
+				&rbacv3.RBAC{
+					Rules: &rbacconfigv3.RBAC{
+						Action: rbacconfigv3.RBAC_ALLOW,
+						Policies: map[string]*rbacconfigv3.Policy{
+							"allow-all": {
+								Permissions: []*rbacconfigv3.Permission{
+									{
+										Rule: &rbacconfigv3.Permission_Any{
+											Any: true,
+										},
+									},
+								},
+								Principals: []*rbacconfigv3.Principal{
+									{
+										Identifier: &rbacconfigv3.Principal_Any{
+											Any: true,
+										},
+									},
+								},
+							},
+							"deny-all": {
+								Permissions: []*rbacconfigv3.Permission{
+									{
+										Rule: &rbacconfigv3.Permission_Any{
+											Any: true,
+										},
+									},
+								},
+								Principals: []*rbacconfigv3.Principal{
+									{
+										Identifier: &rbacconfigv3.Principal_Any{
+											Any: true,
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+			),
+		},
+	}
+}
+
+
+> core/filters/rls_filter.go
+package filters
+
+import (
+	"time"
+	"xds-envoy/pkg/utils"
+
+	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	ratelimitcfg "github.com/envoyproxy/go-control-plane/envoy/config/ratelimit/v3"
+	ratelimitfilter "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/ratelimit/v3"
+	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
+	"google.golang.org/protobuf/types/known/durationpb"
+)
+
+func RlsFilter() *hcmpb.HttpFilter {
+	return &hcmpb.HttpFilter{
+		Name: "envoy.filters.http.ratelimit",
+		ConfigType: &hcmpb.HttpFilter_TypedConfig{
+			TypedConfig: utils.MustAny(&ratelimitfilter.RateLimit{
+				Domain:          "global_qps",
+				FailureModeDeny: false, // ⭐ fail-open
+				Timeout:         durationpb.New(200 * time.Millisecond),
+				RateLimitService: &ratelimitcfg.RateLimitServiceConfig{
+					GrpcService: &corev3.GrpcService{
+						TargetSpecifier: &corev3.GrpcService_EnvoyGrpc_{
+							EnvoyGrpc: &corev3.GrpcService_EnvoyGrpc{
+								ClusterName: "rls_server",
+							},
+						},
+					},
+					TransportApiVersion: corev3.ApiVersion_V3,
+				},
+			}),
+		},
+	}
+}
+
+
+> core/hcm/mod.go
+package hcm
+
+import (
+	accesslogv3 "github.com/envoyproxy/go-control-plane/envoy/config/accesslog/v3"
+	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	routepb "github.com/envoyproxy/go-control-plane/envoy/config/route/v3"
+	routerpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/router/v3"
+	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
+
+	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
+
+	"xds-envoy/core/filters"
+	"xds-envoy/pkg/utils"
+)
+
+func NewDirectHcm(name string, routeName string, routes map[string]string) *hcmpb.HttpConnectionManager {
+	_routes := make([]*routepb.Route, 0)
+
+	for key, val := range routes {
+		_routes = append(
+			_routes,
+			&routepb.Route{
+				Match: &routepb.RouteMatch{
+					PathSpecifier: &routepb.RouteMatch_Prefix{
+						Prefix: key,
+					},
+				},
+				Action: &routepb.Route_DirectResponse{
+					DirectResponse: &routepb.DirectResponseAction{
+						Status: 200,
+						Body: &corev3.DataSource{
+							Specifier: &corev3.DataSource_InlineString{
+								InlineString: val,
+							},
+						},
+					},
+				},
+				ResponseHeadersToAdd: []*corev3.HeaderValueOption{
+					{
+						Header: &corev3.HeaderValue{
+							Key:   "content-type",
+							Value: "text/plain; charset=utf-8",
+						},
+					},
+				},
+			},
+		)
+	}
+
+	return &hcmpb.HttpConnectionManager{
+		StatPrefix: "ingress_" + name,
+		RouteSpecifier: &hcmpb.HttpConnectionManager_RouteConfig{
+			RouteConfig: &routepb.RouteConfiguration{
+				Name: routeName,
+				VirtualHosts: []*routepb.VirtualHost{
+					{
+						Name:    "direct_vhost_" + name,
+						Domains: []string{"*"},
+						Routes:  _routes,
+					},
+				},
+			},
+		},
+		HttpFilters: []*hcmpb.HttpFilter{
+			{
+				Name: "envoy.filters.http.router",
+				ConfigType: &hcmpb.HttpFilter_TypedConfig{
+					TypedConfig: utils.MustAny(&routerpb.Router{}),
+				},
+			},
+		},
+	}
+}
+
+func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
+	return &hcmpb.HttpConnectionManager{
+		CodecType:                  hcmpb.HttpConnectionManager_AUTO,
+		ServerName:                 "nginx",
+		ServerHeaderTransformation: hcmpb.HttpConnectionManager_OVERWRITE,
+		GenerateRequestId:          wrapperspb.Bool(true),
+		StatPrefix:                 "ingress_" + name,
+		AccessLog:                  []*accesslogv3.AccessLog{filters.AccessLogALS()},
+		UseRemoteAddress:           wrapperspb.Bool(true),
+		XffNumTrustedHops:          1,
+		StreamIdleTimeout:          durationpb.New(0), // 禁用空闲超时
+		RequestTimeout:             durationpb.New(0), // 禁用单请求超时
+		Http2ProtocolOptions: &corev3.Http2ProtocolOptions{
+			MaxConcurrentStreams: wrapperspb.UInt32(500),
+		},
+		CommonHttpProtocolOptions: &corev3.HttpProtocolOptions{
+			IdleTimeout: durationpb.New(0), // 禁用空闲超时
+		},
+		// 允许升级到 websocket
+		UpgradeConfigs: []*hcmpb.HttpConnectionManager_UpgradeConfig{
+			{
+				UpgradeType: "websocket",
+			},
+		},
+		RouteSpecifier: &hcmpb.HttpConnectionManager_Rds{
+			Rds: &hcmpb.Rds{
+				RouteConfigName: routeName,
+				ConfigSource: &corev3.ConfigSource{
+					ConfigSourceSpecifier: &corev3.ConfigSource_Ads{},
+				},
+			},
+		},
+	}
+}
+
+
+> core/listener/mod.go
+package listener
+
+import (
+	"runtime"
+
+	"google.golang.org/protobuf/types/known/wrapperspb"
+
+	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	listenerpb "github.com/envoyproxy/go-control-plane/envoy/config/listener/v3"
+	routerpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/router/v3"
+	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
+
+	"xds-envoy/core/filters"
+	"xds-envoy/core/hcm"
+	"xds-envoy/core/types"
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/utils"
+)
+
+func NewDirectListener(
+	spec types.ListenerSpec,
+	routes map[string]string,
+) *listenerpb.Listener {
+	_hcm := hcm.NewDirectHcm(spec.Name, spec.RouteName, routes)
+
+	reusePort := false
+
+	if runtime.GOOS == "linux" {
+		reusePort = true
+	}
+
+	listener := &listenerpb.Listener{
+		Name:            spec.Name,
+		EnableReusePort: wrapperspb.Bool(reusePort),
+		Address: &corev3.Address{
+			Address: &corev3.Address_SocketAddress{
+				SocketAddress: &corev3.SocketAddress{
+					Address: "0.0.0.0",
+					PortSpecifier: &corev3.SocketAddress_PortValue{
+						PortValue: spec.Port,
+					},
+				},
+			},
+		},
+		FilterChains: []*listenerpb.FilterChain{
+			{
+				Filters: []*listenerpb.Filter{
+					{
+						Name: "envoy.filters.network.http_connection_manager",
+						ConfigType: &listenerpb.Filter_TypedConfig{
+							TypedConfig: utils.MustAny(_hcm),
+						},
+					},
+				},
+			},
+		},
+	}
+
+	logx.Infof("🔌 Added Listener: name=%s, Port=%d, RouteName=%s", spec.Name, spec.Port, spec.RouteName)
+
+	return listener
+}
+
+func NewRDsListener(
+	spec types.ListenerSpec,
+) *listenerpb.Listener {
+	_filters := make([]*hcmpb.HttpFilter, 0)
+
+	// _filters = append(_filters, filters.MaxRequestBytesFilter())
+	// _filters = append(_filters, filters.BuildLuaRpcFilter())
+	_filters = append(_filters, filters.ExtAuthzFilter())
+	_filters = append(_filters, filters.BuildLuaHeaderFilter())
+	// _filters = append(_filters, filters.RlsFilter())
+	// _filters = append(_filters, filters.RbacHTTPFilter())
+	// _filters = append(_filters, filters.ExtProcFilter())
+
+	_filters = append(
+		_filters,
+		&hcmpb.HttpFilter{
+			Name: "envoy.filters.http.router",
+			ConfigType: &hcmpb.HttpFilter_TypedConfig{
+				TypedConfig: utils.MustAny(&routerpb.Router{}),
+			},
+		},
+	)
+
+	_hcm := hcm.NewRdsHcm(spec.Name, spec.RouteName)
+
+	_hcm.HttpFilters = _filters
+
+	reusePort := false
+
+	if runtime.GOOS == "linux" {
+		reusePort = true
+	}
+
+	listener := &listenerpb.Listener{
+		Name:            spec.Name,
+		EnableReusePort: wrapperspb.Bool(reusePort),
+		// 配合: ulimit -n 200000
+		// 每个下游 TCP 连接的读写缓冲区最大字节数
+		// 防止客户端发送超大 header / body
+		// 防止慢读攻击
+		// 防止内存被单连接吃爆
+		PerConnectionBufferLimitBytes: wrapperspb.UInt32(1024 * 1024 * 1024), // 1GiB
+		Address: &corev3.Address{
+			Address: &corev3.Address_SocketAddress{
+				SocketAddress: &corev3.SocketAddress{
+					Address: "0.0.0.0",
+					PortSpecifier: &corev3.SocketAddress_PortValue{
+						PortValue: spec.Port,
+					},
+				},
+			},
+		},
+		FilterChains: []*listenerpb.FilterChain{
+			{
+				Filters: []*listenerpb.Filter{
+					{
+						Name: "envoy.filters.network.http_connection_manager",
+						ConfigType: &listenerpb.Filter_TypedConfig{
+							TypedConfig: utils.MustAny(_hcm),
+						},
+					},
+				},
+			},
+		},
+	}
+
+	logx.Infof("🔌 Added Listener: name=%s, Port=%d, RouteName=%s", spec.Name, spec.Port, spec.RouteName)
+
+	return listener
+}
+
+
+> core/resource/mod.go
+package resource
+
+import (
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/anypb"
+
+	discovery "github.com/envoyproxy/go-control-plane/envoy/service/discovery/v3"
+)
+
+func NewResource(name string, version string, src proto.Message) *discovery.Resource {
+	any, _ := anypb.New(src)
+
+	return &discovery.Resource{
+		Name: name,
+		// Version:  "1",
+		Resource: any,
+	}
+}
+
+
+> core/route/mod.go
+package route
+
+import (
+	"time"
+
+	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	routepb "github.com/envoyproxy/go-control-plane/envoy/config/route/v3"
+	matcherv3 "github.com/envoyproxy/go-control-plane/envoy/type/matcher/v3"
+	typev3 "github.com/envoyproxy/go-control-plane/envoy/type/v3"
+	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/structpb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
+
+	"xds-envoy/core/types"
+	"xds-envoy/pkg/logx"
+)
+
+func NewRoute(spec types.RouteSpec) *routepb.RouteConfiguration {
+	routes := make([]*routepb.Route, 0, len(spec.RouteMapping))
+
+	for prefix, rewrite := range spec.RouteMapping {
+		_match := &routepb.RouteMatch{
+			PathSpecifier: &routepb.RouteMatch_Prefix{
+				Prefix: prefix,
+			},
+		}
+
+		if len(spec.Headers) > 0 {
+			for k, v := range spec.Headers {
+				_match.Headers = append(
+					_match.Headers,
+					&routepb.HeaderMatcher{
+						Name: k,
+						HeaderMatchSpecifier: &routepb.HeaderMatcher_ExactMatch{
+							ExactMatch: v,
+						},
+					},
+				)
+			}
+		}
+
+		action := &routepb.RouteAction{
+			ClusterSpecifier: &routepb.RouteAction_Cluster{
+				Cluster: spec.Cluster,
+			},
+			Timeout: durationpb.New(0),
+		}
+
+		switch spec.Protocol {
+		case types.ProtoGRPC:
+			action.Timeout = durationpb.New(0)
+		case types.ProtoWS:
+			action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
+				{UpgradeType: "h2c"},
+				{UpgradeType: "websocket"},
+			}
+		default:
+			if spec.TimeoutSec > 0 {
+				action.Timeout = durationpb.New(time.Duration(spec.TimeoutSec) * time.Second)
+			}
+		}
+
+		if rewrite == "/" {
+			action.RegexRewrite = &matcherv3.RegexMatchAndSubstitute{
+				Pattern: &matcherv3.RegexMatcher{
+					Regex: "^" + prefix + "/?(.*)",
+				},
+				Substitution: "/\\1",
+			}
+		} else {
+			action.PrefixRewrite = rewrite
+		}
+
+		if spec.HostRewrite != "" {
+			action.HostRewriteSpecifier = &routepb.RouteAction_HostRewriteLiteral{
+				HostRewriteLiteral: spec.HostRewrite,
+			}
+		}
+
+		if spec.RetryPolicy != "" {
+			action.RetryPolicy = &routepb.RetryPolicy{
+				RetryOn:       spec.RetryPolicy,
+				NumRetries:    &wrapperspb.UInt32Value{Value: 3},
+				PerTryTimeout: durationpb.New(5 * time.Second),
+			}
+		}
+
+		if spec.MirrorCluster != "" {
+			policy := &routepb.RouteAction_RequestMirrorPolicy{
+				Cluster: spec.MirrorCluster,
+				RuntimeFraction: &corev3.RuntimeFractionalPercent{
+					DefaultValue: &typev3.FractionalPercent{
+						Numerator:   uint32(spec.MirrorPercent), // 100% 流量镜像
+						Denominator: typev3.FractionalPercent_HUNDRED,
+					},
+					RuntimeKey: "", // 可用 runtime key 动态控制百分比
+				},
+			}
+
+			action.RequestMirrorPolicies = append(action.RequestMirrorPolicies, policy)
+		}
+
+		_route := &routepb.Route{
+			Name:  spec.Name,
+			Match: _match,
+			Action: &routepb.Route_Route{
+				Route: action,
+			},
+		}
+
+		if spec.ServiceName != "" {
+			_route.Metadata = &corev3.Metadata{
+				FilterMetadata: map[string]*structpb.Struct{
+					"als.access_log.rt": {
+						Fields: map[string]*structpb.Value{
+							"service_name": structpb.NewStringValue(spec.ServiceName),
+						},
+					},
+				},
+			}
+		}
+
+		routes = append(routes, _route)
+	}
+
+	route := &routepb.RouteConfiguration{
+		Name: spec.Name,
+		VirtualHosts: []*routepb.VirtualHost{
+			{
+				Name:    "default_vhost",
+				Domains: []string{"*"},
+				Routes:  routes,
+			},
+		},
+	}
+
+	logx.Infof("📡 Added Route: Name=%s, Protocol=%s", spec.Name, spec.Protocol)
+
+	return route
+}
+
+
+> core/snapshot/snapshot_builder.go
+package snapshot
+
+import (
+	endpointpb "github.com/envoyproxy/go-control-plane/envoy/config/endpoint/v3"
+	resource "github.com/envoyproxy/go-control-plane/pkg/resource/v3"
+
+	typepb "github.com/envoyproxy/go-control-plane/pkg/cache/types"
+
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/wrapperspb"
+
+	"xds-envoy/core/cluster"
+	"xds-envoy/core/endpoint"
+	"xds-envoy/core/listener"
+	"xds-envoy/core/route"
+	"xds-envoy/core/types"
+	"xds-envoy/pkg/logx"
+)
+
+type SnapshotBuilder struct {
+	cache *CompositeCache
+	store *ResourceStore
+}
+
+func NewSnapshotBuilder(
+	cache *CompositeCache,
+) *SnapshotBuilder {
+
+	return &SnapshotBuilder{
+		cache: cache,
+		store: NewResourceStore(),
+	}
+}
+
+func (b *SnapshotBuilder) AddDirectListener(spec types.ListenerSpec, mapping map[string]string) {
+	b.store.AddResource(resource.ListenerType, spec.Name, listener.NewDirectListener(spec, mapping))
+}
+
+func (b *SnapshotBuilder) AddRDsListener(spec types.ListenerSpec) {
+	b.store.AddResource(resource.ListenerType, spec.Name, listener.NewRDsListener(spec))
+}
+
+func (b *SnapshotBuilder) RemoveListener(listenerName string) {
+	b.store.RemoveResource(resource.ListenerType, listenerName)
+}
+
+func (b *SnapshotBuilder) AddCluster(spec types.ClusterSpec) {
+	b.store.AddResource(resource.ClusterType, spec.ClusterName, cluster.NewCluster(spec))
+}
+
+func (b *SnapshotBuilder) RemoveCluster(clusterName string) {
+	b.store.RemoveResource(resource.ClusterType, clusterName)
+}
+
+func (b *SnapshotBuilder) AddRoute(spec types.RouteSpec) {
+	b.store.AddResource(resource.RouteType, spec.Name, route.NewRoute(spec))
+}
+
+func (b *SnapshotBuilder) RemoveRoute(routeName string) {
+	b.store.RemoveResource(resource.RouteType, routeName)
+}
+
+func (b *SnapshotBuilder) AddEndpoint(clusterName string, spec ...types.EndpointSpec) {
+	b.store.AddResource(resource.EndpointType, clusterName, endpoint.NewEndpoint(clusterName, spec...))
+}
+
+func (b *SnapshotBuilder) RemoveEndpoint(clusterName string) {
+	b.store.RemoveResource(resource.EndpointType, clusterName)
+}
+
+func (b *SnapshotBuilder) ensureExists(typeURL string, clusterName string) (typepb.Resource, bool) {
+	edsMap, ok := b.store.SnapshotResources()[TypeURL(typeURL)]
+
+	if !ok {
+		return nil, false
+	}
+
+	res, ok := edsMap[clusterName]
+
+	return res, ok
+}
+
+func (b *SnapshotBuilder) RemoveUpstream(clusterName string, spec types.EndpointSpec) bool {
+	res, exists := b.ensureExists(resource.EndpointType, clusterName)
+
+	if !exists {
+		return false
+	}
+
+	cla := res.(*endpointpb.ClusterLoadAssignment)
+
+	changed := false
+	claCopied := proto.Clone(cla).(*endpointpb.ClusterLoadAssignment) // 关键：clone 一个新的 CLA
+
+	for _, locality := range claCopied.Endpoints {
+		filtered := locality.LbEndpoints[:0]
+
+		for _, ep := range locality.LbEndpoints {
+			e := ep.GetEndpoint()
+
+			if e == nil {
+				continue
+			}
+
+			a := e.GetAddress()
+
+			if a == nil {
+				continue
+			}
+
+			socketAddr := a.GetSocketAddress()
+
+			if socketAddr == nil {
+				continue
+			}
+
+			if socketAddr.GetAddress() == spec.Address &&
+				socketAddr.GetPortValue() == spec.PortValue {
+
+				changed = true
+				continue
+			}
+
+			filtered = append(filtered, ep)
+		}
+
+		locality.LbEndpoints = filtered
+	}
+
+	if changed {
+		b.store.AddResource(
+			resource.EndpointType,
+			clusterName,
+			claCopied,
+		)
+	}
+
+	return changed
+}
+
+func (b *SnapshotBuilder) UpdateUpstreamWeight(clusterName string, spec types.EndpointSpec) bool {
+	res, exists := b.ensureExists(resource.EndpointType, clusterName)
+
+	if !exists {
+		return false
+	}
+
+	updated := false
+	cla := res.(*endpointpb.ClusterLoadAssignment)
+	claCopied := proto.Clone(cla).(*endpointpb.ClusterLoadAssignment) // 关键：clone 一个新的 CLA
+
+	for _, locality := range claCopied.Endpoints {
+		for _, ep := range locality.LbEndpoints {
+			e := ep.GetEndpoint()
+
+			if e == nil {
+				continue
+			}
+
+			a := e.GetAddress()
+
+			if a == nil {
+				continue
+			}
+
+			socketAddr := a.GetSocketAddress()
+
+			if socketAddr == nil {
+				continue
+			}
+
+			if socketAddr.Address == spec.Address && socketAddr.GetPortValue() == spec.PortValue {
+				ep.LoadBalancingWeight = wrapperspb.UInt32(spec.Weight)
+
+				updated = true
+			}
+		}
+	}
+
+	if updated {
+		b.store.AddResource(resource.EndpointType, clusterName, claCopied)
+	}
+
+	return updated
+}
+
+func (b *SnapshotBuilder) PushSnapshot(nodeID string) error {
+	resources := b.store.SnapshotResources()
+	nodeCache := b.cache.GetNode(nodeID)
+
+	if clusters, ok := resources[resource.ClusterType]; ok {
+		nodeCache.Cluster.SetResources(clusters)
+	}
+
+	if endpoints, ok := resources[resource.EndpointType]; ok {
+
+		nodeCache.Endpoint.SetResources(endpoints)
+	}
+
+	if routes, ok := resources[resource.RouteType]; ok {
+		nodeCache.Route.SetResources(routes)
+	}
+
+	if listeners, ok := resources[resource.ListenerType]; ok {
+		nodeCache.Listener.SetResources(listeners)
+	}
+
+	logx.Infof("📦 PushSnapshot-OK: NodeID=%s (per-type versions auto-updated)", nodeID)
+
+	return nil
+}
+
+
+> core/snapshot/snapshot_cache.go
+package snapshot
+
+import (
+	"context"
+	"fmt"
+	"sync"
+
+	cache "github.com/envoyproxy/go-control-plane/pkg/cache/v3"
+	resource "github.com/envoyproxy/go-control-plane/pkg/resource/v3"
+)
+
+type CompositeCache struct {
+	mu sync.RWMutex
+
+	nodes map[string]*NodeCache
+}
+
+type NodeCache struct {
+	Listener *cache.LinearCache
+	Cluster  *cache.LinearCache
+	Route    *cache.LinearCache
+	Endpoint *cache.LinearCache
+}
+
+func NewCompositeCache() *CompositeCache {
+	return &CompositeCache{
+		nodes: make(map[string]*NodeCache),
+	}
+}
+
+func (c *CompositeCache) GetNode(nodeID string) *NodeCache {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if node, ok := c.nodes[nodeID]; ok {
+		return node
+	}
+
+	node := &NodeCache{
+		Listener: cache.NewLinearCache(resource.ListenerType),
+		Cluster:  cache.NewLinearCache(resource.ClusterType),
+		Route:    cache.NewLinearCache(resource.RouteType),
+		Endpoint: cache.NewLinearCache(resource.EndpointType),
+	}
+
+	c.nodes[nodeID] = node
+
+	return node
+}
+
+func (c *CompositeCache) CreateWatch(
+	req *cache.Request,
+	state cache.Subscription,
+	value chan cache.Response,
+) (func(), error) {
+	node := c.GetNode(req.Node.Id)
+
+	switch req.TypeUrl {
+	case resource.ListenerType:
+		return node.Listener.CreateWatch(req, state, value)
+	case resource.ClusterType:
+		return node.Cluster.CreateWatch(req, state, value)
+	case resource.RouteType:
+		return node.Route.CreateWatch(req, state, value)
+	case resource.EndpointType:
+		return node.Endpoint.CreateWatch(req, state, value)
+
+	default:
+		return nil, nil
+	}
+}
+
+func (c *CompositeCache) CreateDeltaWatch(
+	req *cache.DeltaRequest,
+	state cache.Subscription,
+	value chan cache.DeltaResponse,
+) (func(), error) {
+	return nil, fmt.Errorf("delta xDS not supported (SOTW only)")
+}
+
+func (c *CompositeCache) Fetch(
+	ctx context.Context,
+	req *cache.Request,
+) (cache.Response, error) {
+	node := c.GetNode(req.Node.Id)
+
+	switch req.TypeUrl {
+	case resource.ListenerType:
+		return node.Listener.Fetch(ctx, req)
+	case resource.ClusterType:
+		return node.Cluster.Fetch(ctx, req)
+	case resource.RouteType:
+		return node.Route.Fetch(ctx, req)
+	case resource.EndpointType:
+		return node.Endpoint.Fetch(ctx, req)
+
+	default:
+		return nil, nil
+	}
+}
+
+
+> core/snapshot/snapshot_store.go
+package snapshot
+
+import (
+	"maps"
+
+	"github.com/envoyproxy/go-control-plane/pkg/cache/types"
+)
+
+type TypeURL string
+
+type ResourceStore struct {
+	resources map[TypeURL]map[string]types.Resource
+}
+
+func NewResourceStore() *ResourceStore {
+	return &ResourceStore{
+		resources: make(map[TypeURL]map[string]types.Resource),
+	}
+}
+
+func (s *ResourceStore) AddResource(typeURL string, resourceName string, r types.Resource) {
+	if _, ok := s.resources[TypeURL(typeURL)]; !ok {
+		s.resources[TypeURL(typeURL)] = make(map[string]types.Resource)
+	}
+
+	s.resources[TypeURL(typeURL)][resourceName] = r
+}
+
+func (s *ResourceStore) RemoveResource(
+	typeURL string,
+	resourceName string,
+) {
+	if _, ok := s.resources[TypeURL(typeURL)]; !ok {
+		return
+	}
+
+	delete(s.resources[TypeURL(typeURL)], resourceName)
+}
+
+func (s *ResourceStore) SnapshotResources() map[TypeURL]map[string]types.Resource {
+	copy := make(map[TypeURL]map[string]types.Resource)
+
+	for k, v := range s.resources {
+		m := make(map[string]types.Resource)
+		maps.Copy(m, v)
+		copy[k] = m
+	}
+
+	return copy
+}
+
+
+> core/snapshot/version_manager.go
+package snapshot
+
+// import (
+// 	"fmt"
+// 	"sync"
+// 	"sync/atomic"
+// 	"time"
+// )
+
+// type VersionManager struct {
+// 	mu sync.Mutex
+// 	// counter map[string]*int64
+
+// 	counter map[string]map[string]*int64
+// }
+
+// func NewVersionManager() *VersionManager {
+// 	return &VersionManager{
+
+// 		counter: map[string]map[string]*int64{},
+// 	}
+// }
+
+// // 获取单调递增版本
+
+// func (v *VersionManager) Next(
+// 	nodeID string,
+// 	typeURL string,
+// ) string {
+// 	if v == nil {
+// 		panic("VersionManager not initialized")
+// 	}
+
+// 	v.mu.Lock()
+
+// 	// node bucket
+// 	if _, ok := v.counter[nodeID]; !ok {
+// 		v.counter[nodeID] = map[string]*int64{}
+// 	}
+
+// 	nodeBucket := v.counter[nodeID]
+
+// 	// resource bucket
+// 	if _, ok := nodeBucket[typeURL]; !ok {
+// 		var c int64
+// 		nodeBucket[typeURL] = &c
+// 	}
+
+// 	ptr := nodeBucket[typeURL]
+
+// 	v.mu.Unlock()
+
+// 	version := atomic.AddInt64(ptr, 1)
+
+// 	return fmt.Sprintf(
+// 		"%d-%s-%d",
+// 		time.Now().UnixMilli(),
+// 		shortType(typeURL),
+// 		version,
+// 	)
+// }
+
+// func shortType(typeURL string) string {
+// 	switch typeURL {
+// 	case "type.googleapis.com/envoy.config.listener.v3.Listener":
+// 		return "lds"
+// 	case "type.googleapis.com/envoy.config.cluster.v3.Cluster":
+// 		return "cds"
+// 	case "type.googleapis.com/envoy.config.route.v3.RouteConfiguration":
+// 		return "rds"
+// 	case "type.googleapis.com/envoy.config.endpoint.v3.ClusterLoadAssignment":
+// 		return "eds"
+// 	default:
+// 		return "xds"
+// 	}
+// }
+
+
+> core/types/mod.go
+package types
+
+type Protocol string
+
+const (
+	ProtoHTTP  Protocol = "HTTP"
+	ProtoHTTPs Protocol = "HTTPs"
+	ProtoGRPC  Protocol = "gRPC"
+	ProtoGRPCs Protocol = "gRPCs"
+	ProtoWS    Protocol = "ws"
+	ProtoRaw   Protocol = "raw"
+)
+
+func (p Protocol) IsTLS() bool {
+	return p == ProtoHTTPs || p == ProtoGRPCs
+}
+
+type ListenerSpec struct {
+	Name      string `json:"listener_name"`
+	Port      uint32 `json:"listener_port"`
+	RouteName string `json:"route_name"`
+}
+
+type ClusterSpec struct {
+	ClusterName  string           `json:"cluster_name"`
+	ServiceName  string           `json:"service_name"`
+	Host         string           `json:"address_host"`
+	Port         uint32           `json:"port_value"`
+	DiscoverType string           `json:"discover_type"` // dns OR eds
+	Protocol     Protocol         `json:"protocol"`      // "http" | "grpc" | "https"
+	HealthCheck  *HealthCheckSpec `json:"health_check"`  // 健康检查路径
+	// SNI                string           `json:"sni"`
+	// InsecureSkipVerify bool             `json:"insecure_skip_verify"`
+	// UseSDS             bool             `json:"use_sds"`
+}
+
+type EndpointSpec struct {
+	Address   string `json:"socket_address"`
+	PortValue uint32 `json:"port_value"`
+	Weight    uint32 `json:"load_balancing_weight"`
+	// Priority  *uint32 `json:"route_name"`
+}
+
+type RouteSpec struct {
+	Name          string            `json:"route_name"`
+	Cluster       string            `json:"cluster_name"`
+	ServiceName   string            `json:"service_name"`
+	RouteMapping  map[string]string `json:"route_mapping"`
+	Protocol      Protocol          `json:"protocol"`
+	TimeoutSec    int               `json:"timeout_sec"`    // 0 = default, grpc 强制 override
+	RetryPolicy   string            `json:"retry_policy"`   // 5xx,connect-failure,refused-stream
+	MirrorCluster string            `json:"mirror_cluster"` // 流量镜像, 目标 cluster
+	MirrorPercent float64           `json:"mirror_percent"` // 流量镜像, 百分比: 0-100, 0=不镜像, 100=全量, 例如: 50%
+	HostRewrite   string            `json:"host_rewrite"`
+	Headers       map[string]string `json:"headers"`
+	// Weight        uint32            `json:"weight"`
+}
+
+type HealthCheckSpec struct {
+	URi    string `json:"health_check_uri"`
+	Log    string `json:"health_log_path"`
+	Enable bool   `json:"health_check_enable"`
+}
+
+
+> core/xds_server/als_server.go
+package xds_server
+
+import (
+	"context"
+	"fmt"
+	"hash/fnv"
+	"io"
+	"log"
+	"runtime"
+	"sync"
+	"time"
+
+	als "github.com/envoyproxy/go-control-plane/envoy/service/accesslog/v3"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"xds-envoy/entities"
+	"xds-envoy/pkg/glk"
+	_ "xds-envoy/pkg/glk"
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/redix"
+	"xds-envoy/pkg/utils"
+	"xds-envoy/service"
+)
+
+func NewAccessLogServer(port int) *AccessLogServer {
+	log.Printf("🖥️  AccessLogServer listening on %d", port)
+
+	return &AccessLogServer{}
+}
+
+func (s *AccessLogServer) StreamAccessLogs(stream als.AccessLogService_StreamAccessLogsServer) error {
+	for {
+		msg, err := stream.Recv()
+
+		if err != nil {
+			if err == io.EOF {
+				logx.Infof("ALS client disconnected")
+
+				return nil
+			}
+
+			st, ok := status.FromError(err)
+
+			if ok && (st.Code() == codes.Canceled || st.Code() == codes.DeadlineExceeded) {
+
+				return nil
+			}
+
+			logx.Errorf("ALS stream fatal error: %v", err)
+
+			return err
+		}
+
+		for _, logEntry := range msg.GetHttpLogs().LogEntry {
+			req := logEntry.GetRequest()
+			prop := logEntry.GetCommonProperties()
+			headers := logEntry.GetRequest().GetRequestHeaders()
+
+			md := prop.GetMetadata()
+			route_name := prop.GetRouteName()
+
+			_role := headers["x-user-role"]
+			_service_name := headers["x-service-name"]
+
+			meta := logEntry.GetCommonProperties().GetMetadata()
+			rpcMeta := meta.GetFilterMetadata()["rpc"]
+			rpc_method := rpcMeta.GetFields()["method"].GetStringValue()
+
+			if _role == "" && md != nil {
+				filterMd := md.GetFilterMetadata()
+
+				if extAuthzMd, ok := filterMd["envoy.filters.http.ext_authz"]; ok {
+					_role = extAuthzMd.GetFields()["user_role"].GetStringValue()
+				}
+			}
+
+			if _service_name == "" && md != nil {
+				filterMd := md.GetFilterMetadata()
+
+				if extAuthzMd, ok := filterMd["envoy.filters.http.ext_authz"]; ok {
+					_service_name = extAuthzMd.GetFields()["service_name"].GetStringValue()
+				}
+			}
+
+			host := ""
+
+			if sa := prop.GetUpstreamRemoteAddress().GetSocketAddress(); sa != nil {
+				host = fmt.Sprintf("%s:%d", sa.GetAddress(), sa.GetPortValue())
+			}
+
+			path1 := req.GetOriginalPath()
+			path2 := req.GetPath()
+
+			if prop.GetUpstreamCluster() == "" {
+				if req.GetOriginalPath() == "" && req.GetPath() != "" {
+					path1 = req.GetPath()
+					path2 = ""
+				}
+			}
+
+			item := entities.AccessLogItem{
+				StartTime:           prop.GetStartTime().AsTime().In(time.Local),
+				ResponseCode:        logEntry.GetResponse().GetResponseCode().GetValue(),
+				ResponseCodeDetails: logEntry.GetResponse().GetResponseCodeDetails(),
+				Duration:            prop.GetTimeToLastDownstreamTxByte().AsDuration(),
+				ServiceName:         _service_name,
+				UpstreamCluster:     prop.GetUpstreamCluster(),
+				UpstreamHost:        host,
+				RouteName:           route_name,
+				HttpMethod:          req.GetRequestMethod().String(),
+				RpcMethod:           rpc_method,
+				Path1:               path1,
+				Path2:               path2,
+				BytesSent:           prop.GetDownstreamWireBytesSent(),
+				BytesReceived:       prop.GetDownstreamWireBytesReceived(),
+				RequestID:           headers["x-request-id"],
+				UserRole:            _role,
+				UserToken:           headers["x-user-token"],
+				ApiKEY:              headers["x-api-key"],
+				UserAgent:           headers["user-agent"],
+				RemoteIP:            headers["x-forwarded-for"],
+			}
+
+			// L1 统计
+			processLog(item)
+
+			// 非阻塞写入
+			select {
+			// loopLogs 负责写入数据库
+			case logChan <- item:
+			default:
+				// 队列满，丢弃 + 统计, 报警
+				// TODO
+			}
+		}
+	}
+}
+
+// 1️⃣ ClickHouse 表设计（避免 merge 风暴）
+// 2️⃣ Redis 统计 O(1) 聚合写入模型
+// 3️⃣ ALS ingest 高吞吐 worker 模型（百万 logs/s）
+const TimeStampFormat = "2006-01-02T15:04:05.000Z07:00"
+const shardCount = 64
+
+const (
+	window = time.Hour
+)
+
+type trafficCounter struct {
+	rq uint64
+	rx uint64
+	tx uint64
+}
+
+type trafficShard struct {
+	mu sync.Mutex
+	m  map[string]*trafficCounter
+}
+
+var logChan = make(chan entities.AccessLogItem, 100000) // 有界，防止OOM
+var batchSize = 5000
+var shards [shardCount]trafficShard
+
+func shardFor(key string) *trafficShard {
+	h := fnv.New32a()
+	h.Write([]byte(key))
+
+	return &shards[h.Sum32()%shardCount]
+}
+
+func init() {
+	for i := range shards {
+		shards[i].m = make(map[string]*trafficCounter)
+	}
+
+	for i := 0; i < runtime.NumCPU()*2; i++ {
+		go loopLogs()
+	}
+
+	go loopFlush()
+}
+
+func processLog(item entities.AccessLogItem) {
+	userKey := item.UserToken
+	day := time.Now().UTC().Format("20060102")
+
+	if userKey == "" {
+		userKey = item.RemoteIP
+	}
+
+	if userKey == "" {
+		if utils.SampleLogByKey(item.RequestID, 100) {
+			logx.Infof(`Access - "%s"`, item.String())
+		}
+
+		return
+	}
+
+	key := "{cluster_" + item.UpstreamCluster + ":user_" + userKey + "}:" + day
+
+	shard := shardFor(key)
+
+	shard.mu.Lock()
+	defer shard.mu.Unlock()
+
+	counter, ok := shard.m[key]
+
+	if !ok {
+		counter = &trafficCounter{}
+		shard.m[key] = counter
+	}
+
+	counter.rq++
+	counter.rx += item.BytesReceived
+	counter.tx += item.BytesSent
+
+	// 可选调试打印（不要每条）
+	// if utils.SampleLogByKey(item.RequestID, 100) {
+	logx.Infof(`[ALS] - %s`, item.String())
+	// }
+}
+
+type AccessLogServer struct {
+	als.UnimplementedAccessLogServiceServer
+}
+
+func loopFlush() {
+	if redix.Client == nil {
+		return
+	}
+
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		ctx := context.Background()
+		pipe := redix.Client.Pipeline()
+
+		for i := range shards {
+			shard := &shards[i]
+
+			shard.mu.Lock()
+			snapshot := shard.m
+			shard.m = make(map[string]*trafficCounter)
+			shard.mu.Unlock()
+
+			for key, v := range snapshot {
+				rqKey := "__rl:" + key + ":rq"
+				rxKey := "__rl:" + key + ":rx"
+				txKey := "__rl:" + key + ":tx"
+
+				pipe.IncrBy(ctx, rqKey, int64(v.rq))
+				pipe.IncrBy(ctx, rxKey, int64(v.rx))
+				pipe.IncrBy(ctx, txKey, int64(v.tx))
+
+				pipe.ExpireNX(ctx, rqKey, window)
+				pipe.ExpireNX(ctx, rxKey, window)
+				pipe.ExpireNX(ctx, txKey, window)
+			}
+		}
+
+		if _, err := pipe.Exec(ctx); err != nil {
+			logx.Errorf("Error=%+v", err)
+		}
+	}
+}
+
+func loopLogs() {
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+
+	buffer := make([]entities.AccessLogItem, 0, batchSize)
+
+	for {
+		select {
+		case item := <-logChan:
+			buffer = append(buffer, item)
+
+			if len(buffer) >= batchSize {
+				service.InsertBuikAccessLog(glk.Client, buffer)
+				buffer = buffer[:0]
+			}
+		case <-ticker.C:
+			if len(buffer) > 0 {
+				service.InsertBuikAccessLog(glk.Client, buffer)
+				buffer = buffer[:0]
+			}
+		}
+	}
+}
+
+
+> core/xds_server/authz_server.go
+package xds_server
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net/url"
+	"regexp"
+
+	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
+	typev3 "github.com/envoyproxy/go-control-plane/envoy/type/v3"
+	"google.golang.org/genproto/googleapis/rpc/status"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/types/known/structpb"
+
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/utils"
+)
+
+func NewAuthorizationServer(port int) *AuthorizationServer {
+	log.Printf("🖥️  AuthorizationServer listening on %d", port)
+
+	return &AuthorizationServer{}
+}
+
+type UserInfo struct {
+	Principal string
+	Service   string
+	UserID    string
+	ApiKEY    string
+	UserToken string
+	UserRole  string
+	Path      string
+	Authority string
+}
+
+type AuthorizationServer struct {
+	authv3.UnimplementedAuthorizationServer
+}
+
+func (s *AuthorizationServer) Check(
+	ctx context.Context,
+	req *authv3.CheckRequest,
+) (*authv3.CheckResponse, error) {
+	userInfo, err := applyUserInfo(req)
+
+	if utils.SampleLog(100) {
+		logx.Infof("principal=%s, authority=%s, userId=%s, userRole=%s, userToken=%s, apiKey=%s, service=%s, path=%s", userInfo.Principal, userInfo.Authority, userInfo.UserID, userInfo.UserRole, userInfo.UserToken, userInfo.ApiKEY, userInfo.Service, userInfo.Path)
+	}
+
+	if err != nil {
+
+		return deny(err.Error(), userInfo, 401)
+	}
+
+	return allow(userInfo)
+}
+
+func applyUserInfo(req *authv3.CheckRequest) (*UserInfo, error) {
+	httpReq := req.GetAttributes().GetRequest().GetHttp()
+	headers := httpReq.GetHeaders()
+	principal := req.GetAttributes().GetSource().GetPrincipal()             // mTLS 身份（SPIFFE）
+	md := req.GetAttributes().GetRouteMetadataContext().GetFilterMetadata() // 元数据
+
+	// path := httpReq.Path
+	path := httpReq.GetHeaders()[":path"]
+	user_token := httpReq.GetHeaders()["authorization"]
+	authority := headers[":authority"]
+
+	userInfo := &UserInfo{
+		UserToken: user_token,
+		Principal: principal,
+		Path:      path,
+		Authority: authority,
+		UserRole:  "role_anonymous",
+	}
+
+	meta, ok := md["als.access_log.rt"]
+
+	if !ok {
+		return userInfo, nil
+	}
+
+	fields := meta.GetFields()
+	userInfo.Service = fields["service_name"].GetStringValue()
+
+	if userInfo.Service == "infura_service" {
+		// /eth-mainnet-full/ddd
+		// /eth-mainnet-full/ddd?asdf=asd
+		// /{chainType}/{apiKey}?asdf=asd
+		u, _ := url.Parse(path)
+
+		re := regexp.MustCompile(`^/([^/]+)/([^/]+)$`)
+		matches := re.FindStringSubmatch(u.Path)
+
+		if len(matches) != 3 {
+
+			return userInfo, errors.New("401 Unauthorized")
+		}
+
+		// chainType := matches[1]
+		userInfo.ApiKEY = matches[2]
+	}
+
+	if userInfo.ApiKEY != "" {
+		// 根据 apiKey 查询 userid
+		userInfo.UserRole = "role_normal"
+	}
+
+	if userInfo.UserToken != "" {
+		// 根据 userToken 查询 userid
+		// 根据jwt验证用户并查询用户角色, 由上游服务根据角色验证
+		// TODO
+		userInfo.UserRole = "role_normal"
+	}
+
+	return userInfo, nil
+}
+
+func allow(userInfo *UserInfo) (*authv3.CheckResponse, error) {
+	return &authv3.CheckResponse{
+		Status: &status.Status{
+			Code: int32(codes.OK),
+		},
+		DynamicMetadata: &structpb.Struct{
+			Fields: map[string]*structpb.Value{
+				"user_role":    structpb.NewStringValue(userInfo.UserRole),
+				"service_name": structpb.NewStringValue(userInfo.Service),
+			},
+		},
+		HttpResponse: &authv3.CheckResponse_OkResponse{
+			OkResponse: &authv3.OkHttpResponse{
+				Headers: []*corev3.HeaderValueOption{
+					{
+						Header: &corev3.HeaderValue{
+							Key:   "x-user-role",
+							Value: userInfo.UserRole,
+						},
+						AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD, // 覆盖而不是追加
+					},
+					{
+						Header: &corev3.HeaderValue{
+							Key:   "x-user-token",
+							Value: userInfo.UserToken,
+						},
+						AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD,
+					},
+					{
+						Header: &corev3.HeaderValue{
+							Key:   "x-api-key",
+							Value: userInfo.ApiKEY,
+						},
+						AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD,
+					},
+				},
+			},
+		},
+	}, nil
+}
+
+func deny(msg string, userInfo *UserInfo, code int32) (*authv3.CheckResponse, error) {
+	return &authv3.CheckResponse{
+		Status: &status.Status{
+			Code: int32(codes.PermissionDenied),
+		},
+		DynamicMetadata: &structpb.Struct{
+			Fields: map[string]*structpb.Value{
+				"user_role":    structpb.NewStringValue(userInfo.UserRole),
+				"service_name": structpb.NewStringValue(userInfo.Service),
+			},
+		},
+		HttpResponse: &authv3.CheckResponse_DeniedResponse{
+			DeniedResponse: &authv3.DeniedHttpResponse{
+				Headers: []*corev3.HeaderValueOption{
+					{
+						Header: &corev3.HeaderValue{
+							Key:   "x-user-role",
+							Value: userInfo.UserRole,
+						},
+						AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD, // 覆盖而不是追加
+					},
+				},
+				Status: &typev3.HttpStatus{
+					// Code: typev3.StatusCode_Forbidden,
+					Code: typev3.StatusCode(code),
+				},
+				Body: msg,
+			},
+		},
+	}, nil
+}
+
+
+> core/xds_server/mod.go
+package xds_server
+
+import (
+	"context"
+	"fmt"
+	"net"
+
+	als "github.com/envoyproxy/go-control-plane/envoy/service/accesslog/v3"
+	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
+	discovery "github.com/envoyproxy/go-control-plane/envoy/service/discovery/v3"
+	server "github.com/envoyproxy/go-control-plane/pkg/server/v3"
+
+	"google.golang.org/grpc"
+
+	_ "xds-envoy/pkg/cli"
+
+	"xds-envoy/core/callbacks"
+	"xds-envoy/core/snapshot"
+	"xds-envoy/pkg/logx"
+)
+
+const tenant0Name = "tenant-0"
+
+// var callback *callbacks.XdsCallbacks
+
+type XdsServer struct {
+	srv      server.Server
+	Callback *callbacks.XdsCallbacks
+	Builder  *snapshot.SnapshotBuilder
+}
+
+// NewXdsServer 创建 Delta xDS Server
+func NewXdsServer() *XdsServer {
+	cache := snapshot.NewCompositeCache()
+	cb := callbacks.NewXdsCallbacks()
+	srv := server.NewServer(context.Background(), cache, cb)
+
+	x := &XdsServer{
+		srv:      srv,
+		Callback: cb,
+		Builder:  snapshot.NewSnapshotBuilder(cache),
+	}
+
+	Bootstrap(tenant0Name, x)
+
+	WatchChange(tenant0Name)
+
+	return x
+}
+
+// Run 启动 gRPC 服务
+func (x *XdsServer) Run(port int) {
+	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", +port))
+
+	if err != nil {
+		logx.Fatalf("failed to listen: Port=%d, Error=%v", port, err)
+	}
+
+	grpcServer := grpc.NewServer()
+
+	// ADS = Aggregated Discovery Service
+	// ADS = Envoy 只连一个 gRPC 服务，就能拿到所有 xDS（LDS / RDS / CDS / EDS）
+	discovery.RegisterAggregatedDiscoveryServiceServer(grpcServer, x.srv)
+
+	// access log service
+	als.RegisterAccessLogServiceServer(grpcServer, NewAccessLogServer(port))
+
+	// 授权服务
+	authv3.RegisterAuthorizationServer(grpcServer, NewAuthorizationServer(port))
+
+	logx.Infof("🖥️  xDS gRPC server running at :%d", port)
+
+	if err := grpcServer.Serve(lis); err != nil {
+		logx.Fatalf("failed to serve: %v", err)
+	}
+}
+
+
+> core/xds_server/updater.go
+package xds_server
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	etcdv3 "go.etcd.io/etcd/client/v3"
+
+	"xds-envoy/core/types"
+	"xds-envoy/pkg/conf"
+	"xds-envoy/pkg/logx"
+)
+
+var etcdCli *etcdv3.Client
+
+const keyPrefix = "/__envoy_v1"
+
+func init() {
+	if conf.Conf == nil {
+		return
+	}
+
+	var err error
+
+	etcdCli, err = etcdv3.New(etcdv3.Config{
+		Endpoints:   strings.Split(conf.Conf.EtcdConf.Server, ","),
+		DialTimeout: 5 * time.Second,
+	})
+
+	if err != nil {
+		panic(err)
+	}
+
+	logx.Infof("etcd: server=%s", conf.Conf.EtcdConf.Server)
+}
+
+func PublishConfig[T any](tenantName string, key string, payload ...T) {
+
+}
+
+func WatchChange(nodeID string) {
+	go func(tenantName string) {
+		key := keyPrefix + "/xds/" + tenantName + "/version"
+
+		rch := etcdCli.Watch(context.Background(), key)
+
+		for range rch {
+			logx.Infof("publish version changed, rebuilding snapshot")
+		}
+	}(nodeID)
+}
+
+func Bootstrap(nodeID string, x *XdsServer) {
+
+	x.Builder.AddCluster(
+		types.ClusterSpec{
+			ClusterName:  "access_log_cluster",
+			Host:         "127.0.0.1",
+			Port:         18100,
+			Protocol:     types.ProtoGRPC,
+			DiscoverType: "dns",
+		},
+	)
+
+	x.Builder.AddCluster(
+		types.ClusterSpec{
+			ClusterName:  "ext-authz-cluster",
+			Host:         "127.0.0.1",
+			Port:         18100,
+			Protocol:     types.ProtoGRPC,
+			DiscoverType: "dns",
+		},
+	)
+
+	x.Builder.AddDirectListener(
+		types.ListenerSpec{
+			Name: "direct_listener", RouteName: "direct_route", Port: 10090,
+		},
+		map[string]string{
+			"/direct1": "Hello from Envoy Direct Response xDS!1",
+		},
+	)
+
+	x.Builder.AddRDsListener(
+		types.ListenerSpec{
+			Name: "httporg_listener", RouteName: "httporg_route", Port: 10092,
+		},
+	)
+
+	x.Builder.AddCluster(
+		types.ClusterSpec{
+			ClusterName:  "httporg_cluster",
+			Host:         "httpbin.org",
+			Port:         443,
+			Protocol:     types.ProtoHTTPs,
+			DiscoverType: "dns",
+		},
+	)
+
+	x.Builder.AddRoute(
+		types.RouteSpec{
+			Name:     "httporg_route",
+			Cluster:  "httporg_cluster",
+			Protocol: types.ProtoHTTPs,
+			RouteMapping: map[string]string{
+				"/get1": "/get",
+			},
+		},
+	)
+
+	x.Builder.PushSnapshot(nodeID)
+}
+
+
+> entities/cluster.go
+package entities
+
+type ClusterStatsResponse struct {
+	ClusterStatuses []ClusterStatus `json:"cluster_statuses"`
+}
+
+type ClusterStatus struct {
+	Name              string          `json:"name"`
+	AddedViaAPI       bool            `json:"added_via_api,omitempty"`
+	HostStatuses      []HostStatus    `json:"host_statuses"`
+	CircuitBreakers   CircuitBreakers `json:"circuit_breakers"`
+	ObservabilityName string          `json:"observability_name"`
+	EdsServiceName    string          `json:"eds_service_name,omitempty"`
+}
+
+type HostStatus struct {
+	Address      Address      `json:"address"`
+	Stats        []Stat       `json:"stats"`
+	HealthStatus HealthStatus `json:"health_status"`
+	Weight       int          `json:"weight"`
+	Hostname     string       `json:"hostname,omitempty"`
+	Locality     Locality     `json:"locality"`
+}
+
+type Address struct {
+	SocketAddress SocketAddress `json:"socket_address"`
+}
+
+type SocketAddress struct {
+	Address   string `json:"address"`
+	PortValue int    `json:"port_value"`
+}
+
+type Stat struct {
+	Type  string `json:"type,omitempty"` // GAUGE
+	Name  string `json:"name"`
+	Value string `json:"value,omitempty"` // 有些没有 value
+}
+
+type HealthStatus struct {
+	FailedActiveHealthCheck bool   `json:"failed_active_health_check"`
+	EdsHealthStatus         string `json:"eds_health_status"`
+}
+
+type Locality struct {
+	// 当前 JSON 为空对象，如后续有 region/zone/sub_zone 可补充
+}
+
+type CircuitBreakers struct {
+	Thresholds []Threshold `json:"thresholds"`
+}
+
+type Threshold struct {
+	Priority           string `json:"priority,omitempty"` // 可能为空
+	MaxConnections     int    `json:"max_connections"`
+	MaxPendingRequests int    `json:"max_pending_requests"`
+	MaxRequests        int    `json:"max_requests"`
+	MaxRetries         int    `json:"max_retries"`
+}
+
+
+> entities/listener.go
+package entities
+
+import (
+	"time"
+)
+
+// ListenersConfigDump represents the top-level structure
+type ListenersConfigDump struct {
+	Type             string            `json:"@type"`
+	VersionInfo      string            `json:"version_info"`
+	StaticListeners  []StaticListener  `json:"static_listeners"`
+	DynamicListeners []DynamicListener `json:"dynamic_listeners"`
+}
+
+// StaticListener represents a static listener
+type StaticListener struct {
+	Listener    Listener  `json:"listener"`
+	LastUpdated time.Time `json:"last_updated"`
+}
+
+// DynamicListener represents a dynamic listener
+type DynamicListener struct {
+	Name        string         `json:"name"`
+	ActiveState *ListenerState `json:"active_state,omitempty"`
+	// Could also have draining_state, warming_state if needed
+}
+
+// ListenerState represents the state of a dynamic listener
+type ListenerState struct {
+	VersionInfo string    `json:"version_info"`
+	Listener    Listener  `json:"listener"`
+	LastUpdated time.Time `json:"last_updated"`
+}
+
+// Listener represents an Envoy listener
+type Listener struct {
+	Type                          string        `json:"@type,omitempty"`
+	Name                          string        `json:"name"`
+	Address                       Address       `json:"address"`
+	FilterChains                  []FilterChain `json:"filter_chains"`
+	PerConnectionBufferLimitBytes int64         `json:"per_connection_buffer_limit_bytes,omitempty"`
+	EnableReusePort               bool          `json:"enable_reuse_port,omitempty"`
+}
+
+// // Address represents the listener address
+// type Address struct {
+// 	SocketAddress SocketAddress `json:"socket_address"`
+// }
+
+// // SocketAddress represents a socket address
+// type SocketAddress struct {
+// 	Address   string `json:"address"`
+// 	PortValue int    `json:"port_value"`
+// }
+
+// FilterChain represents a filter chain
+type FilterChain struct {
+	Filters []Filter `json:"filters"`
+}
+
+// Filter represents a network filter
+type Filter struct {
+	Name        string      `json:"name"`
+	TypedConfig TypedConfig `json:"typed_config"`
+}
+
+// TypedConfig is a generic holder for typed configuration
+type TypedConfig struct {
+	Type string `json:"@type"`
+	// HttpConnectionManager specific fields
+	StatPrefix           string                `json:"stat_prefix,omitempty"`
+	RouteConfig          *RouteConfig          `json:"route_config,omitempty"`
+	RDS                  *RDS                  `json:"rds,omitempty"`
+	HTTPFilters          []HTTPFilter          `json:"http_filters,omitempty"`
+	HTTP2ProtocolOptions *HTTP2ProtocolOptions `json:"http2_protocol_options,omitempty"`
+	AccessLog            []AccessLog           `json:"access_log,omitempty"`
+	UseRemoteAddress     bool                  `json:"use_remote_address,omitempty"`
+	GenerateRequestID    bool                  `json:"generate_request_id,omitempty"`
+	XFFNumTrustedHops    int                   `json:"xff_num_trusted_hops,omitempty"`
+	UpgradeConfigs       []UpgradeConfig       `json:"upgrade_configs,omitempty"`
+	LocalReplyConfig     *LocalReplyConfig     `json:"local_reply_config,omitempty"`
+}
+
+// RouteConfig represents a route configuration
+type RouteConfig struct {
+	Name         string        `json:"name"`
+	VirtualHosts []VirtualHost `json:"virtual_hosts"`
+}
+
+// // VirtualHost represents a virtual host
+// type VirtualHost struct {
+// 	Name    string   `json:"name"`
+// 	Domains []string `json:"domains"`
+// 	Routes  []Route  `json:"routes"`
+// }
+
+// // Route represents a route
+// type Route struct {
+// 	Match                Match               `json:"match"`
+// 	DirectResponse       *DirectResponse     `json:"direct_response,omitempty"`
+// 	ResponseHeadersToAdd []HeaderValueOption `json:"response_headers_to_add,omitempty"`
+// }
+
+// Match represents route matching criteria
+type Match struct {
+	Prefix string `json:"prefix,omitempty"`
+}
+
+// // DirectResponse represents a direct response
+// type DirectResponse struct {
+// 	Status int           `json:"status"`
+// 	Body   *ResponseBody `json:"body,omitempty"`
+// }
+
+// ResponseBody represents the response body
+type ResponseBody struct {
+	InlineString string `json:"inline_string,omitempty"`
+}
+
+// HeaderValueOption represents a header to add
+type HeaderValueOption struct {
+	Header Header `json:"header"`
+	Append *bool  `json:"append,omitempty"`
+}
+
+// // Header represents a header key-value pair
+// type Header struct {
+// 	Key   string `json:"key"`
+// 	Value string `json:"value"`
+// }
+
+// RDS represents Route Discovery Service configuration
+type RDS struct {
+	ConfigSource    ConfigSource `json:"config_source"`
+	RouteConfigName string       `json:"route_config_name"`
+}
+
+// ConfigSource represents a configuration source
+type ConfigSource struct {
+	ADS struct{} `json:"ads,omitempty"`
+}
+
+// HTTPFilter represents an HTTP filter
+type HTTPFilter struct {
+	Name        string           `json:"name"`
+	TypedConfig HTTPFilterConfig `json:"typed_config"`
+}
+
+// HTTPFilterConfig represents HTTP filter configuration
+type HTTPFilterConfig struct {
+	Type string `json:"@type"`
+	// ExtAuthz specific fields
+	GRPCService                    *GRPCService `json:"grpc_service,omitempty"`
+	IncludePeerCertificate         bool         `json:"include_peer_certificate,omitempty"`
+	TransportAPIVersion            string       `json:"transport_api_version,omitempty"`
+	RouteMetadataContextNamespaces []string     `json:"route_metadata_context_namespaces,omitempty"`
+	// RateLimit specific fields
+	Domain           string            `json:"domain,omitempty"`
+	Timeout          string            `json:"timeout,omitempty"`
+	RateLimitService *RateLimitService `json:"rate_limit_service,omitempty"`
+}
+
+// GRPCService represents a gRPC service
+type GRPCService struct {
+	EnvoyGRPC EnvoyGRPC `json:"envoy_grpc"`
+}
+
+// EnvoyGRPC represents Envoy gRPC configuration
+type EnvoyGRPC struct {
+	ClusterName string `json:"cluster_name"`
+}
+
+// RateLimitService represents a rate limit service
+type RateLimitService struct {
+	GRPCService         GRPCService `json:"grpc_service"`
+	TransportAPIVersion string      `json:"transport_api_version"`
+}
+
+// HTTP2ProtocolOptions represents HTTP/2 protocol options
+type HTTP2ProtocolOptions struct {
+	MaxConcurrentStreams int `json:"max_concurrent_streams"`
+}
+
+// AccessLog represents an access log configuration
+type AccessLog struct {
+	Name        string          `json:"name"`
+	TypedConfig AccessLogConfig `json:"typed_config"`
+}
+
+// AccessLogConfig represents access log configuration
+type AccessLogConfig struct {
+	Type                          string                 `json:"@type"`
+	CommonConfig                  *CommonAccessLogConfig `json:"common_config,omitempty"`
+	AdditionalRequestHeadersToLog []string               `json:"additional_request_headers_to_log,omitempty"`
+}
+
+// CommonAccessLogConfig represents common access log configuration
+type CommonAccessLogConfig struct {
+	LogName     string      `json:"log_name"`
+	GRPCService GRPCService `json:"grpc_service"`
+}
+
+// UpgradeConfig represents an upgrade configuration
+type UpgradeConfig struct {
+	UpgradeType string `json:"upgrade_type"`
+}
+
+// LocalReplyConfig represents local reply configuration
+type LocalReplyConfig struct {
+	Mappers []ResponseMapper `json:"mappers"`
+}
+
+// ResponseMapper represents a response mapper
+type ResponseMapper struct {
+	Filter             FilterMatcher       `json:"filter"`
+	StatusCode         int                 `json:"status_code"`
+	BodyFormatOverride *TextFormatSource   `json:"body_format_override,omitempty"`
+	HeadersToAdd       []HeaderValueOption `json:"headers_to_add,omitempty"`
+}
+
+// FilterMatcher represents a filter matcher
+type FilterMatcher struct {
+	ResponseFlagFilter *ResponseFlagFilter `json:"response_flag_filter,omitempty"`
+}
+
+// ResponseFlagFilter represents a response flag filter
+type ResponseFlagFilter struct {
+	Flags []string `json:"flags"`
+}
+
+// TextFormatSource represents a text format source
+type TextFormatSource struct {
+	TextFormatSource struct {
+		InlineString string `json:"inline_string"`
+	} `json:"text_format_source"`
+}
+
+
+> entities/mod.go
+package entities
+
+import (
+	"fmt"
+	"time"
+	"xds-envoy/pkg/utils"
+)
+
+// 每个 Envoy 的状态
+type EnvoyInfo struct {
+	StreamID     int64
+	NodeID       string
+	ServerAddr   string
+	BuildVersion string
+	Region       string
+	Zone         string
+	SubZone      string
+
+	AdminAddr string
+	Connected bool
+	LastSeen  time.Time
+}
+
+type FilterSpec struct {
+}
+
+type ListenerSpec struct {
+	ListenerName  string
+	SocketAddress string
+	ListererType  string
+	RouteNames    string
+}
+
+type AccessLogItem struct {
+	StartTime           time.Time
+	ResponseCode        uint32
+	ResponseCodeDetails string
+	Duration            time.Duration
+	ServiceName         string
+	UpstreamCluster     string
+	UpstreamHost        string
+	HttpMethod          string
+	RpcMethod           string
+	RouteName           string
+	Path1               string
+	Path2               string
+	BytesSent           uint64
+	BytesReceived       uint64
+	RequestID           string
+	UserRole            string
+	UserToken           string
+	ApiKEY              string
+	UserAgent           string
+	RemoteIP            string
+}
+
+func (item *AccessLogItem) String() string {
+	s := fmt.Sprintf(`"%s" - "%s(%s)" → |%d(%s)|%s|%s|%s|%s|%s|RX:%s|TX:%s| "%s '%s' → '%s'"`,
+		// item.StartTime.Format(TimeStampFormat),
+		item.RemoteIP,
+		// item.UserAgent,
+		utils.Default[string](item.UserToken, item.ApiKEY),
+		item.UserRole,
+		item.ResponseCode,
+		item.ResponseCodeDetails,
+		item.Duration.String(),
+		utils.Default[string](item.ServiceName, "--"),
+		utils.Default[string](item.RouteName, "--"),
+		utils.Default[string](item.UpstreamCluster, "--"),
+		utils.Default[string](item.UpstreamHost, "--"),
+		utils.HumanBytes(item.BytesReceived),
+		utils.HumanBytes(item.BytesSent),
+		item.HttpMethod,
+		utils.Default[string](item.Path1, "/"),
+		item.Path2,
+	)
+
+	return s
+}
+
+type AccessLogVo struct {
+	Day          string
+	UserID       string
+	RemoteIP     string
+	ServiceName  string
+	RouteName    string
+	ClusterName  string
+	RpcMethod    string
+	RequestPath  string
+	UpstreamPath string
+	StatusCode   uint16
+	RQ           string
+	RX           string
+	TX           string
+}
+
+
+> entities/route.go
+package entities
+
+type RoutesConfigDump struct {
+	Type                string               `json:"@type"`
+	StaticRouteConfigs  []StaticRouteConfig  `json:"static_route_configs"`
+	DynamicRouteConfigs []DynamicRouteConfig `json:"dynamic_route_configs"`
+}
+type StaticRouteConfig struct {
+	RouteConfig RouteConfiguration `json:"route_config"`
+	LastUpdated string             `json:"last_updated"`
+}
+
+type DynamicRouteConfig struct {
+	VersionInfo string             `json:"version_info"`
+	RouteConfig RouteConfiguration `json:"route_config"`
+	LastUpdated string             `json:"last_updated"`
+}
+
+type RouteConfiguration struct {
+	Type            string        `json:"@type"`
+	Name            string        `json:"name"`
+	ListenerName    string        `json:"listener_name"`
+	ListenerAddress string        `json:"listener_address"`
+	VirtualHosts    []VirtualHost `json:"virtual_hosts"`
+}
+
+type VirtualHost struct {
+	Name    string   `json:"name"`
+	Domains []string `json:"domains"`
+	Routes  []Route  `json:"routes"`
+}
+
+type Route struct {
+	Match                *RouteMatch                    `json:"match,omitempty"`
+	Route                *RouteAction                   `json:"route,omitempty"`
+	DirectResponse       *DirectResponse                `json:"direct_response,omitempty"`
+	Metadata             *Metadata                      `json:"metadata,omitempty"`
+	ResponseHeadersToAdd []HeaderToAdd                  `json:"response_headers_to_add,omitempty"`
+	TypedPerFilterConfig map[string]RBACPerRouteWrapper `json:"typed_per_filter_config,omitempty"`
+}
+
+type RouteMatch struct {
+	Prefix          string           `json:"prefix,omitempty"`
+	RuntimeFraction *RuntimeFraction `json:"runtime_fraction,omitempty"`
+}
+
+type RouteAction struct {
+	Cluster               string         `json:"cluster,omitempty"`
+	HostRewriteLiteral    string         `json:"host_rewrite_literal,omitempty"`
+	PrefixRewrite         string         `json:"prefix_rewrite,omitempty"`
+	Timeout               string         `json:"timeout,omitempty"`
+	RetryPolicy           *RetryPolicy   `json:"retry_policy,omitempty"`
+	RateLimits            []RateLimit    `json:"rate_limits,omitempty"`
+	RequestMirrorPolicies []MirrorPolicy `json:"request_mirror_policies,omitempty"`
+	RegexRewrite          *RegexRewrite  `json:"regex_rewrite,omitempty"`
+}
+
+type DirectResponse struct {
+	Status int         `json:"status"`
+	Body   *InlineBody `json:"body,omitempty"`
+}
+
+type InlineBody struct {
+	InlineString string `json:"inline_string"`
+}
+
+type RetryPolicy struct {
+	RetryOn       string `json:"retry_on"`
+	NumRetries    int    `json:"num_retries"`
+	PerTryTimeout string `json:"per_try_timeout"`
+}
+type RateLimit struct {
+	Actions []RateLimitAction `json:"actions"`
+}
+
+type RateLimitAction struct {
+	GenericKey     *GenericKey     `json:"generic_key,omitempty"`
+	RequestHeaders *RequestHeaders `json:"request_headers,omitempty"`
+}
+
+type GenericKey struct {
+	DescriptorValue string `json:"descriptor_value"`
+	DescriptorKey   string `json:"descriptor_key,omitempty"`
+}
+
+type RequestHeaders struct {
+	HeaderName    string `json:"header_name"`
+	DescriptorKey string `json:"descriptor_key"`
+}
+
+type MirrorPolicy struct {
+	Cluster         string           `json:"cluster"`
+	RuntimeFraction *RuntimeFraction `json:"runtime_fraction,omitempty"`
+}
+
+type RuntimeFraction struct {
+	DefaultValue FractionalPercent `json:"default_value"`
+}
+
+type FractionalPercent struct {
+	Numerator int `json:"numerator"`
+}
+type RegexRewrite struct {
+	Pattern      RegexPattern `json:"pattern"`
+	Substitution string       `json:"substitution"`
+}
+
+type RegexPattern struct {
+	Regex string `json:"regex"`
+}
+
+type Metadata struct {
+	FilterMetadata map[string]map[string]any `json:"filter_metadata"`
+}
+
+type HeaderToAdd struct {
+	Header Header `json:"header"`
+	Append bool   `json:"append"`
+}
+
+type Header struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+type RBACPerRouteWrapper struct {
+	Type string        `json:"@type"`
+	RBAC *RBACPerRoute `json:"rbac,omitempty"`
+}
+
+type RBACPerRoute struct {
+	Rules *RBACRules `json:"rules,omitempty"`
+}
+
+type RBACRules struct {
+	Policies map[string]RBACPolicy `json:"policies"`
+}
+
+type RBACPolicy struct {
+	Permissions []map[string]any `json:"permissions"`
+	Principals  []map[string]any `json:"principals"`
+}
+
+
+> main.go
+package main
+
+// import (
+// 	"xds-envoy/core/xds_server"
+// 	"xds-envoy/servers"
+// )
+
+// // Envoy config dependency 顺序：
+// // Cluster
+// // ↓
+// // Endpoint
+// // ↓
+// // Listener
+// // ↓
+// // Route
+// // 确保实现接口
+// func main() {
+// 	xds := xds_server.NewXdsServer()
+
+// 	go xds.Run(18100)
+// 	go servers.RunHTTPServer(xds)
+
+// 	select {}
+// }
+
+
+> main_test.go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"testing"
+
+	"github.com/alecthomas/assert/v2"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+
+	pb "github.com/chunhui2001/zero4go/rpc/gen"
+
+	"xds-envoy/pkg/httpx"
+)
+
+// grpcurl -plaintext localhost:10011 list
+// grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10004 rpc.Greeter/SayHello
+// go test -v -run TestEnvoyProxy_10012_Grpc ./
+func TestEnvoyProxy_10012_Grpc(t *testing.T) {
+	conn, err := grpc.NewClient("localhost:19181",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+
+	require.NoError(t, err)
+
+	defer conn.Close()
+
+	client := pb.NewGreeterClient(conn)
+	resp, err := client.SayHello(context.Background(), &pb.HelloRequest{Name: "keesh2"})
+	require.NoError(t, err)
+
+	log.Printf("TestEnvoyProxy_10012_Grpc: message=%s", resp.Message)
+
+	require.Equal(t, "keesh2", resp.Message)
+}
+
+// go test -v -run TestEnvoyProxy_8000_AddZero4Go ./
+func TestEnvoyProxy_8000_AddZero4Go(t *testing.T) {
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-cluster/tenant-0",
+		[]byte(`{
+		    "cluster_name": "zero4go",
+		    "__address_host": "127.0.0.1",
+		    "__port_value": 19923,
+		    "discover_type": "eds",
+		    "protocol": "http",
+		    "health_check": {
+		        "health_check_uri":"/info",
+		        "health_log_path":"/tmp/logs/health.log",
+		        "health_check_enable":true
+		    }
+		}`),
+	); err != nil {
+		t.Fatalf("request 8000_AddZero4Go-add-cluster failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-endpoint/tenant-0/zero4go",
+		[]byte(`{
+		    "socket_address": "127.0.0.1",
+		    "port_value": 8111,
+		    "load_balancing_weight": 100
+		}`),
+	); err != nil {
+		t.Fatalf("request 8000_AddZero4Go-add-endpoint failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-route/tenant-0",
+		[]byte(`{
+		    "route_name": "zero4go_route",
+		    "cluster_name": "zero4go",
+		    "service_name": "zero4go_service",
+		    "protocol": "http",
+		    "route_mapping": {
+		        "/": ""
+		    }
+		}`),
+	); err != nil {
+		t.Fatalf("request 8000_AddZero4Go-add-route failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-listener/tenant-0",
+		[]byte(`{
+		    "listener_name": "zero4go_listener",
+		    "listener_port": 19924,
+		    "route_name": "zero4go_route"
+		}`),
+	); err != nil {
+		t.Fatalf("request 8000_AddZero4Go-add-listener failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"GET",
+		"http://localhost:8000/push-changed/tenant-0",
+		nil,
+	); err != nil {
+		t.Fatalf("request 8000_AddZero4Go-push-changed failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+}
+
+// go test -v -run TestEnvoyProxy_8000_AddZero4Rs ./
+func TestEnvoyProxy_8000_AddZero4Rs(t *testing.T) {
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-cluster/tenant-0",
+		[]byte(`{
+		    "cluster_name": "zero4rs",
+		    "__address_host": "127.0.0.1",
+		    "__port_value": 19923,
+		    "discover_type": "eds",
+		    "protocol": "http",
+		    "health_check": {
+		        "health_check_uri":"/info",
+		        "health_log_path":"/tmp/logs/health.log",
+		        "health_check_enable":true
+		    }
+		}`),
+	); err != nil {
+		t.Fatalf("request 8000_AddZero4Rs-add-cluster failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-endpoint/tenant-0/zero4rs",
+		[]byte(`{
+		    "socket_address": "127.0.0.1",
+		    "port_value": 9200,
+		    "load_balancing_weight": 100
+		}`),
+	); err != nil {
+		t.Fatalf("request 8000_AddZero4Rs-add-endpoint failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-route/tenant-0",
+		[]byte(`{
+		    "route_name": "zero4rs_route",
+		    "cluster_name": "zero4rs",
+		    "service_name": "zero4rs_service",
+		    "protocol": "http",
+		    "route_mapping": {
+		        "/": ""
+		    }
+		}`),
+	); err != nil {
+		t.Fatalf("request 8000_AddZero4Rs-add-route failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-listener/tenant-0",
+		[]byte(`{
+		    "listener_name": "zero4rs_listener",
+		    "listener_port": 19925,
+		    "route_name": "zero4rs_route"
+		}`),
+	); err != nil {
+		t.Fatalf("request 8000_AddZero4Rs-add-listener failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"GET",
+		"http://localhost:8000/push-changed/tenant-0",
+		nil,
+	); err != nil {
+		t.Fatalf("request 8000_AddZero4Rs-push-changed failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+}
+
+
+> package-lock.json
+{
+  "name": "xds-envoy",
+  "version": "1.0.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "xds-envoy",
+      "version": "1.0.0",
+      "license": "ISC",
+      "dependencies": {
+        "@tailwindcss/cli": "^4.2.2",
+        "tailwindcss": "^4.2.2"
+      }
+    },
+    "node_modules/@jridgewell/gen-mapping": {
+      "version": "0.3.13",
+      "resolved": "https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz",
+      "integrity": "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==",
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/sourcemap-codec": "^1.5.0",
+        "@jridgewell/trace-mapping": "^0.3.24"
+      }
+    },
+    "node_modules/@jridgewell/remapping": {
+      "version": "2.3.5",
+      "resolved": "https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz",
+      "integrity": "sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ==",
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/gen-mapping": "^0.3.5",
+        "@jridgewell/trace-mapping": "^0.3.24"
+      }
+    },
+    "node_modules/@jridgewell/resolve-uri": {
+      "version": "3.1.2",
+      "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.2.tgz",
+      "integrity": "sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.0.0"
+      }
+    },
+    "node_modules/@jridgewell/sourcemap-codec": {
+      "version": "1.5.5",
+      "resolved": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.5.5.tgz",
+      "integrity": "sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og==",
+      "license": "MIT"
+    },
+    "node_modules/@jridgewell/trace-mapping": {
+      "version": "0.3.31",
+      "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
+      "integrity": "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==",
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/resolve-uri": "^3.1.0",
+        "@jridgewell/sourcemap-codec": "^1.4.14"
+      }
+    },
+    "node_modules/@parcel/watcher": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher/-/watcher-2.5.6.tgz",
+      "integrity": "sha512-tmmZ3lQxAe/k/+rNnXQRawJ4NjxO2hqiOLTHvWchtGZULp4RyFeh6aU4XdOYBFe2KE1oShQTv4AblOs2iOrNnQ==",
+      "hasInstallScript": true,
+      "license": "MIT",
+      "dependencies": {
+        "detect-libc": "^2.0.3",
+        "is-glob": "^4.0.3",
+        "node-addon-api": "^7.0.0",
+        "picomatch": "^4.0.3"
+      },
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      },
+      "optionalDependencies": {
+        "@parcel/watcher-android-arm64": "2.5.6",
+        "@parcel/watcher-darwin-arm64": "2.5.6",
+        "@parcel/watcher-darwin-x64": "2.5.6",
+        "@parcel/watcher-freebsd-x64": "2.5.6",
+        "@parcel/watcher-linux-arm-glibc": "2.5.6",
+        "@parcel/watcher-linux-arm-musl": "2.5.6",
+        "@parcel/watcher-linux-arm64-glibc": "2.5.6",
+        "@parcel/watcher-linux-arm64-musl": "2.5.6",
+        "@parcel/watcher-linux-x64-glibc": "2.5.6",
+        "@parcel/watcher-linux-x64-musl": "2.5.6",
+        "@parcel/watcher-win32-arm64": "2.5.6",
+        "@parcel/watcher-win32-ia32": "2.5.6",
+        "@parcel/watcher-win32-x64": "2.5.6"
+      }
+    },
+    "node_modules/@parcel/watcher-android-arm64": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-android-arm64/-/watcher-android-arm64-2.5.6.tgz",
+      "integrity": "sha512-YQxSS34tPF/6ZG7r/Ih9xy+kP/WwediEUsqmtf0cuCV5TPPKw/PQHRhueUo6JdeFJaqV3pyjm0GdYjZotbRt/A==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "android"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@parcel/watcher-darwin-arm64": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-darwin-arm64/-/watcher-darwin-arm64-2.5.6.tgz",
+      "integrity": "sha512-Z2ZdrnwyXvvvdtRHLmM4knydIdU9adO3D4n/0cVipF3rRiwP+3/sfzpAwA/qKFL6i1ModaabkU7IbpeMBgiVEA==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@parcel/watcher-darwin-x64": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-darwin-x64/-/watcher-darwin-x64-2.5.6.tgz",
+      "integrity": "sha512-HgvOf3W9dhithcwOWX9uDZyn1lW9R+7tPZ4sug+NGrGIo4Rk1hAXLEbcH1TQSqxts0NYXXlOWqVpvS1SFS4fRg==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@parcel/watcher-freebsd-x64": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-freebsd-x64/-/watcher-freebsd-x64-2.5.6.tgz",
+      "integrity": "sha512-vJVi8yd/qzJxEKHkeemh7w3YAn6RJCtYlE4HPMoVnCpIXEzSrxErBW5SJBgKLbXU3WdIpkjBTeUNtyBVn8TRng==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "freebsd"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@parcel/watcher-linux-arm-glibc": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-linux-arm-glibc/-/watcher-linux-arm-glibc-2.5.6.tgz",
+      "integrity": "sha512-9JiYfB6h6BgV50CCfasfLf/uvOcJskMSwcdH1PHH9rvS1IrNy8zad6IUVPVUfmXr+u+Km9IxcfMLzgdOudz9EQ==",
+      "cpu": [
+        "arm"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@parcel/watcher-linux-arm-musl": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-linux-arm-musl/-/watcher-linux-arm-musl-2.5.6.tgz",
+      "integrity": "sha512-Ve3gUCG57nuUUSyjBq/MAM0CzArtuIOxsBdQ+ftz6ho8n7s1i9E1Nmk/xmP323r2YL0SONs1EuwqBp2u1k5fxg==",
+      "cpu": [
+        "arm"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@parcel/watcher-linux-arm64-glibc": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-linux-arm64-glibc/-/watcher-linux-arm64-glibc-2.5.6.tgz",
+      "integrity": "sha512-f2g/DT3NhGPdBmMWYoxixqYr3v/UXcmLOYy16Bx0TM20Tchduwr4EaCbmxh1321TABqPGDpS8D/ggOTaljijOA==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@parcel/watcher-linux-arm64-musl": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-linux-arm64-musl/-/watcher-linux-arm64-musl-2.5.6.tgz",
+      "integrity": "sha512-qb6naMDGlbCwdhLj6hgoVKJl2odL34z2sqkC7Z6kzir8b5W65WYDpLB6R06KabvZdgoHI/zxke4b3zR0wAbDTA==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@parcel/watcher-linux-x64-glibc": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-linux-x64-glibc/-/watcher-linux-x64-glibc-2.5.6.tgz",
+      "integrity": "sha512-kbT5wvNQlx7NaGjzPFu8nVIW1rWqV780O7ZtkjuWaPUgpv2NMFpjYERVi0UYj1msZNyCzGlaCWEtzc+exjMGbQ==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@parcel/watcher-linux-x64-musl": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-linux-x64-musl/-/watcher-linux-x64-musl-2.5.6.tgz",
+      "integrity": "sha512-1JRFeC+h7RdXwldHzTsmdtYR/Ku8SylLgTU/reMuqdVD7CtLwf0VR1FqeprZ0eHQkO0vqsbvFLXUmYm/uNKJBg==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@parcel/watcher-win32-arm64": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-win32-arm64/-/watcher-win32-arm64-2.5.6.tgz",
+      "integrity": "sha512-3ukyebjc6eGlw9yRt678DxVF7rjXatWiHvTXqphZLvo7aC5NdEgFufVwjFfY51ijYEWpXbqF5jtrK275z52D4Q==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@parcel/watcher-win32-ia32": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-win32-ia32/-/watcher-win32-ia32-2.5.6.tgz",
+      "integrity": "sha512-k35yLp1ZMwwee3Ez/pxBi5cf4AoBKYXj00CZ80jUz5h8prpiaQsiRPKQMxoLstNuqe2vR4RNPEAEcjEFzhEz/g==",
+      "cpu": [
+        "ia32"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@parcel/watcher-win32-x64": {
+      "version": "2.5.6",
+      "resolved": "https://registry.npmjs.org/@parcel/watcher-win32-x64/-/watcher-win32-x64-2.5.6.tgz",
+      "integrity": "sha512-hbQlYcCq5dlAX9Qx+kFb0FHue6vbjlf0FrNzSKdYK2APUf7tGfGxQCk2ihEREmbR6ZMc0MVAD5RIX/41gpUzTw==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 10.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/@tailwindcss/cli": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/cli/-/cli-4.2.2.tgz",
+      "integrity": "sha512-iJS+8kAFZ8HPqnh0O5DHCLjo4L6dD97DBQEkrhfSO4V96xeefUus2jqsBs1dUMt3OU9Ks4qIkiY0mpL5UW+4LQ==",
+      "license": "MIT",
+      "dependencies": {
+        "@parcel/watcher": "^2.5.1",
+        "@tailwindcss/node": "4.2.2",
+        "@tailwindcss/oxide": "4.2.2",
+        "enhanced-resolve": "^5.19.0",
+        "mri": "^1.2.0",
+        "picocolors": "^1.1.1",
+        "tailwindcss": "4.2.2"
+      },
+      "bin": {
+        "tailwindcss": "dist/index.mjs"
+      }
+    },
+    "node_modules/@tailwindcss/node": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/node/-/node-4.2.2.tgz",
+      "integrity": "sha512-pXS+wJ2gZpVXqFaUEjojq7jzMpTGf8rU6ipJz5ovJV6PUGmlJ+jvIwGrzdHdQ80Sg+wmQxUFuoW1UAAwHNEdFA==",
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/remapping": "^2.3.5",
+        "enhanced-resolve": "^5.19.0",
+        "jiti": "^2.6.1",
+        "lightningcss": "1.32.0",
+        "magic-string": "^0.30.21",
+        "source-map-js": "^1.2.1",
+        "tailwindcss": "4.2.2"
+      }
+    },
+    "node_modules/@tailwindcss/oxide": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide/-/oxide-4.2.2.tgz",
+      "integrity": "sha512-qEUA07+E5kehxYp9BVMpq9E8vnJuBHfJEC0vPC5e7iL/hw7HR61aDKoVoKzrG+QKp56vhNZe4qwkRmMC0zDLvg==",
+      "license": "MIT",
+      "engines": {
+        "node": ">= 20"
+      },
+      "optionalDependencies": {
+        "@tailwindcss/oxide-android-arm64": "4.2.2",
+        "@tailwindcss/oxide-darwin-arm64": "4.2.2",
+        "@tailwindcss/oxide-darwin-x64": "4.2.2",
+        "@tailwindcss/oxide-freebsd-x64": "4.2.2",
+        "@tailwindcss/oxide-linux-arm-gnueabihf": "4.2.2",
+        "@tailwindcss/oxide-linux-arm64-gnu": "4.2.2",
+        "@tailwindcss/oxide-linux-arm64-musl": "4.2.2",
+        "@tailwindcss/oxide-linux-x64-gnu": "4.2.2",
+        "@tailwindcss/oxide-linux-x64-musl": "4.2.2",
+        "@tailwindcss/oxide-wasm32-wasi": "4.2.2",
+        "@tailwindcss/oxide-win32-arm64-msvc": "4.2.2",
+        "@tailwindcss/oxide-win32-x64-msvc": "4.2.2"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-android-arm64": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-android-arm64/-/oxide-android-arm64-4.2.2.tgz",
+      "integrity": "sha512-dXGR1n+P3B6748jZO/SvHZq7qBOqqzQ+yFrXpoOWWALWndF9MoSKAT3Q0fYgAzYzGhxNYOoysRvYlpixRBBoDg==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "android"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-darwin-arm64": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-darwin-arm64/-/oxide-darwin-arm64-4.2.2.tgz",
+      "integrity": "sha512-iq9Qjr6knfMpZHj55/37ouZeykwbDqF21gPFtfnhCCKGDcPI/21FKC9XdMO/XyBM7qKORx6UIhGgg6jLl7BZlg==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-darwin-x64": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-darwin-x64/-/oxide-darwin-x64-4.2.2.tgz",
+      "integrity": "sha512-BlR+2c3nzc8f2G639LpL89YY4bdcIdUmiOOkv2GQv4/4M0vJlpXEa0JXNHhCHU7VWOKWT/CjqHdTP8aUuDJkuw==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-freebsd-x64": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-freebsd-x64/-/oxide-freebsd-x64-4.2.2.tgz",
+      "integrity": "sha512-YUqUgrGMSu2CDO82hzlQ5qSb5xmx3RUrke/QgnoEx7KvmRJHQuZHZmZTLSuuHwFf0DJPybFMXMYf+WJdxHy/nQ==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "freebsd"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-linux-arm-gnueabihf": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-linux-arm-gnueabihf/-/oxide-linux-arm-gnueabihf-4.2.2.tgz",
+      "integrity": "sha512-FPdhvsW6g06T9BWT0qTwiVZYE2WIFo2dY5aCSpjG/S/u1tby+wXoslXS0kl3/KXnULlLr1E3NPRRw0g7t2kgaQ==",
+      "cpu": [
+        "arm"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-linux-arm64-gnu": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-linux-arm64-gnu/-/oxide-linux-arm64-gnu-4.2.2.tgz",
+      "integrity": "sha512-4og1V+ftEPXGttOO7eCmW7VICmzzJWgMx+QXAJRAhjrSjumCwWqMfkDrNu1LXEQzNAwz28NCUpucgQPrR4S2yw==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-linux-arm64-musl": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-linux-arm64-musl/-/oxide-linux-arm64-musl-4.2.2.tgz",
+      "integrity": "sha512-oCfG/mS+/+XRlwNjnsNLVwnMWYH7tn/kYPsNPh+JSOMlnt93mYNCKHYzylRhI51X+TbR+ufNhhKKzm6QkqX8ag==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-linux-x64-gnu": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-linux-x64-gnu/-/oxide-linux-x64-gnu-4.2.2.tgz",
+      "integrity": "sha512-rTAGAkDgqbXHNp/xW0iugLVmX62wOp2PoE39BTCGKjv3Iocf6AFbRP/wZT/kuCxC9QBh9Pu8XPkv/zCZB2mcMg==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-linux-x64-musl": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-linux-x64-musl/-/oxide-linux-x64-musl-4.2.2.tgz",
+      "integrity": "sha512-XW3t3qwbIwiSyRCggeO2zxe3KWaEbM0/kW9e8+0XpBgyKU4ATYzcVSMKteZJ1iukJ3HgHBjbg9P5YPRCVUxlnQ==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-wasm32-wasi": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-wasm32-wasi/-/oxide-wasm32-wasi-4.2.2.tgz",
+      "integrity": "sha512-eKSztKsmEsn1O5lJ4ZAfyn41NfG7vzCg496YiGtMDV86jz1q/irhms5O0VrY6ZwTUkFy/EKG3RfWgxSI3VbZ8Q==",
+      "bundleDependencies": [
+        "@napi-rs/wasm-runtime",
+        "@emnapi/core",
+        "@emnapi/runtime",
+        "@tybys/wasm-util",
+        "@emnapi/wasi-threads",
+        "tslib"
+      ],
+      "cpu": [
+        "wasm32"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "@emnapi/core": "^1.8.1",
+        "@emnapi/runtime": "^1.8.1",
+        "@emnapi/wasi-threads": "^1.1.0",
+        "@napi-rs/wasm-runtime": "^1.1.1",
+        "@tybys/wasm-util": "^0.10.1",
+        "tslib": "^2.8.1"
+      },
+      "engines": {
+        "node": ">=14.0.0"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-win32-arm64-msvc": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-win32-arm64-msvc/-/oxide-win32-arm64-msvc-4.2.2.tgz",
+      "integrity": "sha512-qPmaQM4iKu5mxpsrWZMOZRgZv1tOZpUm+zdhhQP0VhJfyGGO3aUKdbh3gDZc/dPLQwW4eSqWGrrcWNBZWUWaXQ==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-win32-x64-msvc": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-win32-x64-msvc/-/oxide-win32-x64-msvc-4.2.2.tgz",
+      "integrity": "sha512-1T/37VvI7WyH66b+vqHj/cLwnCxt7Qt3WFu5Q8hk65aOvlwAhs7rAp1VkulBJw/N4tMirXjVnylTR72uI0HGcA==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/detect-libc": {
+      "version": "2.1.2",
+      "resolved": "https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz",
+      "integrity": "sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==",
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/enhanced-resolve": {
+      "version": "5.20.1",
+      "resolved": "https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.20.1.tgz",
+      "integrity": "sha512-Qohcme7V1inbAfvjItgw0EaxVX5q2rdVEZHRBrEQdRZTssLDGsL8Lwrznl8oQ/6kuTJONLaDcGjkNP247XEhcA==",
+      "license": "MIT",
+      "dependencies": {
+        "graceful-fs": "^4.2.4",
+        "tapable": "^2.3.0"
+      },
+      "engines": {
+        "node": ">=10.13.0"
+      }
+    },
+    "node_modules/graceful-fs": {
+      "version": "4.2.11",
+      "resolved": "https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.11.tgz",
+      "integrity": "sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==",
+      "license": "ISC"
+    },
+    "node_modules/is-extglob": {
+      "version": "2.1.1",
+      "resolved": "https://registry.npmjs.org/is-extglob/-/is-extglob-2.1.1.tgz",
+      "integrity": "sha512-SbKbANkN603Vi4jEZv49LeVJMn4yGwsbzZworEoyEiutsN3nJYdbO36zfhGJ6QEDpOZIFkDtnq5JRxmvl3jsoQ==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/is-glob": {
+      "version": "4.0.3",
+      "resolved": "https://registry.npmjs.org/is-glob/-/is-glob-4.0.3.tgz",
+      "integrity": "sha512-xelSayHH36ZgE7ZWhli7pW34hNbNl8Ojv5KVmkJD4hBdD3th8Tfk9vYasLM+mXWOZhFkgZfxhLSnrwRr4elSSg==",
+      "license": "MIT",
+      "dependencies": {
+        "is-extglob": "^2.1.1"
+      },
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/jiti": {
+      "version": "2.6.1",
+      "resolved": "https://registry.npmjs.org/jiti/-/jiti-2.6.1.tgz",
+      "integrity": "sha512-ekilCSN1jwRvIbgeg/57YFh8qQDNbwDb9xT/qu2DAHbFFZUicIl4ygVaAvzveMhMVr3LnpSKTNnwt8PoOfmKhQ==",
+      "license": "MIT",
+      "bin": {
+        "jiti": "lib/jiti-cli.mjs"
+      }
+    },
+    "node_modules/lightningcss": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss/-/lightningcss-1.32.0.tgz",
+      "integrity": "sha512-NXYBzinNrblfraPGyrbPoD19C1h9lfI/1mzgWYvXUTe414Gz/X1FD2XBZSZM7rRTrMA8JL3OtAaGifrIKhQ5yQ==",
+      "license": "MPL-2.0",
+      "dependencies": {
+        "detect-libc": "^2.0.3"
+      },
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      },
+      "optionalDependencies": {
+        "lightningcss-android-arm64": "1.32.0",
+        "lightningcss-darwin-arm64": "1.32.0",
+        "lightningcss-darwin-x64": "1.32.0",
+        "lightningcss-freebsd-x64": "1.32.0",
+        "lightningcss-linux-arm-gnueabihf": "1.32.0",
+        "lightningcss-linux-arm64-gnu": "1.32.0",
+        "lightningcss-linux-arm64-musl": "1.32.0",
+        "lightningcss-linux-x64-gnu": "1.32.0",
+        "lightningcss-linux-x64-musl": "1.32.0",
+        "lightningcss-win32-arm64-msvc": "1.32.0",
+        "lightningcss-win32-x64-msvc": "1.32.0"
+      }
+    },
+    "node_modules/lightningcss-android-arm64": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-android-arm64/-/lightningcss-android-arm64-1.32.0.tgz",
+      "integrity": "sha512-YK7/ClTt4kAK0vo6w3X+Pnm0D2cf2vPHbhOXdoNti1Ga0al1P4TBZhwjATvjNwLEBCnKvjJc2jQgHXH0NEwlAg==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "android"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-darwin-arm64": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-darwin-arm64/-/lightningcss-darwin-arm64-1.32.0.tgz",
+      "integrity": "sha512-RzeG9Ju5bag2Bv1/lwlVJvBE3q6TtXskdZLLCyfg5pt+HLz9BqlICO7LZM7VHNTTn/5PRhHFBSjk5lc4cmscPQ==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-darwin-x64": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-darwin-x64/-/lightningcss-darwin-x64-1.32.0.tgz",
+      "integrity": "sha512-U+QsBp2m/s2wqpUYT/6wnlagdZbtZdndSmut/NJqlCcMLTWp5muCrID+K5UJ6jqD2BFshejCYXniPDbNh73V8w==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-freebsd-x64": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-freebsd-x64/-/lightningcss-freebsd-x64-1.32.0.tgz",
+      "integrity": "sha512-JCTigedEksZk3tHTTthnMdVfGf61Fky8Ji2E4YjUTEQX14xiy/lTzXnu1vwiZe3bYe0q+SpsSH/CTeDXK6WHig==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "freebsd"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-linux-arm-gnueabihf": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm-gnueabihf/-/lightningcss-linux-arm-gnueabihf-1.32.0.tgz",
+      "integrity": "sha512-x6rnnpRa2GL0zQOkt6rts3YDPzduLpWvwAF6EMhXFVZXD4tPrBkEFqzGowzCsIWsPjqSK+tyNEODUBXeeVHSkw==",
+      "cpu": [
+        "arm"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-linux-arm64-gnu": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm64-gnu/-/lightningcss-linux-arm64-gnu-1.32.0.tgz",
+      "integrity": "sha512-0nnMyoyOLRJXfbMOilaSRcLH3Jw5z9HDNGfT/gwCPgaDjnx0i8w7vBzFLFR1f6CMLKF8gVbebmkUN3fa/kQJpQ==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-linux-arm64-musl": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm64-musl/-/lightningcss-linux-arm64-musl-1.32.0.tgz",
+      "integrity": "sha512-UpQkoenr4UJEzgVIYpI80lDFvRmPVg6oqboNHfoH4CQIfNA+HOrZ7Mo7KZP02dC6LjghPQJeBsvXhJod/wnIBg==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-linux-x64-gnu": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-x64-gnu/-/lightningcss-linux-x64-gnu-1.32.0.tgz",
+      "integrity": "sha512-V7Qr52IhZmdKPVr+Vtw8o+WLsQJYCTd8loIfpDaMRWGUZfBOYEJeyJIkqGIDMZPwPx24pUMfwSxxI8phr/MbOA==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-linux-x64-musl": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-x64-musl/-/lightningcss-linux-x64-musl-1.32.0.tgz",
+      "integrity": "sha512-bYcLp+Vb0awsiXg/80uCRezCYHNg1/l3mt0gzHnWV9XP1W5sKa5/TCdGWaR/zBM2PeF/HbsQv/j2URNOiVuxWg==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-win32-arm64-msvc": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-win32-arm64-msvc/-/lightningcss-win32-arm64-msvc-1.32.0.tgz",
+      "integrity": "sha512-8SbC8BR40pS6baCM8sbtYDSwEVQd4JlFTOlaD3gWGHfThTcABnNDBda6eTZeqbofalIJhFx0qKzgHJmcPTnGdw==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-win32-x64-msvc": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-win32-x64-msvc/-/lightningcss-win32-x64-msvc-1.32.0.tgz",
+      "integrity": "sha512-Amq9B/SoZYdDi1kFrojnoqPLxYhQ4Wo5XiL8EVJrVsB8ARoC1PWW6VGtT0WKCemjy8aC+louJnjS7U18x3b06Q==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/magic-string": {
+      "version": "0.30.21",
+      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz",
+      "integrity": "sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==",
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/sourcemap-codec": "^1.5.5"
+      }
+    },
+    "node_modules/mri": {
+      "version": "1.2.0",
+      "resolved": "https://registry.npmjs.org/mri/-/mri-1.2.0.tgz",
+      "integrity": "sha512-tzzskb3bG8LvYGFF/mDTpq3jpI6Q9wc3LEmBaghu+DdCssd1FakN7Bc0hVNmEyGq1bq3RgfkCb3cmQLpNPOroA==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=4"
+      }
+    },
+    "node_modules/node-addon-api": {
+      "version": "7.1.1",
+      "resolved": "https://registry.npmjs.org/node-addon-api/-/node-addon-api-7.1.1.tgz",
+      "integrity": "sha512-5m3bsyrjFWE1xf7nz7YXdN4udnVtXK6/Yfgn5qnahL6bCkf2yKt4k3nuTKAtT4r3IG8JNR2ncsIMdZuAzJjHQQ==",
+      "license": "MIT"
+    },
+    "node_modules/picocolors": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
+      "integrity": "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==",
+      "license": "ISC"
+    },
+    "node_modules/picomatch": {
+      "version": "4.0.4",
+      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.4.tgz",
+      "integrity": "sha512-QP88BAKvMam/3NxH6vj2o21R6MjxZUAd6nlwAS/pnGvN9IVLocLHxGYIzFhg6fUQ+5th6P4dv4eW9jX3DSIj7A==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=12"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/jonschlinkert"
+      }
+    },
+    "node_modules/source-map-js": {
+      "version": "1.2.1",
+      "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.1.tgz",
+      "integrity": "sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==",
+      "license": "BSD-3-Clause",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/tailwindcss": {
+      "version": "4.2.2",
+      "resolved": "https://registry.npmjs.org/tailwindcss/-/tailwindcss-4.2.2.tgz",
+      "integrity": "sha512-KWBIxs1Xb6NoLdMVqhbhgwZf2PGBpPEiwOqgI4pFIYbNTfBXiKYyWoTsXgBQ9WFg/OlhnvHaY+AEpW7wSmFo2Q==",
+      "license": "MIT"
+    },
+    "node_modules/tapable": {
+      "version": "2.3.2",
+      "resolved": "https://registry.npmjs.org/tapable/-/tapable-2.3.2.tgz",
+      "integrity": "sha512-1MOpMXuhGzGL5TTCZFItxCc0AARf1EZFQkGqMm7ERKj8+Hgr5oLvJOVFcC+lRmR8hCe2S3jC4T5D7Vg/d7/fhA==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=6"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/webpack"
+      }
+    }
+  }
+}
+
+
+> package.json
+{
+  "name": "xds-envoy",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/chunhui2001/xds-envoy#readme",
+  "bugs": {
+    "url": "https://github.com/chunhui2001/xds-envoy/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chunhui2001/xds-envoy.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "@tailwindcss/cli": "^4.2.2",
+    "@tailwindcss/forms": "^0.5.11",
+    "tailwindcss": "^4.2.2"
+  }
+}
+
+
+> pkg/cli/mod.go
+package cli
+
+import (
+	"log"
+	"os"
+	"strings"
+
+	"github.com/alecthomas/kong"
+
+	"xds-envoy/pkg/conf"
+	"xds-envoy/pkg/logx"
+
+	_ "xds-envoy/pkg/stdout"
+)
+
+var Cli CLI
+
+type CLI struct {
+	ConfigFile string `help:"config file folder, default: 'bootstrap.yaml'" short:"c"`
+}
+
+func init() {
+	if strings.HasSuffix(os.Args[0], ".test") {
+		return
+	}
+
+	ctx := kong.Parse(&Cli,
+		kong.Name("xDS Control Plane"),
+		kong.Description("Rust clap style CLI in Go using kong."),
+	)
+
+	// Run subcommand
+	if err := ctx.Run(&Cli); err != nil {
+		log.Printf("error=%v", err)
+	}
+}
+
+func (c *CLI) Run() error {
+	// 设置命令行参数
+	cliResolver()
+
+	return nil
+}
+
+func cliResolver() {
+	if Cli.ConfigFile == "" {
+		Cli.ConfigFile = "./bootstrap.yaml"
+	}
+
+	c := conf.Init(Cli.ConfigFile)
+
+	if c != nil {
+		logx.Init(&c.Logger)
+	}
+
+	log.Printf("Config: File=%s", Cli.ConfigFile)
+}
+
+
+> pkg/conf/mod.go
+package conf
+
+import (
+	"os"
+	"time"
+
+	"github.com/goccy/go-yaml"
+)
+
+var Conf *Config
+
+func Init(configFile string) *Config {
+	data, err := os.ReadFile(configFile)
+
+	if err != nil {
+		panic(err)
+	}
+
+	_conf := Config{}
+
+	if err := yaml.Unmarshal(data, &_conf); err != nil {
+		panic(err)
+	}
+
+	Conf = &_conf
+
+	return &_conf
+}
+
+type Config struct {
+	Logger     LoggerConf     `yaml:"logger"`
+	Redis      RedisConf      `yaml:"redis"`
+	ClickHouse ClickHouseConf `yaml:"click_house"`
+	EtcdConf   ClickHouseConf `yaml:"etcd_conf"`
+	Listeners  []ListenerConf `yaml:"listeners"`
+	Clusters   []ClusterConf  `yaml:"clusters"`
+}
+
+type LoggerConf struct {
+	LogLevel          string `yaml:"log_level"`
+	LogOutput         string `yaml:"log_output"`
+	LogDir            string `yaml:"log_dir"`
+	LogFileName       string `yaml:"log_file_name"`
+	LogFileFormat     string `yaml:"log_file_format"`
+	LogFileMaxBackups int    `yaml:"log_file_max_backups"`
+	LogFileMaxSize    int    `yaml:"log_file_max_size"`
+	LogFileMaxAge     int    `yaml:"log_file_max_age"`
+}
+
+type RedisConf struct {
+	RedisMode           string        `yaml:"redis_mode"`
+	RedisHost           string        `yaml:"redis_host"`
+	RedisURL            string        `yaml:"redis_url"`
+	RedisPassword       string        `yaml:"redis_password"`
+	RedisDatabase       int           `yaml:"redis_database"`
+	RedisMaxIdle        int           `yaml:"redis_max_idle"`
+	RedisMaxActive      int           `yaml:"redis_max_active"`
+	RedisIdleTimeout    time.Duration `yaml:"redis_idle_timeout"`
+	RedisMasterName     string        `yaml:"redis_master_name"`
+	RedisAddrs          string        `yaml:"redis_addrs"`
+	RedisRouteByLatency bool          `yaml:"redis_route_by_latency"`
+	RedisRouteRandomly  bool          `yaml:"redis_route_randomly"`
+}
+
+type ClickHouseConf struct {
+	Server      string        `yaml:"server"`
+	Database    string        `yaml:"database"`
+	Username    string        `yaml:"username"`
+	Password    string        `yaml:"password"`
+	DialTimeout time.Duration `yaml:"dial_timeout"`
+}
+
+type ListenerConf struct {
+	ListenerName string        `yaml:"listener_name"`
+	ListenerPort int           `yaml:"listener_port"`
+	RouteName    string        `yaml:"route_name"`
+	GRPCEnable   bool          `yaml:"grpc_enable"`
+	Filters      []string      `yaml:"filters"`
+	Clusters     []ClusterConf `yaml:"clusters"`
+}
+
+type ClusterConf struct {
+	ClusterName        string           `yaml:"cluster_name"`
+	ServiceName        string           `yaml:"service_name"`
+	HostName           string           `yaml:"host_name"`
+	Port               int              `yaml:"port,omitempty"`
+	SNI                string           `yaml:"sni,omitempty"`
+	DiscoverType       string           `yaml:"discover_type"` // dns / eds
+	Protocol           string           `yaml:"protocol"`      // http / https
+	InsecureSkipVerify bool             `yaml:"insecure_skip_verify"`
+	RetryPolicy        string           `yaml:"retry_policy,omitempty"` // ⚠️ 保持 YAML 拼写
+	MirrorCluster      string           `yaml:"mirror_cluster,omitempty"`
+	MirrorPercent      int              `yaml:"mirror_percent,omitempty"`
+	Routers            []RouterConf     `yaml:"routers"`
+	Endpoints          []EndpointConf   `yaml:"endpoints,omitempty"`
+	HealthCheck        *HealthCheckConf `yaml:"health_check,omitempty"`
+}
+
+type RouterConf struct {
+	Prefix        string `yaml:"prefix"`
+	PrefixRewrite string `yaml:"prefix_rewrite"`
+}
+
+type EndpointConf struct {
+	Host   string `yaml:"host"`
+	Port   int    `yaml:"port"`
+	Weight int    `yaml:"weight"`
+}
+
+type HealthCheckConf struct {
+	Path   string `yaml:"path"`
+	Log    string `yaml:"log"` // 注意 YAML 是大写 Log
+	Enable bool   `yaml:"enable"`
+}
+
+
+> pkg/gind/mod.go
+package gind
+
+import (
+	"html/template"
+	"path/filepath"
+	"time"
+
+	"github.com/foolin/goview"
+	"github.com/foolin/goview/supports/ginview"
+	"github.com/gin-contrib/static"
+	"github.com/gin-gonic/gin"
+
+	"xds-envoy/pkg/server"
+	"xds-envoy/pkg/utils"
+)
+
+func init() {
+	gin.SetMode(gin.ReleaseMode)
+}
+
+func NewGin() *server.Application {
+	r := &server.Application{
+		Engine: gin.New(),
+	}
+
+	// 自动处理 /foo/ -> /foo, //foo -> /foo
+	r.RedirectTrailingSlash = true
+	r.RemoveExtraSlash = true
+
+	r.HTMLRender = ginview.New(goview.Config{
+		Root:      filepath.Join(utils.RootDir(), "views"),
+		Extension: ".html",
+		Master:    "layouts/master",
+		// Partials:  []string{"partials/ad"},
+		Funcs: template.FuncMap{
+			"_time_string": func(b uint32) string {
+				return time.Unix(int64(b), 0).Format("2006-01-02T15:04:05Z07:00")
+			},
+			"_add": func(a, b int) int {
+				return a + b
+			},
+			"_format_date": func(tm time.Time) string {
+				return utils.ToDateTimeUTCString(tm)
+			},
+			"_default": func(val any, def any) any {
+				if val == nil {
+					return def
+				}
+
+				if s, ok := val.(string); ok && s == "" {
+					return def
+				}
+
+				return val
+			},
+		},
+		DisableCache: true,
+	})
+
+	r.StaticFile("/favicon.ico", filepath.Join(utils.RootDir(), "./RichMedias", "favicon.svg"))
+
+	r.Use(static.Serve("/RichMedias", static.LocalFile(filepath.Join(utils.RootDir(), "./RichMedias"), false)))
+
+	return r
+}
+
+
+> pkg/glk/mod.go
+package glk
+
+import (
+	"context"
+
+	"github.com/ClickHouse/clickhouse-go/v2"
+	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+
+	"xds-envoy/pkg/conf"
+	"xds-envoy/pkg/logx"
+)
+
+var Client driver.Conn
+
+func init() {
+	if conf.Conf == nil {
+		return
+	}
+
+	conn, err := clickhouse.Open(
+		&clickhouse.Options{
+			Addr: []string{conf.Conf.ClickHouse.Server},
+			Auth: clickhouse.Auth{
+				Database: conf.Conf.ClickHouse.Database,
+				Username: conf.Conf.ClickHouse.Username,
+				Password: conf.Conf.ClickHouse.Password,
+			},
+			DialTimeout: conf.Conf.ClickHouse.DialTimeout,
+		},
+	)
+
+	if err != nil {
+		logx.Errorf("Error=%+v", err)
+
+		return
+	}
+
+	ctx := context.Background()
+
+	if err := conn.Ping(ctx); err != nil {
+		logx.Errorf("Error=%+v", err)
+
+		return
+	}
+
+	logx.Infof(
+		"connected to clickhouse: Server=%s, Database=%s, DialTimeout=%s",
+		conf.Conf.ClickHouse.Server, conf.Conf.ClickHouse.Database, conf.Conf.ClickHouse.DialTimeout,
+	)
+
+	conn.PrepareBatch(ctx, `
+	INSERT INTO access_log_daily
+	(day,user_token,remote_ip,bytes_received,bytes_sent,request_count)
+	`)
+
+	Client = conn
+}
+
+func InsertOne() {
+
+}
+
+func InsertBulk() {
+
+}
+
+
+> pkg/httpx/mod.go
+package httpx
+
+import (
+	"bytes"
+	"context"
+	"crypto/tls"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"time"
+)
+
+var defaultHttpClient = &http.Client{
+	Transport: defaultTransport(),
+	Timeout:   35 * time.Second,
+	// CheckRedirect: func(req *http.Request, via []*http.Request) error {
+	// 	return http.ErrUseLastResponse
+	// },
+}
+
+func defaultTransport() http.RoundTripper {
+	return &http.Transport{
+		Dial: (&net.Dialer{
+			Timeout: time.Duration(35) * time.Second,
+		}).Dial,
+		TLSHandshakeTimeout: time.Duration(35) * time.Second,
+		TLSClientConfig: &tls.Config{
+			InsecureSkipVerify: true,
+		},
+		MaxIdleConns:        100,
+		IdleConnTimeout:     time.Duration(150) * time.Second,
+		MaxIdleConnsPerHost: 100,
+		MaxConnsPerHost:     100,
+		DisableCompression:  true,
+		DisableKeepAlives:   false, // 默认选项
+	}
+}
+
+func HttpGet(reqUrl string) ([]byte, error) {
+	myHttpClient := &http.Client{
+		Transport: defaultTransport(),
+		Timeout:   time.Duration(35) * time.Second,
+		// CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		// 	return http.ErrUseLastResponse
+		// },
+	}
+
+	var req *http.Request
+
+	req, _ = http.NewRequest("GET", reqUrl, nil)
+
+	resp, err := myHttpClient.Do(req)
+
+	if err != nil {
+		log.Printf("HTTP GET error: %v", err)
+
+		return nil, err
+	}
+
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+
+	if err != nil {
+		return nil, err
+	}
+
+	if resp.StatusCode < 200 || resp.StatusCode > 300 {
+		log.Printf("HTTP %d: %s", resp.StatusCode, string(body))
+
+		return nil, fmt.Errorf("HTTP %d: %s", resp.StatusCode, string(body))
+	}
+
+	return body, nil
+}
+
+func HttpDo(ctx context.Context, method string, reqURL string, data []byte) (int, []byte, error) {
+
+	var req *http.Request
+
+	req, err := http.NewRequestWithContext(ctx, method, reqURL, bytes.NewReader(data))
+
+	if err != nil {
+		return 0, nil, err
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := defaultHttpClient.Do(req)
+
+	if err != nil {
+		log.Printf("HTTP POST error: %v", err)
+
+		return 0, nil, err
+	}
+
+	defer resp.Body.Close()
+
+	respBody, err := io.ReadAll(resp.Body)
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return resp.StatusCode, nil, fmt.Errorf(
+			"http post %s failed: status=%d body=%s",
+			reqURL,
+			resp.StatusCode,
+			string(respBody),
+		)
+	}
+
+	return resp.StatusCode, respBody, err
+}
+
+
+> pkg/logx/goroutine.go
+package logx
+
+import (
+	"runtime"
+	"strconv"
+)
+
+// GoroutineID 返回当前 goroutine 的 ID
+func GoroutineID() int64 {
+	var buf [64]byte
+	n := runtime.Stack(buf[:], false)
+	stack := buf[:n]
+	// stack: "goroutine 18 [running]:\n"
+	stack = stack[len("goroutine "):]
+	i := 0
+
+	for ; i < len(stack); i++ {
+		if stack[i] == ' ' {
+			break
+		}
+	}
+	id, _ := strconv.ParseInt(string(stack[:i]), 10, 64)
+
+	return id
+}
+
+
+> pkg/logx/logger.go
+package logx
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/rs/zerolog"
+	"gopkg.in/natefinch/lumberjack.v2"
+
+	"xds-envoy/pkg/conf"
+	"xds-envoy/pkg/stdout"
+	"xds-envoy/pkg/utils"
+)
+
+var SkipFieldsForConsole = []string{"@timestamp", "@version", "app", "build_git_hash", "build_git_version", "build_name", "build_timestamp", "captain_gen", "captain_seq", "env", "hostname", "logger_name", "thread_name"}
+
+type Logger struct {
+	zerolog.Logger
+}
+
+func newConsoleWriter(out io.Writer) zerolog.ConsoleWriter {
+	w := zerolog.ConsoleWriter{
+		Out:        out,
+		NoColor:    true,
+		TimeFormat: stdout.TimeStampFormat,
+	}
+
+	w.FieldsExclude = SkipFieldsForConsole
+
+	w.FormatTimestamp = func(i any) string {
+		return time.Now().Format(stdout.TimeStampFormat) // 自动包含时区
+	}
+
+	w.FormatLevel = func(i any) string {
+		return strings.ToUpper(fmt.Sprintf("%s", i))
+	}
+
+	return w
+}
+
+func NewLogger(conf *conf.LoggerConf) Logger {
+	var writers = []io.Writer{
+		newConsoleWriter(os.Stdout),
+	}
+
+	if strings.Contains(conf.LogOutput, "file") {
+		switch conf.LogFileFormat {
+		case "txt":
+			writers = append(writers, newConsoleWriter(getFileRotate(conf)))
+		case "json":
+			writers = append(writers, io.Writer(getFileRotate(conf)))
+		default:
+			// disable file write
+		}
+	}
+
+	mw := zerolog.MultiLevelWriter(
+		writers...,
+	)
+
+	logLevel, err := zerolog.ParseLevel(conf.LogLevel)
+
+	if err != nil {
+		logLevel = zerolog.DebugLevel
+	}
+
+	l := zerolog.New(mw).
+		Level(logLevel).
+		With().
+		// 修复封装log后 “导致 caller 跳帧” 问题
+		//Caller().
+		// CallerWithSkipFrameCount(zeroglog.CallerSkipFrameCount+1).
+		Str("app", os.Getenv("APP_NAME")).
+		Str("build_git_hash", os.Getenv("BUILD_GIT_VERSION")).
+		Str("captain_gen", os.Getenv("CAPTAIN_GEN")).
+		Str("env", os.Getenv("ENV")).
+		Logger()
+
+	logger := Logger{
+		Logger: l,
+	}
+
+	return logger
+}
+
+func getFileRotate(conf *conf.LoggerConf) *lumberjack.Logger {
+	return &lumberjack.Logger{
+		Compress:   true, // gzip 压缩旧文件
+		Filename:   filepath.Join(conf.LogDir, utils.Default(conf.LogFileName, "default.log")),
+		MaxSize:    conf.LogFileMaxSize,    // MB，超过后切分
+		MaxBackups: conf.LogFileMaxBackups, // 最多保留 10 个旧文件
+		MaxAge:     conf.LogFileMaxAge,     // 保留 30 天
+	}
+}
+
+func (l Logger) WithThreadName0() Logger {
+	return Logger{
+		Logger: l.Logger.With().
+			Str("thread_name", fmt.Sprintf("thread-g%d-t%d", GoroutineID(), ThreadID())).
+			Str("@timestamp", time.Now().Format(stdout.TimeStampFormat)).
+			Caller().
+			Logger(),
+	}
+}
+
+func (l Logger) WithThreadName1() Logger {
+	return Logger{
+		Logger: l.Logger.With().
+			CallerWithSkipFrameCount(zerolog.CallerSkipFrameCount+1).
+			Str("thread_name", fmt.Sprintf("thread-g%d-t%d", GoroutineID(), ThreadID())).
+			Str("@timestamp", time.Now().Format(stdout.TimeStampFormat)).
+			Logger(),
+	}
+}
+
+func (l Logger) WithThreadName3() Logger {
+	return Logger{
+		Logger: l.Logger.With().
+			CallerWithSkipFrameCount(zerolog.CallerSkipFrameCount+3).
+			Str("thread_name", fmt.Sprintf("thread-g%d-t%d", GoroutineID(), ThreadID())).
+			Str("@timestamp", time.Now().Format(stdout.TimeStampFormat)).
+			Logger(),
+	}
+}
+
+func (l Logger) infol() *zerolog.Event {
+	return l.Logger.Info()
+}
+
+func (l Logger) Infoe() *zerolog.Event {
+	return l.WithThreadName0().infol()
+}
+
+func (l Logger) Infoe1() *zerolog.Event {
+	return l.WithThreadName1().infol()
+}
+
+func (l Logger) Infoe3() *zerolog.Event {
+	return l.WithThreadName3().infol()
+}
+
+func (l Logger) Infof(format string, args ...any) {
+	l.Infoe1().Msgf(format, args...)
+}
+
+func (l Logger) Info(msg string) {
+	l.Infoe1().Msg(msg)
+}
+
+func (l Logger) warnl() *zerolog.Event {
+	return l.Logger.Warn()
+}
+
+func (l Logger) Warne() *zerolog.Event {
+	return l.WithThreadName0().warnl()
+}
+
+func (l Logger) Warne1() *zerolog.Event {
+	return l.WithThreadName1().warnl()
+}
+
+func (l Logger) Warne3() *zerolog.Event {
+	return l.WithThreadName3().warnl()
+}
+
+func (l Logger) Warnf(format string, args ...any) {
+	l.Warne1().Msgf(format, args...)
+}
+
+func (l Logger) Warn(msg string) {
+	l.Warne1().Msg(msg)
+}
+
+func (l Logger) errorl() *zerolog.Event {
+	return l.Logger.Error()
+}
+
+func (l Logger) Errore() *zerolog.Event {
+	return l.WithThreadName0().errorl()
+}
+
+func (l Logger) Errore1() *zerolog.Event {
+	return l.WithThreadName1().errorl()
+}
+
+func (l Logger) Errore3() *zerolog.Event {
+	return l.WithThreadName3().errorl()
+}
+
+func (l Logger) Errorf(format string, args ...any) {
+	l.Errore1().Msgf(format, args...)
+}
+
+func (l Logger) Error(msg string) {
+	l.Errore1().Msg(msg)
+}
+
+func (l Logger) debugl() *zerolog.Event {
+	return l.Logger.Debug()
+}
+
+func (l Logger) Debuge() *zerolog.Event {
+	return l.WithThreadName0().debugl()
+}
+
+func (l Logger) Debuge1() *zerolog.Event {
+	return l.WithThreadName1().debugl()
+}
+
+func (l Logger) Debuge3() *zerolog.Event {
+	return l.WithThreadName3().debugl()
+}
+
+func (l Logger) Debugf(format string, args ...any) {
+	l.Debuge1().Msgf(format, args...)
+}
+
+func (l Logger) Debug(msg string) {
+	l.Debuge1().Msg(msg)
+}
+
+func (l Logger) fatall() *zerolog.Event {
+	return l.Logger.Fatal()
+}
+
+func (l Logger) Fatale() *zerolog.Event {
+	return l.WithThreadName0().fatall()
+}
+
+func (l Logger) Fatale1() *zerolog.Event {
+	return l.WithThreadName1().fatall()
+}
+
+func (l Logger) Fatale3() *zerolog.Event {
+	return l.WithThreadName3().fatall()
+}
+
+func (l Logger) Fatalf(format string, args ...any) {
+	l.Fatale1().Msgf(format, args...)
+}
+
+func (l Logger) Fatal(format string) {
+	l.Fatale1().Msg(format)
+}
+
+
+> pkg/logx/mod.go
+package logx
+
+import (
+	"log"
+	"xds-envoy/pkg/conf"
+)
+
+var Log Logger
+
+func Init(conf *conf.LoggerConf) {
+	Log = NewLogger(conf)
+}
+
+func Println(msg any) {
+	log.Println(msg)
+}
+
+func Printf(format string, args ...any) {
+	log.Printf(format, args...)
+}
+
+func Info(msg string) {
+	Log.Infoe1().Msg(msg)
+}
+
+func Infof(format string, args ...any) {
+	Log.Infoe1().Msgf(format, args...)
+}
+
+func Warnf(format string, args ...any) {
+	Log.Warne1().Msgf(format, args...)
+}
+
+func Error(msg string) {
+	Log.Errore1().Msg(msg)
+}
+
+func Errorf(format string, args ...any) {
+	Log.Errore1().Msgf(format, args...)
+}
+
+func Debug(msg string) {
+	Log.Debuge1().Msg(msg)
+}
+
+func Debugf(format string, args ...any) {
+	Log.Debuge1().Msgf(format, args...)
+}
+
+func Fatalf(format string, args ...any) {
+	Log.Fatale1().Msgf(format, args...)
+}
+
+func Fatal(format string) {
+	Log.Fatale1().Msg(format)
+}
+
+
+> pkg/logx/thread_darwin.go
+package logx
+
+/*
+#include <pthread.h>
+#include <stdint.h>
+
+uint64_t gettid_wrapper() {
+    uint64_t tid;
+    pthread_threadid_np(NULL, &tid);
+    return tid;
+}
+*/
+import "C"
+
+// ThreadID 返回当前 OS 线程 ID（macOS）
+func ThreadID() uint64 {
+	return uint64(C.gettid_wrapper())
+}
+
+
+> pkg/logx/thread_linux.go
+package logx
+
+import "syscall"
+
+// ThreadID 返回当前 OS 线程 ID（Linux）
+func ThreadID() uint64 {
+	return uint64(syscall.Gettid())
+}
+
+
+> pkg/logx/thread_windows.go
+package logx
+
+// Windows暂不实现，返回0
+func ThreadID() uint64 {
+	return 0
+}
+
+
+> pkg/redix/mod.go
+package redix
+
+import (
+	"github.com/redis/go-redis/v9"
+
+	"xds-envoy/pkg/conf"
+	"xds-envoy/pkg/logx"
+)
+
+var Client *redis.Client
+
+func init() {
+	if conf.Conf == nil {
+		return
+	}
+
+	Client = redis.NewClient(&redis.Options{
+		Addr: conf.Conf.Redis.RedisHost,
+	})
+
+	logx.Infof("Redis-Client: server=%s", conf.Conf.Redis.RedisHost)
+}
+
+
+> pkg/request/mod.go
+package request
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/gin-gonic/gin"
+)
+
+type Context struct {
+	*gin.Context
+}
+
+func (c *Context) UserID() string {
+
+	return c.GetString("user_id")
+}
+
+func (c *Context) OK(data any) {
+	c.JSON(200, gin.H{"code": 200, "data": data})
+}
+
+func (c *Context) Fail(err any) {
+	c.JSON(200, gin.H{"code": 400, "msgs": err})
+}
+
+func (c *Context) Failf(format string, err ...any) {
+	c.JSON(200, gin.H{"code": 400, "msg": fmt.Sprintf(format, err...)})
+}
+
+func (c *Context) Failc(code int, format string, err ...any) {
+	c.JSON(200, gin.H{"code": code, "msg": fmt.Sprintf(format, err...)})
+}
+
+func (c *Context) Text(s any) {
+
+	switch s := s.(type) {
+	case float64, float32:
+		c.Data(200, "text/plain; charset=utf-8", fmt.Append(nil, s))
+	case string:
+		c.Data(200, "text/plain; charset=utf-8", []byte(s))
+	case bool:
+		c.Data(200, "text/plain; charset=utf-8", fmt.Appendf(nil, "%t", s))
+	case byte:
+		c.Data(200, "text/plain; charset=utf-8", fmt.Appendf(nil, "%x", s))
+	case []uint8:
+		c.Data(200, "text/plain; charset=utf-8", s)
+	default:
+		c.Data(200, "text/plain; charset=utf-8", fmt.Appendf(nil, "%d", s))
+	}
+}
+
+func (c *Context) Render(code int, name string, data map[string]any) {
+	data["now"] = time.Now().UnixNano()
+
+	c.HTML(code, name, data)
+}
+
+
+> pkg/server/applicatin.go
+package server
+
+import (
+	"fmt"
+	"reflect"
+	"runtime"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/request"
+)
+
+type Application struct {
+	*gin.Engine
+}
+
+func (a *Application) POST(relativePath string, handlers ...any) gin.IRoutes {
+	logx.Log.Infoe1().Msgf("%s, Path=%s, Handlers=%s", "POST", relativePath, JoinHandlersString(handlers))
+
+	return a.Engine.POST(relativePath, Wrap(handlers...)...)
+}
+
+func (a *Application) GET(relativePath string, handlers ...any) gin.IRoutes {
+	logx.Log.Infoe1().Msgf("%s, Path=%s, Handlers=%s", "GET", relativePath, JoinHandlersString(handlers))
+
+	return a.Engine.GET(relativePath, Wrap(handlers...)...)
+}
+
+func (a *Application) PUT(relativePath string, handlers ...any) gin.IRoutes {
+	logx.Log.Infoe1().Msgf("%s, Path=%s, Handlers=%s", "PUT", relativePath, JoinHandlersString(handlers))
+
+	return a.Engine.PUT(relativePath, Wrap(handlers...)...)
+}
+
+func (a *Application) DELETE(relativePath string, handlers ...any) gin.IRoutes {
+	logx.Log.Infoe1().Msgf("%s, Path=%s, Handlers=%s", "DELETE", relativePath, JoinHandlersString(handlers))
+
+	return a.Engine.DELETE(relativePath, Wrap(handlers...)...)
+}
+
+func (a *Application) WSS(relativePath string, handlers ...any) gin.IRoutes {
+	logx.Log.Infoe1().Msgf("%s, Path=%s, Handlers=%s", "WSS", relativePath, JoinHandlersString(handlers))
+
+	return a.Engine.GET(relativePath, Wrap(handlers...)...)
+}
+
+func Wrap(handlers ...any) []gin.HandlerFunc {
+	wrapped := make([]gin.HandlerFunc, 0, len(handlers))
+
+	for _, h := range handlers {
+		switch handler := h.(type) {
+		case func(*request.Context):
+			// 用户自定义 handler
+			wrapped = append(wrapped, func(c *gin.Context) {
+				handler(&request.Context{Context: c})
+			})
+		case func(*gin.Context):
+			wrapped = append(wrapped, handler)
+		case gin.HandlerFunc: // == func(*gin.Context)
+			wrapped = append(wrapped, handler)
+		default:
+			panic(fmt.Sprintf("unsupported handler type: %T", h))
+		}
+	}
+
+	return wrapped
+}
+
+func JoinHandlersString(handlers ...any) string {
+	var names []string
+
+	for _, h := range handlers {
+		names = append(names, extractFuncNames(h)...)
+	}
+
+	return strings.Join(names, ", ")
+}
+
+func extractFuncNames(h any) []string {
+	v := reflect.ValueOf(h)
+	t := reflect.TypeOf(h)
+
+	// 如果是函数 —— 直接获取名字
+	if t.Kind() == reflect.Func {
+		return []string{GetFunctionName(h)}
+	}
+
+	// 如果是 slice / array —— 递归处理每个元素
+	if t.Kind() == reflect.Slice || t.Kind() == reflect.Array {
+		var out []string
+
+		for i := range v.Len() {
+			out = append(out, extractFuncNames(v.Index(i).Interface())...)
+		}
+
+		return out
+	}
+
+	// 其他类型 —— 忽略
+	return []string{}
+}
+
+func GetFunctionName(i any) string {
+	v := reflect.ValueOf(i)
+
+	if v.Kind() != reflect.Func {
+		return ""
+	}
+
+	fn := runtime.FuncForPC(v.Pointer())
+
+	if fn == nil {
+		return "unknown"
+	}
+
+	return fn.Name()
+}
+
+
+> pkg/stdout/mod.go
+package stdout
+
+func init() {
+	// 设置控制台日志输出
+	SetOutputWriter()
+}
+
+
+> pkg/stdout/stdout_writer.go
+package stdout
+
+import (
+	"fmt"
+	"log"
+	"runtime"
+	"strings"
+	"time"
+)
+
+const TimeStampFormat = "2006-01-02T15:04:05.000Z07:00"
+
+type outputWriter struct {
+}
+
+func SetOutputWriter() {
+	log.SetFlags(0)
+	log.SetOutput(new(outputWriter))
+}
+
+func (writer outputWriter) Write(bytes []byte) (int, error) {
+	// 获取调用者信息（跳过2层调用栈）
+	_, filePath, line, ok := runtime.Caller(3)
+
+	if !ok {
+		filePath = "unknown"
+		line = 0
+	}
+
+	lineLength := len(filePath)
+	lineMaxLength := 32
+
+	if lineLength > lineMaxLength {
+		filePath = "....." + string(filePath[lineLength-lineMaxLength+4:lineLength])
+	} else if lineLength < lineMaxLength {
+		filePath = PadLeft(filePath, ".", lineMaxLength+1)
+	}
+
+	s := fmt.Sprintf("{%s:%d}", filePath, line)
+
+	return fmt.Print(time.Now().Format(TimeStampFormat) + " SOUT - " + s + " > " + string(bytes))
+}
+
+func PadLeft(s string, padStr string, maxLen int) string {
+	var padCountInt = 1 + ((maxLen - len(padStr)) / len(padStr))
+	var retStr = strings.Repeat(padStr, padCountInt) + s
+
+	return retStr[(len(retStr) - maxLen):]
+}
+
+
+> pkg/utils/mod.go
+package utils
+
+import (
+	"encoding/json"
+	"fmt"
+	"hash/fnv"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/dustin/go-humanize"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/anypb"
+)
+
+const TimeStampFormat = "2006-01-02T15:04:05.000Z07:00"
+
+func ToDateTimeUTCString(tm time.Time) string {
+	return tm.UTC().Format(TimeStampFormat)
+}
+
+func HumanBytes(c uint64) string {
+	return strings.Join(strings.Fields(humanize.Bytes(c)), "")
+}
+
+func MustAny(m proto.Message) *anypb.Any {
+	a, err := anypb.New(m)
+
+	if err != nil {
+		panic(err)
+	}
+
+	return a
+}
+
+func OfMap(kv ...string) map[string]string {
+	if kv == nil {
+		return make(map[string]string)
+	}
+
+	if len(kv)%2 != 0 {
+		panic(fmt.Sprintf("Invalid map size: currentSize=%d", len(kv)))
+	}
+
+	m := make(map[string]string)
+
+	for i := 0; i < len(kv); i++ {
+		k := kv[i]
+		m[k] = kv[i+1]
+
+		i++
+	}
+
+	return m
+}
+
+func Default[T comparable](s T, val T) T {
+	var zero T
+
+	if s == zero {
+		return val
+	}
+
+	return s
+}
+
+func RootDir() string {
+	var appRoot = os.Getenv("WORK_ROOT")
+
+	if appRoot != "" {
+		return appRoot
+	}
+
+	dir, _ := os.Getwd()
+
+	return dir
+}
+
+func EnsureDir(filePath string) error {
+	dir := filepath.Dir(filePath)
+
+	return os.MkdirAll(dir, 0755)
+}
+
+// 整数或浮点数
+// 不支持：
+// 123.
+// .45
+// abc
+func IsNumber(s string) bool {
+	re := regexp.MustCompile(`^-?\d+(\.\d+)?$`)
+
+	return re.MatchString(s)
+}
+
+func ToJsonString(v any) string {
+	if v == nil {
+		return ""
+	}
+
+	if reflect.TypeOf(v).String() == "string" {
+		return v.(string)
+	}
+
+	b, err := json.Marshal(v)
+
+	if err != nil {
+		panic(err)
+	}
+
+	return string(b)
+}
+
+// | ----------------------- | ---- |
+// | `SampleByKey(id, 10)`   | 10%  |
+// | `SampleByKey(id, 20)`   | 5%   |
+// | `SampleByKey(id, 50)`   | 2%   |
+// | `SampleByKey(id, 100)`  | 1%   |
+// | `SampleByKey(id, 1000)` | 0.1% |
+func SampleLogByKey(key string, rate int) bool {
+	h := fnv.New32a()
+	h.Write([]byte(key))
+
+	return h.Sum32()%uint32(rate) == 0
+}
+
+// 100 > 1%
+func SampleLog(rate int) bool {
+	if rand.Intn(rate) == 0 {
+		return true
+	}
+
+	return false
+}
+
+
+> servers/http_server.go
+package servers
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"xds-envoy/api"
+	"xds-envoy/controllers"
+	"xds-envoy/core/xds_server"
+
+	"xds-envoy/pkg/gind"
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/request"
+)
+
+// runHTTPServer 提供控制面 HTTP API，用于动态推送 snapshot
+func RunHTTPServer(xds_server *xds_server.XdsServer) {
+	r := gind.NewGin()
+
+	r.GET("/", func(c *request.Context) {
+		controllers.PlaneIndex(c, xds_server.Callback.ListEnvoys())
+	})
+
+	r.GET("/push-changed/:tenantID", func(c *request.Context) {
+		api.PushChanged(c, xds_server)
+	})
+
+	r.POST("/add-listener/:tenantID", func(c *request.Context) {
+		api.AddListener(c, xds_server)
+	})
+
+	r.DELETE("/remove-listener/:tenantID", func(c *request.Context) {
+		api.RemoveListener(c, xds_server)
+	})
+
+	r.POST("/add-cluster/:tenantID", func(c *request.Context) {
+		api.AddCluster(c, xds_server)
+	})
+
+	r.DELETE("/remove-cluster/:tenantID", func(c *request.Context) {
+		api.RemoveCluster(c, xds_server)
+	})
+
+	r.POST("/add-endpoint/:tenantID/:clusterName", func(c *request.Context) {
+		api.AddEndpoint(c, xds_server)
+	})
+
+	r.DELETE("/remove-endpoint/:tenantID", func(c *request.Context) {
+		api.RemoveEndpoint(c, xds_server)
+	})
+
+	r.DELETE("/remove-upstream/:tenantID", func(c *request.Context) {
+		api.RemoveUpstream(c, xds_server)
+	})
+
+	r.POST("/add-route/:tenantID", func(c *request.Context) {
+		api.AddRoute(c, xds_server)
+	})
+
+	r.DELETE("/remove-route/:tenantID", func(c *request.Context) {
+		api.RemoveRoute(c, xds_server)
+	})
+
+	r.PUT("/upstream-weight/:tenantID", func(c *request.Context) {
+		api.UpdateUpstreamWeight(c, xds_server)
+	})
+
+	r.GET("/AddListener/:tenantID", func(c *request.Context) {
+		controllers.AddListenerForm(c, xds_server)
+	})
+
+	r.POST("/AddListener/:tenantID", func(c *request.Context) {
+		controllers.AddListenerPost(c, xds_server)
+	})
+
+	r.GET("/AddCluster/:tenantID", func(c *request.Context) {
+		controllers.AddClusterForm(c, xds_server)
+	})
+
+	r.POST("/AddCluster/:tenantID", func(c *request.Context) {
+		controllers.AddClusterPost(c, xds_server)
+	})
+
+	r.GET("/AddRoute/:tenantID", func(c *request.Context) {
+		controllers.AddRouteForm(c, xds_server)
+	})
+
+	r.POST("/AddRoute/:tenantID", func(c *request.Context) {
+		controllers.AddRoutePost(c, xds_server)
+	})
+
+	r.Use(gin.Recovery())
+
+	logx.Infof("🖥️  xDS control plane HTTP API on 0.0.0.0:8000")
+
+	r.Run("0.0.0.0:8000")
+}
+
+
+> service/access_log_service.go
+package service
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+
+	"xds-envoy/entities"
+	"xds-envoy/pkg/glk"
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/utils"
+)
+
+// CREATE TABLE access_log_daily
+// (
+//     day Date,
+//     user_id String,
+//     remote_ip String,
+//     service_name LowCardinality(String),
+//     route_name LowCardinality(String),
+//     cluster_name LowCardinality(String),
+//     rpc_method String,
+//     request_path String,
+//     upstream_path String,
+//     status_code UInt16,
+
+// 	rx UInt64,
+// 	tx UInt64,
+// 	rq UInt64
+
+// )
+// ENGINE = SummingMergeTree
+// PARTITION BY toYYYYMM(day)
+// ORDER BY (day, user_id, remote_ip, service_name, route_name, cluster_name, rpc_method, request_path, upstream_path, status_code);
+func InsertBuikAccessLog(conn driver.Conn, items []entities.AccessLogItem) {
+	ctx := context.Background()
+
+	batch, err := conn.PrepareBatch(
+		ctx,
+		`
+INSERT INTO access_log_daily
+(day,user_id,remote_ip,service_name,route_name,cluster_name,rpc_method,request_path,upstream_path,status_code,rq,tx,rx)
+`,
+	)
+
+	if err != nil {
+		logx.Errorf("Error=%+v", err)
+
+		return
+	}
+
+	for _, log := range items {
+		batch.Append(
+			log.StartTime.UTC().Format("2006-01-02"),
+			utils.Default(log.UserToken, ""),
+			utils.Default(log.RemoteIP, ""),
+			log.ServiceName,
+			log.RouteName,
+			log.UpstreamCluster,
+			log.RpcMethod,
+			utils.Default(log.Path1, "/"),
+			utils.Default(log.Path2, ""),
+			uint16(log.ResponseCode),
+			uint64(1),
+			uint64(log.BytesSent),
+			uint64(log.BytesReceived),
+		)
+	}
+
+	err = batch.Send()
+
+	if err != nil {
+		logx.Errorf("Error=%+v", err)
+
+		return
+	}
+}
+
+// SELECT
+//
+//	toDate(ts, 'Asia/Singapore') AS day_local,
+//	user_id,
+//	SUM(rx) AS rx,
+//	SUM(tx) AS tx,
+//	SUM(rq) AS rq
+//
+// FROM access_log_daily
+// GROUP BY day_local, user_id;
+func AccessLogList(keyword string) []entities.AccessLogVo {
+	result := make([]entities.AccessLogVo, 0)
+
+	ctx := context.Background()
+	_keyword := strings.Trim(keyword, " ")
+
+	var _condition bytes.Buffer
+
+	if _keyword != "" {
+		_condition.WriteString(` (`)
+		_condition.WriteString(`user_id like '%` + _keyword + `%' or `)
+		_condition.WriteString(`remote_ip like '%` + _keyword + `%' or `)
+		_condition.WriteString(`service_name like '%` + _keyword + `%' or `)
+		_condition.WriteString(`route_name like '%` + _keyword + `%' or `)
+		_condition.WriteString(`rpc_method like '%` + _keyword + `%' or `)
+		_condition.WriteString(`cluster_name like '%` + _keyword + `%' or `)
+		_condition.WriteString(`request_path like '%` + _keyword + `%' or `)
+		_condition.WriteString(`upstream_path like '%` + _keyword + `%' `)
+
+		if utils.IsNumber(_keyword) {
+			_condition.WriteString(`or status_code = ` + _keyword + ` `)
+		}
+
+		_condition.WriteString(`) `)
+	} else {
+		_condition.WriteString(` (1=1)`)
+	}
+
+	// day >= '2026-01-01' AND day <= '2026-08-07'
+
+	rows, err := glk.Client.Query(ctx, `
+		SELECT
+			day,
+			user_id,
+			remote_ip,
+			service_name,
+			route_name,
+			cluster_name,
+			rpc_method,
+			request_path,
+			upstream_path,
+			status_code,
+			SUM(rq) AS rq_sum,
+			SUM(rx) AS rx_sum,
+			SUM(tx) AS tx_sum
+		FROM
+			access_log_daily
+		WHERE
+			`+_condition.String()+`
+		GROUP BY
+			day, user_id, remote_ip, service_name, route_name, cluster_name, rpc_method, request_path, upstream_path, status_code
+		ORDER BY
+			day, user_id
+		LIMIT
+			100
+	`)
+
+	if err != nil {
+		logx.Errorf("Query failed: Error=%+v", err)
+
+		return result
+	}
+
+	defer rows.Close()
+
+	for rows.Next() {
+		var day time.Time
+		var userID string
+		var remoteIP string
+		var serviceName string
+		var routeName string
+		var clusterName string
+		var rpcMethod string
+		var requestPath string
+		var upstreamPath string
+		var statusCode uint16
+		var rq, rx, tx uint64
+
+		if err := rows.Scan(&day, &userID, &remoteIP, &serviceName, &routeName, &clusterName, &rpcMethod, &requestPath, &upstreamPath, &statusCode, &rq, &rx, &tx); err != nil {
+			logx.Errorf("Scan failed: %v", err)
+
+			break
+		}
+
+		result = append(
+			result,
+			entities.AccessLogVo{
+				Day:          day.Format("2006-01-02"),
+				UserID:       userID,
+				RemoteIP:     remoteIP,
+				ServiceName:  serviceName,
+				RouteName:    routeName,
+				ClusterName:  clusterName,
+				RpcMethod:    rpcMethod,
+				RequestPath:  requestPath,
+				UpstreamPath: upstreamPath,
+				StatusCode:   statusCode,
+				RQ:           fmt.Sprintf("%d", rq),
+				RX:           utils.HumanBytes(rx),
+				TX:           utils.HumanBytes(tx),
+			},
+		)
+	}
+
+	if err := rows.Err(); err != nil {
+		logx.Errorf("Rows error: %v", err)
+	}
+
+	return result
+}
+
+
+> service/xds_admin_service.go
+package service
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/samber/lo"
+
+	"xds-envoy/entities"
+	"xds-envoy/pkg/httpx"
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/utils"
+)
+
+func QueryClusters(server string) ([]entities.ClusterStatus, error) {
+	aprUrl := fmt.Sprintf("http://%s/clusters?format=json", server)
+
+	bytes, err := httpx.HttpGet(aprUrl)
+
+	if err != nil {
+
+		return nil, err
+	}
+
+	var result map[string]any
+
+	if err := json.Unmarshal(bytes, &result); err != nil {
+
+		return nil, err
+	}
+
+	var clusterStatsResponse entities.ClusterStatsResponse
+
+	if err := json.Unmarshal(bytes, &clusterStatsResponse); err != nil {
+		logx.Errorf("Error=%+v", err)
+
+		return nil, err
+	}
+
+	return clusterStatsResponse.ClusterStatuses, nil
+}
+
+func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfiguration, error) {
+	aprUrl := fmt.Sprintf("http://%s/config_dump", server)
+
+	bytes, err := httpx.HttpGet(aprUrl)
+
+	if err != nil {
+
+		return nil, nil, err
+	}
+
+	var result map[string]any
+
+	if err := json.Unmarshal(bytes, &result); err != nil {
+
+		return nil, nil, err
+	}
+
+	raw, ok := result["configs"].([]any)
+
+	if !ok {
+		panic("type error")
+	}
+
+	listeners := make([]entities.ListenerSpec, 0)
+	routes := make([]entities.RouteConfiguration, 0)
+
+	for _, c := range raw {
+		clusterMap, ok := c.(map[string]any)
+
+		if !ok {
+			continue
+		}
+
+		if clusterMap["@type"] == "type.googleapis.com/envoy.admin.v3.ListenersConfigDump" {
+			if raw, ok := clusterMap["static_listeners"].([]any); ok {
+				for _, c := range raw {
+					if listenersMap, ok := c.(map[string]any); ok {
+						if l, ok := listenersMap["listener"].(map[string]any); ok {
+							e := entities.ListenerSpec{
+								ListererType:  "static",
+								ListenerName:  l["name"].(string),
+								SocketAddress: getListenerAddress(l),
+								RouteNames:    getListenerRouteConfig(l),
+							}
+
+							listeners = append(listeners, e)
+						}
+					}
+				}
+			}
+
+			if raw, ok := clusterMap["dynamic_listeners"].([]any); ok {
+				for _, c := range raw {
+					if listenersMap, ok := c.(map[string]any); ok {
+						if as, ok := listenersMap["active_state"].(map[string]any); ok {
+							if l, ok := as["listener"].(map[string]any); ok {
+								e := entities.ListenerSpec{
+									ListererType:  "dynamic",
+									ListenerName:  l["name"].(string),
+									SocketAddress: getListenerAddress(l),
+									RouteNames:    getListenerRouteConfig(l),
+								}
+
+								listeners = append(listeners, e)
+							}
+						}
+					}
+				}
+			}
+		}
+
+		if clusterMap["@type"] == "type.googleapis.com/envoy.admin.v3.RoutesConfigDump" {
+			routeJsonString := utils.ToJsonString(clusterMap)
+
+			var result entities.RoutesConfigDump
+
+			if err := json.Unmarshal([]byte(routeJsonString), &result); err != nil {
+
+				return nil, nil, err
+			}
+
+			for _, item := range result.StaticRouteConfigs {
+				routes = append(routes, item.RouteConfig)
+			}
+
+			for _, item := range result.DynamicRouteConfigs {
+				routes = append(routes, item.RouteConfig)
+			}
+		}
+	}
+
+	for i, route := range routes {
+		for _, lis := range listeners {
+			if route.Name == lis.RouteNames {
+				routes[i].ListenerName = lis.ListenerName
+				routes[i].ListenerAddress = lis.SocketAddress
+			}
+		}
+	}
+
+	routes = lo.Filter(routes, func(n entities.RouteConfiguration, _ int) bool {
+		return n.ListenerAddress != "" && n.ListenerName != ""
+	})
+
+	return listeners, routes, nil
+}
+
+func getListenerAddress(l map[string]any) string {
+	addressAny := l["address"].(map[string]any)["socket_address"].(map[string]any)
+
+	return fmt.Sprintf("%s:%.0f", addressAny["address"], addressAny["port_value"])
+}
+
+func getListenerRouteConfig(l map[string]any) string {
+	filterChainsAny := l["filter_chains"].([]any)
+	routeName := ""
+	var filterMap map[string]any = nil
+
+	for _, c := range filterChainsAny {
+		filterChainsMap, ok := c.(map[string]any)
+
+		if !ok {
+
+			continue
+		}
+
+		filters, ok := filterChainsMap["filters"].([]any)
+
+		if !ok {
+
+			continue
+		}
+
+		for _, c := range filters {
+			_map, ok := c.(map[string]any)
+
+			if !ok {
+
+				continue
+			}
+
+			_name, ok := _map["name"].(string)
+
+			if !ok {
+
+				continue
+			}
+
+			if _name == "envoy.filters.network.http_connection_manager" {
+				filterMap = _map
+
+				break
+			}
+		}
+
+		if filterMap != nil {
+			break
+		}
+
+	}
+
+	if filterMap != nil {
+		typedConfig, ok := filterMap["typed_config"].(map[string]any)
+
+		if !ok {
+
+			return routeName
+		}
+
+		routeConfig, ok := typedConfig["route_config"].(map[string]any)
+
+		if ok {
+			routeName = routeConfig["name"].(string)
+		}
+
+		rdsConfig, ok := typedConfig["rds"].(map[string]any)
+
+		if ok {
+			routeName = rdsConfig["route_config_name"].(string)
+		}
+	}
+
+	return routeName
+}
+
+

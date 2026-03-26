@@ -1,0 +1,26 @@
+@layer components {
+    .cp-text-validate {
+        @apply tw:flex tw:justify-between;
+    }
+
+    .cp-text-error {
+        @apply tw:text-sm tw:font-light tw:text-red-700;
+    }
+
+    .char-counter {
+        @apply tw:text-sm tw:font-light tw:text-gray-400
+    }
+
+    /*.char-counter.ok {
+
+    }
+    */
+
+    .char-counter.exceed {
+        @apply tw:text-red-700
+    }
+
+    .char-counter.warn {
+        @apply tw:text-red-700
+    }
+}

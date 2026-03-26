@@ -1,0 +1,8 @@
+{{ $CTX := $.CTX }}
+
+select
+    *
+from
+    t_clusters
+where
+    f_cluster_name={{ sql_bind .cluster_name $CTX }};

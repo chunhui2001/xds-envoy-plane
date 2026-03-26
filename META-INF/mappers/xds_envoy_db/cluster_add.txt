@@ -1,0 +1,38 @@
+{{ $CTX := $.CTX }}
+
+INSERT INTO t_clusters
+(
+    f_cluster_name,
+    f_service_name,
+    f_protocol,
+    f_discover_type,
+    f_host_write_literal,
+    f_health_check_uri,
+    f_health_check_enable,
+    f_description,
+    f_created_at,
+    f_last_updated_at
+)
+VALUES
+(
+    {{ sql_bind .cluster_name $CTX }},
+    {{ sql_bind .service_name $CTX }},
+    {{ sql_bind .protocol $CTX }},
+    {{ sql_bind .discover_type $CTX }},
+    {{ sql_bind .host_write_literal $CTX }},
+    {{ sql_bind .health_check_uri $CTX }},
+    {{ sql_bind .health_check_enable $CTX }},
+    {{ sql_bind .description $CTX }},
+    {{ sql_bind .created_at $CTX }},
+    {{ sql_bind .last_updated_at $CTX }}
+)
+ON DUPLICATE KEY UPDATE
+    f_service_name          = VALUES(f_service_name),
+    f_protocol              = VALUES(f_protocol),
+    f_discover_type         = VALUES(f_discover_type),
+    f_host_write_literal    = VALUES(f_host_write_literal),
+    f_health_check_uri      = VALUES(f_health_check_uri),
+    f_health_check_enable   = VALUES(f_health_check_enable),
+    f_description           = VALUES(f_description),
+    f_last_updated_at       = VALUES(f_last_updated_at)
+;

@@ -18,7 +18,8 @@ func main() {
 	xds := xds_server.NewXdsServer()
 
 	go xds.Run(18100)
-	go servers.RunHTTPServer(xds)
+	go servers.RunHTTPServer(8000, xds)
+	go servers.RunInfuraServer(19873)
 
 	select {}
 }

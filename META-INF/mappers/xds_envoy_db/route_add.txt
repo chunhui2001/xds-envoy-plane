@@ -1,0 +1,34 @@
+{{ $CTX := $.CTX }}
+
+INSERT INTO t_routes
+(
+    f_route_name,
+    f_cluster_name,
+    f_service_name,
+    f_protocol,
+    f_host_write_literal,
+    f_route_config,
+    f_created_at,
+    f_last_updated_at
+)
+VALUES
+{{ range .routes }}
+(
+    {{ sql_bind .route_name $CTX }},
+    {{ sql_bind .cluster_name $CTX }},
+    {{ sql_bind .service_name $CTX }},
+    {{ sql_bind .protocol $CTX }},
+    {{ sql_bind .host_write_literal $CTX }},
+    {{ sql_bind .route_config $CTX }},
+    {{ sql_bind .created_at $CTX }},
+    {{ sql_bind .last_updated_at $CTX }}
+),
+{{ end }}
+{{- TrimComma "," }}
+
+ON DUPLICATE KEY UPDATE
+    f_service_name          = VALUES(f_service_name),
+    f_protocol              = VALUES(f_protocol),
+    f_route_config          = VALUES(f_route_config),
+    f_last_updated_at       = VALUES(f_last_updated_at)
+;

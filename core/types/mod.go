@@ -3,38 +3,46 @@ package types
 type Protocol string
 
 const (
-	ProtoHTTP  Protocol = "http"
-	ProtoHTTPs Protocol = "https"
-	ProtoGRPC  Protocol = "grpc"
+	ProtoHTTP  Protocol = "HTTP"
+	ProtoHTTPs Protocol = "HTTPs"
+	ProtoGRPC  Protocol = "gRPC"
+	ProtoGRPCs Protocol = "gRPCs"
 	ProtoWS    Protocol = "ws"
 	ProtoRaw   Protocol = "raw"
 )
 
+func (p Protocol) IsTLS() bool {
+	return p == ProtoHTTPs || p == ProtoGRPCs
+}
+
 type ListenerSpec struct {
-	Name      string `json:"name"`
-	Port      uint32 `json:"port"`
+	Name      string `json:"listener_name"`
+	Port      uint32 `json:"listener_port"`
 	RouteName string `json:"route_name"`
 }
 
 type ClusterSpec struct {
-	ClusterName        string           `json:"name"`
-	Host               string           `json:"host"`
-	Port               uint32           `json:"port"`
-	SNI                string           `json:"sni"`
-	DiscoverType       string           `json:"discover_type"` // dns OR eds
-	InsecureSkipVerify bool             `json:"insecure_skip_verify"`
-	Protocol           Protocol         `json:"protocol"` // "http" | "grpc" | "https"
-	UseSDS             bool             `json:"use_sds"`
-	HealthCheck        *HealthCheckSpec // 健康检查路径
+	ClusterName  string           `json:"cluster_name"`
+	ServiceName  string           `json:"service_name"`
+	Host         string           `json:"address_host"`
+	Port         uint32           `json:"port_value"`
+	DiscoverType string           `json:"discover_type"` // dns OR eds
+	Protocol     Protocol         `json:"protocol"`      // "http" | "grpc" | "https"
+	HealthCheck  *HealthCheckSpec `json:"health_check"`  // 健康检查路径
+	// SNI                string           `json:"sni"`
+	// InsecureSkipVerify bool             `json:"insecure_skip_verify"`
+	// UseSDS             bool             `json:"use_sds"`
 }
 
 type EndpointSpec struct {
-	Address   string
-	PortValue uint32
+	Address   string `json:"socket_address"`
+	PortValue uint32 `json:"port_value"`
+	Weight    uint32 `json:"load_balancing_weight"`
+	// Priority  *uint32 `json:"route_name"`
 }
 
 type RouteSpec struct {
-	Name          string            `json:"route_name"`
+	// Name          string            `json:"route_name"`
 	Cluster       string            `json:"cluster_name"`
 	ServiceName   string            `json:"service_name"`
 	RouteMapping  map[string]string `json:"route_mapping"`
@@ -49,7 +57,7 @@ type RouteSpec struct {
 }
 
 type HealthCheckSpec struct {
-	Path   string
-	Log    string
-	Enable bool
+	URi    string `json:"health_check_uri"`
+	Log    string `json:"health_log_path"`
+	Enable bool   `json:"health_check_enable"`
 }

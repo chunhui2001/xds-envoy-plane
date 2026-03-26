@@ -1,11 +1,16 @@
 package hcm
 
 import (
+	accesslogv3 "github.com/envoyproxy/go-control-plane/envoy/config/accesslog/v3"
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	routepb "github.com/envoyproxy/go-control-plane/envoy/config/route/v3"
 	routerpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/router/v3"
 	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
 
+	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
+
+	"xds-envoy/core/filters"
 	"xds-envoy/pkg/utils"
 )
 
@@ -70,20 +75,35 @@ func NewDirectHcm(name string, routeName string, routes map[string]string) *hcmp
 
 func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 	return &hcmpb.HttpConnectionManager{
-		StatPrefix: "ingress_" + name,
+		CodecType:                  hcmpb.HttpConnectionManager_AUTO,
+		ServerName:                 "nginx",
+		ServerHeaderTransformation: hcmpb.HttpConnectionManager_OVERWRITE,
+		GenerateRequestId:          wrapperspb.Bool(true),
+		NormalizePath:              wrapperspb.Bool(true), // /a/../b > /b
+		MergeSlashes:               true,                  // /a//b > /a/b, /eth-mainnet-full// > /eth-mainnet-full/
+		StatPrefix:                 "ingress_" + name,
+		AccessLog:                  []*accesslogv3.AccessLog{filters.AccessLogALS()},
+		UseRemoteAddress:           wrapperspb.Bool(true),
+		XffNumTrustedHops:          1,
+		StreamIdleTimeout:          durationpb.New(0), // 禁用空闲超时
+		RequestTimeout:             durationpb.New(0), // 禁用单请求超时
+		Http2ProtocolOptions: &corev3.Http2ProtocolOptions{
+			MaxConcurrentStreams: wrapperspb.UInt32(500),
+		},
+		CommonHttpProtocolOptions: &corev3.HttpProtocolOptions{
+			IdleTimeout: durationpb.New(0), // 禁用空闲超时
+		},
+		// 允许升级到 websocket
+		UpgradeConfigs: []*hcmpb.HttpConnectionManager_UpgradeConfig{
+			{
+				UpgradeType: "websocket",
+			},
+		},
 		RouteSpecifier: &hcmpb.HttpConnectionManager_Rds{
 			Rds: &hcmpb.Rds{
 				RouteConfigName: routeName,
 				ConfigSource: &corev3.ConfigSource{
 					ConfigSourceSpecifier: &corev3.ConfigSource_Ads{},
-				},
-			},
-		},
-		HttpFilters: []*hcmpb.HttpFilter{
-			{
-				Name: "envoy.filters.http.router",
-				ConfigType: &hcmpb.HttpFilter_TypedConfig{
-					TypedConfig: utils.MustAny(&routerpb.Router{}),
 				},
 			},
 		},

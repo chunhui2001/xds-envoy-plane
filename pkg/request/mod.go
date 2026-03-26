@@ -29,7 +29,7 @@ func (c *Context) Failf(format string, err ...any) {
 }
 
 func (c *Context) Failc(code int, format string, err ...any) {
-	c.JSON(200, gin.H{"code": code, "msg": fmt.Sprintf(format, err...)})
+	c.JSON(400, gin.H{"code": code, "msg": fmt.Sprintf(format, err...)})
 }
 
 func (c *Context) Text(s any) {

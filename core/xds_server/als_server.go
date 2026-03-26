@@ -1,0 +1,292 @@
+package xds_server
+
+import (
+	"context"
+	"fmt"
+	"hash/fnv"
+	"io"
+	"log"
+	"runtime"
+	"sync"
+	"time"
+
+	als "github.com/envoyproxy/go-control-plane/envoy/service/accesslog/v3"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"xds-envoy/entities"
+	"xds-envoy/pkg/glk"
+	_ "xds-envoy/pkg/glk"
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/redix"
+	"xds-envoy/pkg/utils"
+	"xds-envoy/service"
+)
+
+func NewAccessLogServer(port int) *AccessLogServer {
+	log.Printf("🖥️  AccessLogServer listening on %d", port)
+
+	return &AccessLogServer{}
+}
+
+func (s *AccessLogServer) StreamAccessLogs(stream als.AccessLogService_StreamAccessLogsServer) error {
+	for {
+		msg, err := stream.Recv()
+
+		if err != nil {
+			if err == io.EOF {
+				logx.Infof("ALS client disconnected")
+
+				return nil
+			}
+
+			st, ok := status.FromError(err)
+
+			if ok && (st.Code() == codes.Canceled || st.Code() == codes.DeadlineExceeded) {
+
+				return nil
+			}
+
+			logx.Errorf("ALS stream fatal error: %v", err)
+
+			return err
+		}
+
+		for _, logEntry := range msg.GetHttpLogs().LogEntry {
+			req := logEntry.GetRequest()
+			prop := logEntry.GetCommonProperties()
+			headers := logEntry.GetRequest().GetRequestHeaders()
+
+			md := prop.GetMetadata()
+			route_name := prop.GetRouteName()
+
+			_role := headers["x-user-role"]
+			_service_name := headers["x-service-name"]
+
+			meta := logEntry.GetCommonProperties().GetMetadata()
+			rpcMeta := meta.GetFilterMetadata()["rpc"]
+			rpc_method := rpcMeta.GetFields()["method"].GetStringValue()
+
+			if _role == "" && md != nil {
+				filterMd := md.GetFilterMetadata()
+
+				if extAuthzMd, ok := filterMd["envoy.filters.http.ext_authz"]; ok {
+					_role = extAuthzMd.GetFields()["user_role"].GetStringValue()
+				}
+			}
+
+			if _service_name == "" && md != nil {
+				filterMd := md.GetFilterMetadata()
+
+				if extAuthzMd, ok := filterMd["envoy.filters.http.ext_authz"]; ok {
+					_service_name = extAuthzMd.GetFields()["service_name"].GetStringValue()
+				}
+			}
+
+			host := ""
+
+			if sa := prop.GetUpstreamRemoteAddress().GetSocketAddress(); sa != nil {
+				host = fmt.Sprintf("%s:%d", sa.GetAddress(), sa.GetPortValue())
+			}
+
+			path1 := req.GetOriginalPath()
+			path2 := req.GetPath()
+
+			if prop.GetUpstreamCluster() == "" {
+				if req.GetOriginalPath() == "" && req.GetPath() != "" {
+					path1 = req.GetPath()
+					path2 = ""
+				}
+			}
+
+			item := entities.AccessLogItem{
+				StartTime:           prop.GetStartTime().AsTime().In(time.Local),
+				ResponseCode:        logEntry.GetResponse().GetResponseCode().GetValue(),
+				ResponseCodeDetails: logEntry.GetResponse().GetResponseCodeDetails(),
+				Duration:            prop.GetTimeToLastDownstreamTxByte().AsDuration(),
+				ServiceName:         _service_name,
+				UpstreamCluster:     prop.GetUpstreamCluster(),
+				UpstreamHost:        host,
+				RouteName:           route_name,
+				HttpMethod:          req.GetRequestMethod().String(),
+				RpcMethod:           rpc_method,
+				Path1:               path1,
+				Path2:               path2,
+				BytesSent:           prop.GetDownstreamWireBytesSent(),
+				BytesReceived:       prop.GetDownstreamWireBytesReceived(),
+				RequestID:           headers["x-request-id"],
+				UserRole:            _role,
+				UserToken:           headers["x-user-token"],
+				ApiKEY:              headers["x-api-key"],
+				UserAgent:           headers["user-agent"],
+				RemoteIP:            headers["x-forwarded-for"],
+			}
+
+			// L1 统计
+			processLog(item)
+
+			// 非阻塞写入
+			select {
+			// loopLogs 负责写入数据库
+			case logChan <- item:
+			default:
+				// 队列满，丢弃 + 统计, 报警
+				// TODO
+			}
+		}
+	}
+}
+
+// 1️⃣ ClickHouse 表设计（避免 merge 风暴）
+// 2️⃣ Redis 统计 O(1) 聚合写入模型
+// 3️⃣ ALS ingest 高吞吐 worker 模型（百万 logs/s）
+const TimeStampFormat = "2006-01-02T15:04:05.000Z07:00"
+const shardCount = 64
+
+const (
+	window = time.Hour
+)
+
+type trafficCounter struct {
+	rq uint64
+	rx uint64
+	tx uint64
+}
+
+type trafficShard struct {
+	mu sync.Mutex
+	m  map[string]*trafficCounter
+}
+
+var logChan = make(chan entities.AccessLogItem, 100000) // 有界，防止OOM
+var batchSize = 5000
+var shards [shardCount]trafficShard
+
+func shardFor(key string) *trafficShard {
+	h := fnv.New32a()
+	h.Write([]byte(key))
+
+	return &shards[h.Sum32()%shardCount]
+}
+
+func init() {
+	for i := range shards {
+		shards[i].m = make(map[string]*trafficCounter)
+	}
+
+	for i := 0; i < runtime.NumCPU()*2; i++ {
+		go loopLogs()
+	}
+
+	go loopFlush()
+}
+
+func processLog(item entities.AccessLogItem) {
+	userKey := item.UserToken
+	day := time.Now().UTC().Format("20060102")
+
+	if userKey == "" {
+		userKey = item.RemoteIP
+	}
+
+	if userKey == "" {
+		if utils.SampleLogByKey(item.RequestID, 100) {
+			logx.Infof(`Access - "%s"`, item.String())
+		}
+
+		return
+	}
+
+	key := "{cluster_" + item.UpstreamCluster + ":user_" + userKey + "}:" + day
+
+	shard := shardFor(key)
+
+	shard.mu.Lock()
+	defer shard.mu.Unlock()
+
+	counter, ok := shard.m[key]
+
+	if !ok {
+		counter = &trafficCounter{}
+		shard.m[key] = counter
+	}
+
+	counter.rq++
+	counter.rx += item.BytesReceived
+	counter.tx += item.BytesSent
+
+	// 可选调试打印（不要每条）
+	// if utils.SampleLogByKey(item.RequestID, 100) {
+	logx.Infof(`[ALS] - %s`, item.String())
+	// }
+}
+
+type AccessLogServer struct {
+	als.UnimplementedAccessLogServiceServer
+}
+
+func loopFlush() {
+	if redix.Client == nil {
+		return
+	}
+
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		ctx := context.Background()
+		pipe := redix.Client.Pipeline()
+
+		for i := range shards {
+			shard := &shards[i]
+
+			shard.mu.Lock()
+			snapshot := shard.m
+			shard.m = make(map[string]*trafficCounter)
+			shard.mu.Unlock()
+
+			for key, v := range snapshot {
+				rqKey := "__rl:" + key + ":rq"
+				rxKey := "__rl:" + key + ":rx"
+				txKey := "__rl:" + key + ":tx"
+
+				pipe.IncrBy(ctx, rqKey, int64(v.rq))
+				pipe.IncrBy(ctx, rxKey, int64(v.rx))
+				pipe.IncrBy(ctx, txKey, int64(v.tx))
+
+				pipe.ExpireNX(ctx, rqKey, window)
+				pipe.ExpireNX(ctx, rxKey, window)
+				pipe.ExpireNX(ctx, txKey, window)
+			}
+		}
+
+		if _, err := pipe.Exec(ctx); err != nil {
+			logx.Errorf("Error=%+v", err)
+		}
+	}
+}
+
+func loopLogs() {
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+
+	buffer := make([]entities.AccessLogItem, 0, batchSize)
+
+	for {
+		select {
+		case item := <-logChan:
+			buffer = append(buffer, item)
+
+			if len(buffer) >= batchSize {
+				service.InsertBuikAccessLog(glk.Client, buffer)
+				buffer = buffer[:0]
+			}
+		case <-ticker.C:
+			if len(buffer) > 0 {
+				service.InsertBuikAccessLog(glk.Client, buffer)
+				buffer = buffer[:0]
+			}
+		}
+	}
+}

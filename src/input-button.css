@@ -1,0 +1,37 @@
+@layer components {
+    .cp-button {
+        @apply
+        tw:px-2.5 tw:py-1
+        tw:rounded-sm /** 圆角 **/
+        tw:text-white
+        tw:inline-flex tw:items-center
+        tw:cursor-pointer
+        tw:select-none /** 禁用双击选择文本 **/
+        ;
+    }
+
+    .cp-button.primary {
+        @apply  tw:bg-blue-400;
+    }
+
+    .cp-button.secondary {
+        @apply  tw:bg-gray-500;
+    }
+}
+
+/** customer: BUTTON; **/
+button, button:hover, button:focus, select:hover, select:focus, textarea:hover, textarea:focus, pre, pre:hover, pre:focus {
+    outline:0 !important;
+    /*-webkit-box-shadow: 0px 0px 5px 0px rgba(0,0,0,0.35);*/
+    /*-moz-box-shadow: 0px 0px 5px 0px rgba(0,0,0,0.35);*/
+    /*box-shadow: 0px 0px 5px 0px rgba(0,0,0,0.35);*/
+    box-shadow: none !important;
+}
+
+button:active,
+a.cp-button:active{
+    /*background-color: #3e8e41;*/
+    /*box-shadow: 0 5px #666;*/
+    transform: translateY(1px);
+    /*color:red !important;*/
+}

@@ -1,6 +1,7 @@
 package conf
 
 import (
+	"fmt"
 	"os"
 	"time"
 
@@ -28,12 +29,13 @@ func Init(configFile string) *Config {
 }
 
 type Config struct {
-	Logger     LoggerConf     `yaml:"logger"`
-	Redis      RedisConf      `yaml:"redis"`
-	ClickHouse ClickHouseConf `yaml:"click_house"`
-	EtcdConf   ClickHouseConf `yaml:"etcd_conf"`
-	Listeners  []ListenerConf `yaml:"listeners"`
-	Clusters   []ClusterConf  `yaml:"clusters"`
+	Logger      LoggerConf     `yaml:"logger"`
+	Redis       RedisConf      `yaml:"redis"`
+	ClickHouse  ClickHouseConf `yaml:"click_house"`
+	EtcdConf    ClickHouseConf `yaml:"etcd_conf"`
+	Listeners   []ListenerConf `yaml:"listeners"`
+	Clusters    []ClusterConf  `yaml:"clusters"`
+	DataSources []MySQLConf    `yaml:"data_sources"`
 }
 
 type LoggerConf struct {
@@ -111,4 +113,18 @@ type HealthCheckConf struct {
 	Path   string `yaml:"path"`
 	Log    string `yaml:"log"` // 注意 YAML 是大写 Log
 	Enable bool   `yaml:"enable"`
+}
+
+type MySQLConf struct {
+	Enable   bool   `yaml:"MYSQL_ENABLE"`
+	Name     string `yaml:"MYSQL_NAME"`
+	Server   string `yaml:"MYSQL_SERVER" json:"server"`
+	Database string `yaml:"MYSQL_DATABASE" json:"database"`
+	User     string `yaml:"MYSQL_USER_NAME" json:"user_name"`
+	Passwd   string `yaml:"MYSQL_PASSWD" json:"passwd"`
+	Location string `yaml:"MYSQL_MAPPER_LOCATION" json:"mapper_location"`
+}
+
+func (c *MySQLConf) String(passwd string) string {
+	return fmt.Sprintf(`%s:%s@tcp(%s)/%s`, c.User, passwd, c.Server, c.Database)
 }

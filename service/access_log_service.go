@@ -1,0 +1,202 @@
+package service
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+
+	"xds-envoy/entities"
+	"xds-envoy/pkg/glk"
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/utils"
+)
+
+// CREATE TABLE access_log_daily
+// (
+//     day Date,
+//     user_id String,
+//     remote_ip String,
+//     service_name LowCardinality(String),
+//     route_name LowCardinality(String),
+//     cluster_name LowCardinality(String),
+//     rpc_method String,
+//     request_path String,
+//     upstream_path String,
+//     status_code UInt16,
+
+// 	rx UInt64,
+// 	tx UInt64,
+// 	rq UInt64
+
+// )
+// ENGINE = SummingMergeTree
+// PARTITION BY toYYYYMM(day)
+// ORDER BY (day, user_id, remote_ip, service_name, route_name, cluster_name, rpc_method, request_path, upstream_path, status_code);
+func InsertBuikAccessLog(conn driver.Conn, items []entities.AccessLogItem) {
+	ctx := context.Background()
+
+	batch, err := conn.PrepareBatch(
+		ctx,
+		`
+INSERT INTO access_log_daily
+(day,user_id,remote_ip,service_name,route_name,cluster_name,rpc_method,request_path,upstream_path,status_code,rq,tx,rx)
+`,
+	)
+
+	if err != nil {
+		logx.Errorf("Error=%+v", err)
+
+		return
+	}
+
+	for _, log := range items {
+		batch.Append(
+			log.StartTime.UTC().Format("2006-01-02"),
+			utils.Default(log.UserToken, ""),
+			utils.Default(log.RemoteIP, ""),
+			log.ServiceName,
+			log.RouteName,
+			log.UpstreamCluster,
+			log.RpcMethod,
+			utils.Default(log.Path1, "/"),
+			utils.Default(log.Path2, ""),
+			uint16(log.ResponseCode),
+			uint64(1),
+			uint64(log.BytesSent),
+			uint64(log.BytesReceived),
+		)
+	}
+
+	err = batch.Send()
+
+	if err != nil {
+		logx.Errorf("Error=%+v", err)
+
+		return
+	}
+}
+
+// SELECT
+//
+//	toDate(ts, 'Asia/Singapore') AS day_local,
+//	user_id,
+//	SUM(rx) AS rx,
+//	SUM(tx) AS tx,
+//	SUM(rq) AS rq
+//
+// FROM access_log_daily
+// GROUP BY day_local, user_id;
+func AccessLogList(keyword string) []entities.AccessLogVo {
+	result := make([]entities.AccessLogVo, 0)
+
+	ctx := context.Background()
+	_keyword := strings.Trim(keyword, " ")
+
+	var _condition bytes.Buffer
+
+	if _keyword != "" {
+		_condition.WriteString(` (`)
+		_condition.WriteString(`user_id like '%` + _keyword + `%' or `)
+		_condition.WriteString(`remote_ip like '%` + _keyword + `%' or `)
+		_condition.WriteString(`service_name like '%` + _keyword + `%' or `)
+		_condition.WriteString(`route_name like '%` + _keyword + `%' or `)
+		_condition.WriteString(`rpc_method like '%` + _keyword + `%' or `)
+		_condition.WriteString(`cluster_name like '%` + _keyword + `%' or `)
+		_condition.WriteString(`request_path like '%` + _keyword + `%' or `)
+		_condition.WriteString(`upstream_path like '%` + _keyword + `%' `)
+
+		if utils.IsNumber(_keyword) {
+			_condition.WriteString(`or status_code = ` + _keyword + ` `)
+		}
+
+		_condition.WriteString(`) `)
+	} else {
+		_condition.WriteString(` (1=1)`)
+	}
+
+	// day >= '2026-01-01' AND day <= '2026-08-07'
+
+	rows, err := glk.Client.Query(ctx, `
+		SELECT
+			day,
+			user_id,
+			remote_ip,
+			service_name,
+			route_name,
+			cluster_name,
+			rpc_method,
+			request_path,
+			upstream_path,
+			status_code,
+			SUM(rq) AS rq_sum,
+			SUM(rx) AS rx_sum,
+			SUM(tx) AS tx_sum
+		FROM
+			access_log_daily
+		WHERE
+			`+_condition.String()+`
+		GROUP BY
+			day, user_id, remote_ip, service_name, route_name, cluster_name, rpc_method, request_path, upstream_path, status_code
+		ORDER BY
+			day, user_id
+		LIMIT
+			100
+	`)
+
+	if err != nil {
+		logx.Errorf("Query failed: Error=%+v", err)
+
+		return result
+	}
+
+	defer rows.Close()
+
+	for rows.Next() {
+		var day time.Time
+		var userID string
+		var remoteIP string
+		var serviceName string
+		var routeName string
+		var clusterName string
+		var rpcMethod string
+		var requestPath string
+		var upstreamPath string
+		var statusCode uint16
+		var rq, rx, tx uint64
+
+		if err := rows.Scan(&day, &userID, &remoteIP, &serviceName, &routeName, &clusterName, &rpcMethod, &requestPath, &upstreamPath, &statusCode, &rq, &rx, &tx); err != nil {
+			logx.Errorf("Scan failed: %v", err)
+
+			break
+		}
+
+		result = append(
+			result,
+			entities.AccessLogVo{
+				Day:          day.Format("2006-01-02"),
+				UserID:       userID,
+				RemoteIP:     remoteIP,
+				ServiceName:  serviceName,
+				RouteName:    routeName,
+				ClusterName:  clusterName,
+				RpcMethod:    rpcMethod,
+				RequestPath:  requestPath,
+				UpstreamPath: upstreamPath,
+				StatusCode:   statusCode,
+				RQ:           fmt.Sprintf("%d", rq),
+				RX:           utils.HumanBytes(rx),
+				TX:           utils.HumanBytes(tx),
+			},
+		)
+	}
+
+	if err := rows.Err(); err != nil {
+		logx.Errorf("Rows error: %v", err)
+	}
+
+	return result
+}

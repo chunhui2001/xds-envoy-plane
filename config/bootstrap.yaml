@@ -1,6 +1,6 @@
 logger:
-  log_level: debug
-  log_output: console,file
+  log_level: info
+  log_output: console
   log_dir: ./logs
   log_file_name: log.log
   log_file_format: txt
@@ -35,6 +35,16 @@ click_house:
 
 etcd_conf:
   server: 127.0.0.1:2379
+
+# 多数据源配置
+data_sources:
+  - MYSQL_NAME: xds_envoy_db
+    MYSQL_ENABLE: true
+    MYSQL_SERVER: 127.0.0.1:3307
+    MYSQL_DATABASE: xds_envoy_db?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
+    MYSQL_USER_NAME: keesh
+    MYSQL_PASSWD: Cc
+    MYSQL_MAPPER_LOCATION: "./META-INF/mappers/xds_envoy_db/*.txt"
 
 clusters:
   - cluster_name: access_log_cluster

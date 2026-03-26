@@ -1,15 +1,20 @@
 package cluster
 
 import (
+	"path/filepath"
 	"time"
 
 	clusterpb "github.com/envoyproxy/go-control-plane/envoy/config/cluster/v3"
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
+	hcfile "github.com/envoyproxy/go-control-plane/envoy/extensions/health_check/event_sinks/file/v3"
 	tlsv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/transport_sockets/tls/v3"
 	httpv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/upstreams/http/v3"
+	typev3 "github.com/envoyproxy/go-control-plane/envoy/type/v3"
 
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/structpb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"xds-envoy/core/endpoint"
 	"xds-envoy/core/types"
@@ -17,7 +22,7 @@ import (
 	"xds-envoy/pkg/utils"
 )
 
-func NewCluster(spec types.ClusterSpec) *clusterpb.Cluster {
+func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *clusterpb.Cluster {
 	cl := &clusterpb.Cluster{
 		Name:           spec.ClusterName,
 		ConnectTimeout: durationpb.New(5 * time.Second),
@@ -27,13 +32,37 @@ func NewCluster(spec types.ClusterSpec) *clusterpb.Cluster {
 		},
 	}
 
+	if spec.ServiceName != "" {
+		cl.Metadata = &corev3.Metadata{
+			FilterMetadata: map[string]*structpb.Struct{
+				"als.access_log.cl": {
+					Fields: map[string]*structpb.Value{
+						"ServiceName": structpb.NewStringValue(spec.ServiceName),
+					},
+				},
+			},
+		}
+	}
+
 	if spec.DiscoverType == "dns" {
 		cl.ClusterDiscoveryType = &clusterpb.Cluster_Type{
 			Type: clusterpb.Cluster_LOGICAL_DNS,
 		}
 
 		cl.DnsLookupFamily = clusterpb.Cluster_AUTO
-		cl.LoadAssignment = endpoint.NewEndpoint(spec.ClusterName, types.EndpointSpec{Address: spec.Host, PortValue: spec.Port})
+
+		if len(endpoints) > 0 {
+			cl.LoadAssignment = endpoint.NewEndpoint(spec.ClusterName, endpoints...)
+		} else {
+			cl.LoadAssignment = endpoint.NewEndpoint(
+				spec.ClusterName,
+				types.EndpointSpec{
+					Address: spec.Host,
+					PortValue: spec.Port,
+					Weight: 100,
+				},
+			)
+		}
 	}
 
 	if spec.DiscoverType == "eds" {
@@ -49,22 +78,135 @@ func NewCluster(spec types.ClusterSpec) *clusterpb.Cluster {
 		}
 	}
 
-	if spec.Protocol == types.ProtoHTTPs {
+	if ctx := buildUpstreamTlsContext(spec); ctx != nil {
 		cl.TransportSocket = &corev3.TransportSocket{
 			Name: "envoy.transport_sockets.tls",
 			ConfigType: &corev3.TransportSocket_TypedConfig{
-				TypedConfig: utils.MustAny(
-					&tlsv3.UpstreamTlsContext{
-						Sni: spec.Host,
-					},
-				), // 配置 TLS
+				TypedConfig: utils.MustAny(ctx), // 配置 TLS
 			},
 		}
 	}
 
-	logx.Infof("⚖️ Added Cluster: Name=%s, Host=%s, Port=%d", spec.ClusterName, spec.Host, spec.Port)
+	healthLogPath := ""
+
+	if spec.HealthCheck != nil && spec.HealthCheck.Enable {
+		healthLogPath = spec.HealthCheck.Log
+
+		if err := utils.EnsureDir(spec.HealthCheck.Log); err != nil {
+			logx.Errorf("Error=%+v", err)
+		}
+
+		healthLogPath, _ = filepath.Abs(spec.HealthCheck.Log)
+
+		fileSink := &hcfile.HealthCheckEventFileSink{
+			EventLogPath: spec.HealthCheck.Log,
+		}
+
+		anySink, _ := anypb.New(fileSink)
+
+		cl.HealthChecks = []*corev3.HealthCheck{
+			{
+				Timeout:            durationpb.New(2 * time.Second),
+				Interval:           durationpb.New(5 * time.Second),
+				NoTrafficInterval:  durationpb.New(5 * time.Second),
+				IntervalJitter:     durationpb.New(1 * time.Second),
+				UnhealthyThreshold: wrapperspb.UInt32(3),
+				HealthyThreshold:   wrapperspb.UInt32(2),
+				EventLogger: []*corev3.TypedExtensionConfig{
+					{
+						Name:        "envoy.health_check.event_sinks.file",
+						TypedConfig: anySink,
+					},
+				},
+				// HealthChecker: &corev3.HealthCheck_TcpHealthCheck_{},
+				HealthChecker: &corev3.HealthCheck_HttpHealthCheck_{
+					HttpHealthCheck: &corev3.HealthCheck_HttpHealthCheck{
+						// Host:            host,
+						Path:            spec.HealthCheck.URi,
+						CodecClientType: typev3.CodecClientType_HTTP1,
+						// CodecClientType: typev3.CodecClientType_HTTP2,
+						ExpectedStatuses: []*typev3.Int64Range{
+							{
+								Start: 200,
+								End:   300,
+							},
+						},
+					},
+				},
+			},
+		}
+
+		// 如果 cluster 只有 1 个 host：当 healthy = 0
+		// Envoy 会进入 panic 模式：忽略健康状态, 继续路由流量
+		// 这是为了防止整个集群断流。
+		cl.CommonLbConfig = &clusterpb.Cluster_CommonLbConfig{
+			HealthyPanicThreshold: &typev3.Percent{
+				Value: 0,
+			},
+		}
+	}
+
+	logx.Infof("⚖️ Added Cluster: Name=%s, Host=%s, Port=%d, healthLogPath=%s", spec.ClusterName, spec.Host, spec.Port, healthLogPath)
 
 	return cl
+}
+
+// ✅ 只有 HTTPS / gRPC+TLS 才配置 TransportSocket
+func buildUpstreamTlsContext(cl types.ClusterSpec) *tlsv3.UpstreamTlsContext {
+	// if cl.UseSDS {
+	// 	return cl.buildUpstreamTlsContextSDS()
+	// }
+
+	if !cl.Protocol.IsTLS() {
+
+		return nil
+	}
+
+	ct := &tlsv3.CommonTlsContext{}
+
+	// ✅ 只有 gRPC / HTTP2 backend 才需要 h2 ALPN
+	if cl.Protocol == types.ProtoGRPC {
+		// ct.AlpnProtocols = []string{"h2", "http/1.1"}
+		ct.AlpnProtocols = []string{"h2"}
+	}
+
+	tlsContext := &tlsv3.UpstreamTlsContext{
+		Sni:              cl.Host,
+		CommonTlsContext: ct,
+	}
+
+	// // 如果提供了证书和私钥，则设置双向 TLS
+	// if cl.getTlsCert() != "" && cl.getTlsKey() != "" {
+	// 	tlsContext.CommonTlsContext.TlsCertificates = []*tlsv3.TlsCertificate{
+	// 		{
+	// 			CertificateChain: &corev3.DataSource{
+	// 				Specifier: &corev3.DataSource_Filename{Filename: cl.getTlsCert()},
+	// 			},
+	// 			PrivateKey: &corev3.DataSource{
+	// 				Specifier: &corev3.DataSource_Filename{Filename: cl.getTlsKey()},
+	// 			},
+	// 		},
+	// 	}
+	// }
+
+	// // 设置验证策略
+	// if cl.InsecureSkipVerify {
+	// 	tlsContext.CommonTlsContext.ValidationContextType = &tlsv3.CommonTlsContext_ValidationContext{
+	// 		ValidationContext: &tlsv3.CertificateValidationContext{
+	// 			TrustChainVerification: tlsv3.CertificateValidationContext_ACCEPT_UNTRUSTED,
+	// 		},
+	// 	}
+	// } else if cl.getRootCA() != "" {
+	// 	tlsContext.CommonTlsContext.ValidationContextType = &tlsv3.CommonTlsContext_ValidationContext{
+	// 		ValidationContext: &tlsv3.CertificateValidationContext{
+	// 			TrustedCa: &corev3.DataSource{
+	// 				Specifier: &corev3.DataSource_Filename{Filename: cl.getRootCA()},
+	// 			},
+	// 		},
+	// 	}
+	// }
+
+	return tlsContext
 }
 
 func buildHttpProtocolOptions(proto types.Protocol) *anypb.Any {

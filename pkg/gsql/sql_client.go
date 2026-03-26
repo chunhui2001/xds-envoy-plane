@@ -1,0 +1,270 @@
+package gsql
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"text/template"
+
+	"xds-envoy/pkg/conf"
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/utils"
+)
+
+type MySQLClient struct {
+	*sql.DB
+	//render *pongo2.TemplateSet
+	render *template.Template
+	conf   *conf.MySQLConf
+}
+
+// RenderSQL 1️⃣ 渲染 SQL + 获取绑定值
+func (s *MySQLClient) RenderSQL(tplName string, params map[string]any) (string, []any, error) {
+	bindCtx := NewSqlBindContext()
+
+	params["CTX"] = bindCtx
+
+	var buf bytes.Buffer
+	err := s.render.ExecuteTemplate(&buf, tplName, params)
+
+	if err != nil {
+		logx.Errorf("RenderSQL: DataSource=%s, tplName=%s, Error=%s", s.conf.Name, tplName, err.Error())
+
+		return "", nil, err
+	}
+
+	// 取出绑定值
+	binds := bindCtx.TakeBinds()
+
+	var out = buf.String()
+
+	var sqlStatement = trimEndSymbol(utils.NormalizeSpace(DebugSQLWithBinds(out, binds)))
+
+	logx.Debugf("sqlStatement: DataSource=%s, tplName=%s, sql=%s", s.conf.Name, tplName, sqlStatement)
+
+	return trimEndSymbol(out), binds, nil
+}
+
+func (s *MySQLClient) Version() (string, error) {
+	var version string
+	err2 := s.QueryRow("SELECT VERSION()").Scan(&version)
+
+	return version, err2
+}
+
+func BeginTx(ctx context.Context, dbname string) (*sql.Tx, error) {
+	var _client = DataSouces[dbname]
+
+	// const (
+	//     LevelDefault          IsolationLevel = 0  // 数据库默认隔离级别
+	//     LevelReadUncommitted  IsolationLevel = 1  // 读未提交
+	//     LevelReadCommitted    IsolationLevel = 2  // 读已提交（常用）
+	//     LevelRepeatableRead   IsolationLevel = 3  // 可重复读（MySQL默认）
+	//     LevelSerializable     IsolationLevel = 4  // 串行化（最高级别）
+	// )
+
+	return _client.BeginTx(ctx, &sql.TxOptions{
+		Isolation: sql.LevelReadCommitted,
+		ReadOnly:  false,
+	})
+}
+
+func Insert(ctx context.Context, dbname string, tplName string, params map[string]any) (int64, error) {
+	var _client = DataSouces[dbname]
+
+	// ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
+
+	// defer cancelFunc()
+
+	sqlStr, binds, err := _client.RenderSQL(tplName, params)
+
+	if err != nil {
+		return 0, err
+	}
+
+	// prepare the statement
+	stmt, err := _client.Prepare(sqlStr)
+
+	if err != nil {
+		logx.Errorf("MySQL-Insert-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return -1, err
+	}
+
+	defer stmt.Close()
+
+	// format all args at once
+	result, err := stmt.ExecContext(ctx, binds...)
+
+	if err != nil {
+		logx.Errorf("MySQL-Insert-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return -1, err
+	}
+
+	return result.LastInsertId()
+}
+
+func Update(ctx context.Context, dbname string, tplName string, params map[string]any) (int64, error) {
+	var _client = DataSouces[dbname]
+
+	sqlStr, binds, err := _client.RenderSQL(tplName, params)
+
+	if err != nil {
+		return 0, err
+	}
+
+	// prepare the statement
+	stmt, err := _client.Prepare(sqlStr)
+
+	if err != nil {
+		logx.Errorf("MySQL-Update-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return -1, err
+	}
+
+	defer stmt.Close()
+
+	// format all args at once
+	result, err := stmt.ExecContext(ctx, binds...)
+
+	if err != nil {
+		logx.Errorf("MySQL-Update-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return -1, err
+	}
+
+	return result.RowsAffected()
+}
+
+func Delete(ctx context.Context, dbname string, tplName string, params map[string]any) (int64, error) {
+	var _client = DataSouces[dbname]
+
+	sqlStr, binds, err := _client.RenderSQL(tplName, params)
+
+	if err != nil {
+		return 0, err
+	}
+
+	// prepare the statement
+	stmt, err := _client.Prepare(sqlStr)
+
+	if err != nil {
+		logx.Errorf("MySQL-Delete-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return -1, err
+	}
+
+	defer stmt.Close()
+
+	// format all args at once
+	result, err := stmt.ExecContext(ctx, binds...)
+
+	if err != nil {
+		logx.Errorf("MySQL-Delete-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return -1, err
+	}
+
+	return result.RowsAffected()
+}
+
+func SelectRow[T any](dbname string, tplName string, params map[string]any) (*T, error) {
+	var _client = DataSouces[dbname]
+
+	// 1️⃣ 渲染 SQL + 获取绑定值
+	sqlStr, binds, err := _client.RenderSQL(tplName, params)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 4️⃣ 获取列名
+	rows, err := _client.Query(sqlStr, binds...)
+
+	if err != nil {
+		logx.Errorf("MySQL-SelectRow-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	if !rows.Next() {
+		return nil, nil
+	}
+
+	cols, err := rows.Columns()
+
+	if err != nil {
+		logx.Errorf("MySQL-SelectRow-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return nil, err
+	}
+
+	decoder, err := NewRowDecoder[T](cols)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 创建 T 实例
+	result, err := decoder.Decode(rows, cols)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &result, nil
+}
+
+func SelectRows[T any](dbname string, tplName string, params map[string]any) ([]T, error) {
+	var _client = DataSouces[dbname]
+
+	// 1️⃣ 渲染 SQL + 获取绑定值
+	sqlStr, binds, err := _client.RenderSQL(tplName, params)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 2️⃣ 执行查询
+	rows, err := _client.Query(sqlStr, binds...)
+
+	if err != nil {
+		logx.Errorf("MySQL-SelectRows-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	// 3️⃣ 获取列名
+	cols, err := rows.Columns()
+
+	if err != nil {
+		logx.Errorf("MySQL-SelectRows-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return nil, err
+	}
+
+	decoder, err := NewRowDecoder[T](cols)
+
+	if err != nil {
+		return nil, err
+	}
+
+	var results = make([]T, 0)
+
+	for rows.Next() {
+		v, err := decoder.Decode(rows, cols)
+
+		if err != nil {
+			return nil, err
+		}
+
+		results = append(results, v)
+	}
+
+	return results, nil
+}

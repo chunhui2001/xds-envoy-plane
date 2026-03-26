@@ -1,0 +1,160 @@
+{{define "head"}}
+<title>xDS Control Plane</title>
+<link rel="stylesheet" href="/RichMedias/output-index.css?v={{ .now }}">
+{{end}} {{define "content"}}
+<div class="tw:max-w-4xl tw:w-full tw:mx-auto">
+    <h1 class="tw:text-5xl tw:m-4 tw:ml-0 tw:mt-7 tw:mb-7">Add Cluster <b>{{ .tenantID }}</b></h1>
+
+    <form
+        class="tw:max-w-4xl tw:grid tw:grid-cols-2 tw:gap-4"
+        id="add_cluster_form"
+		name="add_cluster_form"
+		method="post"
+		enctype="form-data"
+        action="/AddCluster/{{ .tenantID }}">
+        <div class="tw:space-y-1">
+          <label for="cluster_name" class="cp-label">Cluster Name</label>
+          <input id="cluster_name" name="cluster_name" type="text" class="cp-input"
+              data-count="true"
+              data-max="50"
+              aria-describedby="cluster_name-counter"
+              placeholder="请输入集群名字" />
+
+          <div class="cp-text-validate">
+              <div id="cluster_name_validate_container" class="cp-text-error"></div>
+              <div id="cluster_name-counter" class="char-counter ok" aria-live="polite">0/50</div>
+          </div>
+        </div>
+
+        <div class="tw:space-y-1">
+          <label for="protocol" class="cp-label">Protocol</label>
+          <select id="protocol" name="protocol" class="cp-input">
+            <option>HTTP</option>
+            <option>HTTPs</option>
+            <option>gRPC</option>
+          </select>
+        </div>
+
+        <div class="tw:space-y-1">
+          <label for="service_name" class="cp-label">Serivce Name</label>
+          <input id="service_name" name="service_name" type="text" class="cp-input"
+              data-count="true"
+              data-max="50"
+              aria-describedby="service_name-counter"
+              placeholder="请输入服务名字" />
+
+          <div class="cp-text-validate">
+              <div id="service_name_validate_container" class="cp-text-error"></div>
+              <div id="service_name-counter" class="char-counter ok" aria-live="polite">0/50</div>
+          </div>
+        </div>
+
+        <div class="tw:space-y-1">
+          <label for="discover_type" class="cp-label">Discover Type</label>
+          <select id="discover_type" onchange="discover_type_change(this)" name="discover_type" class="cp-input">
+            <option>DNS</option>
+            <option>EDS</option>
+          </select>
+        </div>
+
+        <div class="tw:col-span-2 tw:space-y-1">
+          <label for="host_write_literal" class="cp-label">域名转发</label>
+          <input id="host_write_literal" name="host_write_literal" rows="3" class="cp-input tw:m-0"
+              data-count="true"
+              data-max="64"
+              aria-describedby="host_write_literal-counter"
+              placeholder="请输入域名"></input>
+          <div class="tw:col-span-2 cp-text-validate">
+              <div id="host_write_literal_validate_container" class="cp-text-error"></div>
+              <div id="host_write_literal-counter" class="char-counter ok" aria-live="polite">0/64</div>
+          </div>
+        </div>
+
+        <div class="tw:space-y-1 ip-config">
+          <label for="ip_address-0" class="cp-label">IP Address OR 域名</label>
+          <input id="ip_address-0" name="ip_configs['0'][ip_address]" type="text" class="cp-input"
+              data-count="true"
+              data-max="50"
+              aria-describedby="ip_address0-counter"
+              placeholder="请输入IP地址" />
+
+          <div class="cp-text-validate">
+              <div id="ip_address-0_validate_container" class="cp-text-error"></div>
+              <div id="ip_address0-counter" class="char-counter ok" aria-live="polite">0/50</div>
+          </div>
+        </div>
+
+        <div class="tw:space-y-1 ip-config">
+            <label for="port_value-0" class="cp-label">PortValue</label>
+            <div class="tw:flex tw:justify-around tw:items-center tw:space-x-2">
+                <input id="port_value-0" name="ip_configs['0'][port_value]" type="text" class="cp-input"
+                    data-count="true"
+                    data-max="5"
+                    aria-describedby="port_value0-counter"
+                    placeholder="请输入端口" />
+                <i id="add_endpoint_span" class="bi bi-plus-square-fill"></i>
+            </div>
+
+            <div class="cp-text-validate">
+                <div id="port_value-0_validate_container" class="cp-text-error"></div>
+                <div id="port_value0-counter" class="char-counter ok" style="margin-right: 24px;" aria-live="polite">0/5</div>
+            </div>
+        </div>
+
+        <div class="tw:space-y-1">
+            <label for="health_check_uri" class="cp-label">Health Check</label>
+            <input id="health_check_uri" name="health_check_uri" type="text" class="cp-input"
+                data-count="true"
+                data-max="50"
+                aria-describedby="health_check-counter"
+                placeholder="请输入健康检查路径" />
+
+            <div class="cp-text-validate">
+                <div id="health_check_uri_validate_container" class="cp-text-error"></div>
+                <div id="health_check-counter" class="char-counter ok" aria-live="polite">0/50</div>
+            </div>
+        </div>
+
+        <div class="tw:space-y-1">
+            <span class="cp-label">是否启用健康检查</span>
+
+            <!-- 给 radio 容器添加和 input 相同的内边距 -->
+            <div class="tw:flex tw:items-center tw:gap-4 tw:py-1.5">
+              <label for="health_check_yes" class="tw:flex tw:items-center tw:gap-1">
+                <input id="health_check_yes" name="health_check_enable" type="radio" name="option" value="true" checked />
+                <span>是</span>
+              </label>
+
+              <label for="health_check_no" class="tw:flex tw:items-center tw:gap-1">
+                <input id="health_check_no" name="health_check_enable" type="radio" name="option" value="false" />
+                <span>否</span>
+              </label>
+            </div>
+        </div>
+
+        <div class="tw:col-span-2 tw:space-y-1">
+          <label for="description" class="cp-label">简介</label>
+          <textarea id="description" name="description" rows="3" class="cp-input tw:m-0"
+              data-count="true"
+              data-max="300"
+              aria-describedby="description-counter"></textarea>
+          <div class="tw:col-span-2 cp-text-validate">
+              <div id="description_validate_container" class="cp-text-error"></div>
+              <div id="description-counter" class="char-counter ok" aria-live="polite">0/300</div>
+          </div>
+        </div>
+
+        <div class="tw:col-span-2 tw:flex tw:justify-end tw:space-x-1">
+            <a href="/" class="cp-button secondary">返回</a>
+            <button type="submit" class="cp-button primary">提交</button>
+        </div>
+    </form>
+</div>
+
+{{end}}
+{{define "scripts"}}
+<script type="text/javascript" src="/RichMedias/js/add_cluster.js?v={{ .now }}"></script>
+<script type="text/javascript">
+
+</script>
+{{end}}

@@ -2,6 +2,7 @@ package snapshot
 
 import (
 	"context"
+	"fmt"
 	"sync"
 
 	cache "github.com/envoyproxy/go-control-plane/pkg/cache/v3"
@@ -27,7 +28,7 @@ func NewCompositeCache() *CompositeCache {
 	}
 }
 
-func (c *CompositeCache) Node(nodeID string) *NodeCache {
+func (c *CompositeCache) GetNode(nodeID string) *NodeCache {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -52,7 +53,7 @@ func (c *CompositeCache) CreateWatch(
 	state cache.Subscription,
 	value chan cache.Response,
 ) (func(), error) {
-	node := c.Node(req.Node.Id)
+	node := c.GetNode(req.Node.Id)
 
 	switch req.TypeUrl {
 	case resource.ListenerType:
@@ -74,28 +75,14 @@ func (c *CompositeCache) CreateDeltaWatch(
 	state cache.Subscription,
 	value chan cache.DeltaResponse,
 ) (func(), error) {
-	node := c.Node(req.Node.Id)
-
-	switch req.TypeUrl {
-	case resource.ListenerType:
-		return node.Listener.CreateDeltaWatch(req, state, value)
-	case resource.ClusterType:
-		return node.Cluster.CreateDeltaWatch(req, state, value)
-	case resource.RouteType:
-		return node.Route.CreateDeltaWatch(req, state, value)
-	case resource.EndpointType:
-		return node.Endpoint.CreateDeltaWatch(req, state, value)
-
-	default:
-		return func() {}, nil
-	}
+	return nil, fmt.Errorf("delta xDS not supported (SOTW only)")
 }
 
 func (c *CompositeCache) Fetch(
 	ctx context.Context,
 	req *cache.Request,
 ) (cache.Response, error) {
-	node := c.Node(req.Node.Id)
+	node := c.GetNode(req.Node.Id)
 
 	switch req.TypeUrl {
 	case resource.ListenerType:

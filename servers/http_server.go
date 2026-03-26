@@ -1,8 +1,12 @@
 package servers
 
 import (
+	"fmt"
+
 	"github.com/gin-gonic/gin"
 
+	"xds-envoy/api"
+	"xds-envoy/controllers"
 	"xds-envoy/core/xds_server"
 
 	"xds-envoy/pkg/gind"
@@ -11,17 +15,86 @@ import (
 )
 
 // runHTTPServer 提供控制面 HTTP API，用于动态推送 snapshot
-func RunHTTPServer(xds *xds_server.XdsServer) {
+func RunHTTPServer(port int, xds_server *xds_server.XdsServer) {
 	r := gind.NewGin()
 
 	r.GET("/", func(c *request.Context) {
-		// controllers.PlaneIndex(c, callbacks.ListEnvoys())
+		controllers.PlaneIndex(c, xds_server.Callback.ListEnvoys())
 	})
 
-	// 只启用 Recovery，不要 Gin access log
+	r.GET("/push-changed/:tenantID", func(c *request.Context) {
+		api.PushChanged(c, xds_server)
+	})
+
+	r.POST("/add-listener/:tenantID", func(c *request.Context) {
+		api.AddListener(c, xds_server)
+	})
+
+	r.DELETE("/remove-listener/:tenantID", func(c *request.Context) {
+		api.RemoveListener(c, xds_server)
+	})
+
+	r.POST("/add-cluster/:tenantID", func(c *request.Context) {
+		api.AddCluster(c, xds_server)
+	})
+
+	r.DELETE("/remove-cluster/:tenantID", func(c *request.Context) {
+		api.RemoveCluster(c, xds_server)
+	})
+
+	r.POST("/add-endpoint/:tenantID/:clusterName", func(c *request.Context) {
+		api.AddEndpoint(c, xds_server)
+	})
+
+	r.DELETE("/remove-endpoint/:tenantID", func(c *request.Context) {
+		api.RemoveEndpoint(c, xds_server)
+	})
+
+	r.DELETE("/remove-upstream/:tenantID", func(c *request.Context) {
+		api.RemoveUpstream(c, xds_server)
+	})
+
+	r.POST("/add-route/:tenantID", func(c *request.Context) {
+		api.AddRoute(c, xds_server)
+	})
+
+	r.DELETE("/remove-route/:tenantID", func(c *request.Context) {
+		api.RemoveRoute(c, xds_server)
+	})
+
+	r.PUT("/upstream-weight/:tenantID", func(c *request.Context) {
+		api.UpdateUpstreamWeight(c, xds_server)
+	})
+
+	r.GET("/AddListener/:tenantID", func(c *request.Context) {
+		controllers.AddListenerForm(c, xds_server)
+	})
+
+	r.POST("/AddListener/:tenantID", func(c *request.Context) {
+		controllers.AddListenerPost(c, xds_server)
+	})
+
+	r.GET("/AddCluster/:tenantID", func(c *request.Context) {
+		controllers.AddClusterForm(c, xds_server)
+	})
+
+	r.POST("/AddCluster/:tenantID", func(c *request.Context) {
+		controllers.AddClusterPost(c, xds_server)
+	})
+
+	r.GET("/AddRoute/:tenantID", func(c *request.Context) {
+		controllers.AddRouteForm(c, xds_server)
+	})
+
+	r.POST("/AddRoute/:tenantID", func(c *request.Context) {
+		controllers.AddRoutePost(c, xds_server)
+	})
+
 	r.Use(gin.Recovery())
 
-	logx.Infof("xDS control plane Http API on 0.0.0.0:8000")
+	_port := fmt.Sprintf("0.0.0.0:%d", port)
 
-	r.Run("0.0.0.0:8000")
+	logx.Infof("🖥️  xDS control plane HTTP API on %s", _port)
+
+	r.Run(_port)
 }

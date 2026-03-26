@@ -1,0 +1,25 @@
+@layer components {
+    .cp-table {
+        @apply tw:min-w-full tw:border-collapse tw:text-sm tw:border-y tw:border-stone-300;
+    }
+
+    .cp-thead {
+        @apply tw:sticky tw:top-0 tw:z-10 tw:bg-gray-50 tw:dark:bg-gray-800 tw:border-b tw:border-b-gray-200;
+    }
+
+    .cp-th {
+        @apply tw:px-2 tw:py-2 tw:text-left tw:font-semibold tw:text-gray-700 tw:dark:text-gray-200;
+    }
+
+    .cp-tbody {
+        @apply tw:divide-y tw:divide-gray-200 tw:dark:divide-gray-700;
+    }
+
+    .cp-tr {
+        @apply tw:hover:bg-gray-50 tw:dark:hover:bg-gray-800;
+    }
+
+    .cp-td {
+        @apply tw:px-2 tw:py-2;
+    }
+}

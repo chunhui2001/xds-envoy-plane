@@ -11,8 +11,8 @@ func NewResource(name string, version string, src proto.Message) *discovery.Reso
 	any, _ := anypb.New(src)
 
 	return &discovery.Resource{
-		Name:     name,
-		Version:  "1",
+		Name: name,
+		// Version:  "1",
 		Resource: any,
 	}
 }

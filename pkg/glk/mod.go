@@ -1,0 +1,65 @@
+package glk
+
+import (
+	"context"
+
+	"github.com/ClickHouse/clickhouse-go/v2"
+	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+
+	"xds-envoy/pkg/conf"
+	"xds-envoy/pkg/logx"
+)
+
+var Client driver.Conn
+
+func init() {
+	if conf.Conf == nil {
+		return
+	}
+
+	conn, err := clickhouse.Open(
+		&clickhouse.Options{
+			Addr: []string{conf.Conf.ClickHouse.Server},
+			Auth: clickhouse.Auth{
+				Database: conf.Conf.ClickHouse.Database,
+				Username: conf.Conf.ClickHouse.Username,
+				Password: conf.Conf.ClickHouse.Password,
+			},
+			DialTimeout: conf.Conf.ClickHouse.DialTimeout,
+		},
+	)
+
+	if err != nil {
+		logx.Errorf("Error=%+v", err)
+
+		return
+	}
+
+	ctx := context.Background()
+
+	if err := conn.Ping(ctx); err != nil {
+		logx.Errorf("Error=%+v", err)
+
+		return
+	}
+
+	logx.Infof(
+		"connected to clickhouse: Server=%s, Database=%s, DialTimeout=%s",
+		conf.Conf.ClickHouse.Server, conf.Conf.ClickHouse.Database, conf.Conf.ClickHouse.DialTimeout,
+	)
+
+	conn.PrepareBatch(ctx, `
+	INSERT INTO access_log_daily
+	(day,user_token,remote_ip,bytes_received,bytes_sent,request_count)
+	`)
+
+	Client = conn
+}
+
+func InsertOne() {
+
+}
+
+func InsertBulk() {
+
+}

@@ -1,9 +1,16 @@
 package listener
 
 import (
+	"runtime"
+
+	"google.golang.org/protobuf/types/known/wrapperspb"
+
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	listenerpb "github.com/envoyproxy/go-control-plane/envoy/config/listener/v3"
+	routerpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/router/v3"
+	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
 
+	"xds-envoy/core/filters"
 	"xds-envoy/core/hcm"
 	"xds-envoy/core/types"
 	"xds-envoy/pkg/logx"
@@ -16,8 +23,15 @@ func NewDirectListener(
 ) *listenerpb.Listener {
 	_hcm := hcm.NewDirectHcm(spec.Name, spec.RouteName, routes)
 
+	reusePort := false
+
+	if runtime.GOOS == "linux" {
+		reusePort = true
+	}
+
 	listener := &listenerpb.Listener{
-		Name: spec.Name,
+		Name:            spec.Name,
+		EnableReusePort: wrapperspb.Bool(reusePort),
 		Address: &corev3.Address{
 			Address: &corev3.Address_SocketAddress{
 				SocketAddress: &corev3.SocketAddress{
@@ -47,13 +61,48 @@ func NewDirectListener(
 	return listener
 }
 
-func NewADsListener(
+func NewRDsListener(
 	spec types.ListenerSpec,
 ) *listenerpb.Listener {
+	_filters := make([]*hcmpb.HttpFilter, 0)
+
+	// _filters = append(_filters, filters.MaxRequestBytesFilter())
+	_filters = append(_filters, filters.BuildLuaRpcFilter())
+	_filters = append(_filters, filters.ExtAuthzFilter())
+	_filters = append(_filters, filters.BuildLuaHeaderFilter())
+	_filters = append(_filters, filters.RlsFilter())
+	// _filters = append(_filters, filters.RbacHTTPFilter())
+	_filters = append(_filters, filters.ExtProcFilter())
+
+	_filters = append(
+		_filters,
+		&hcmpb.HttpFilter{
+			Name: "envoy.filters.http.router",
+			ConfigType: &hcmpb.HttpFilter_TypedConfig{
+				TypedConfig: utils.MustAny(&routerpb.Router{}),
+			},
+		},
+	)
+
 	_hcm := hcm.NewRdsHcm(spec.Name, spec.RouteName)
 
+	_hcm.HttpFilters = _filters
+
+	reusePort := false
+
+	if runtime.GOOS == "linux" {
+		reusePort = true
+	}
+
 	listener := &listenerpb.Listener{
-		Name: spec.Name,
+		Name:            spec.Name,
+		EnableReusePort: wrapperspb.Bool(reusePort),
+		// 配合: ulimit -n 200000
+		// 每个下游 TCP 连接的读写缓冲区最大字节数
+		// 防止客户端发送超大 header / body
+		// 防止慢读攻击
+		// 防止内存被单连接吃爆
+		PerConnectionBufferLimitBytes: wrapperspb.UInt32(1024 * 1024 * 1024), // 1GiB
 		Address: &corev3.Address{
 			Address: &corev3.Address_SocketAddress{
 				SocketAddress: &corev3.SocketAddress{

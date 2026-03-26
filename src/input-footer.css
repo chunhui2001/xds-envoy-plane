@@ -1,0 +1,35 @@
+@layer components {
+    /* Footer 根节点 */
+    .footer-root {
+        @apply tw:bg-gray-100 tw:dark:bg-gray-900 tw:shadow tw:py-4 tw:mt-16;
+    }
+
+    /* 容器 */
+    .footer-container {
+        @apply tw:mx-auto tw:w-full tw:max-w-2xl tw:lg:max-w-7xl tw:flex tw:flex-col tw:items-start tw:gap-6
+           tw:sm:flex-row tw:sm:items-center tw:sm:justify-between tw:sm:gap-8;
+    }
+
+    /* 主题切换按钮组 */
+    .theme-switcher {
+        @apply tw:relative tw:z-0 tw:inline-grid tw:grid-cols-3 tw:gap-0.5 tw:rounded-full
+           tw:bg-gray-950/5 tw:p-0.75 tw:text-gray-950 tw:dark:bg-white/10 tw:dark:text-white;
+    }
+
+    .theme-switcher-item {
+        @apply tw:rounded-full tw:p-1.5 tw:sm:p-0
+           tw:data-checked:bg-white tw:data-checked:ring tw:data-checked:inset-ring
+           tw:data-checked:ring-gray-950/10 tw:data-checked:inset-ring-white/10
+           tw:dark:data-checked:bg-gray-700 tw:dark:data-checked:text-white tw:dark:data-checked:ring-transparent;
+    }
+
+    /* 版权/链接文本 */
+    .footer-text {
+        @apply tw:flex tw:flex-col tw:gap-4 tw:text-sm/6 tw:text-gray-700 tw:dark:text-gray-400
+           tw:sm:flex-row tw:sm:gap-2 tw:sm:pr-4;
+    }
+
+    .footer-link {
+        @apply tw:hover:underline;
+    }
+}

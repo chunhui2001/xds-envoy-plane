@@ -61,10 +61,8 @@ serve:
 	TZ=$(zone) ./dist/$(APP_NAME)-darwin-amd64 -c ./config/bootstrap.yaml
 
 envoy_run:
-	@#envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.36.x/envoy-xds.yaml --log-level debug --component-log-level upstream:trace,connection:trace
 	envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.36.x/envoy-xds.yaml --log-level info
 	@#envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.36.x/envoy-xds-docker.yaml --log-level info
-	@#envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.36.x/envoy-xds.yaml --log-level debug
 
 ngrok_run:
 	ngrok start --config=./ngrok.yml xds_plane
@@ -74,15 +72,10 @@ ssl_sni:
 
 test1:
 	go clean -testcache
-	go test -v -run TestEnvoyProxy_* ./
-	@#go test -v -run TestEnvoyProxy_10000_WaitingXDs ./
-	@#go test -v -run TestEnvoyProxy_10010_HttpORG ./
-	@#go test -v -run TestEnvoyProxy_10010_EnvoySite ./
-	@#go test -v -run TestEnvoyProxy_10011_Zero4Go1 ./
-	@#go test -v -run TestEnvoyProxy_10011_Ws ./
-	@#go test -v -run TestEnvoyProxy_10012_Grpc ./
-	@#go test -v -run TestEnvoyProxy_10005_Zero4rs ./
-	@#go test -v -run TestEnvoyProxy_10013_Zero4rs ./
+	@#go test -v -run TestEnvoyProxy_* ./
+	@#go test -v -run TestEnvoyProxy_8000_AddZero4Go ./
+	@#go test -v -run TestEnvoyProxy_8000_AddZero4Rs ./
+	go test -v -run TestEnvoyProxy_19873_AddInfuraService ./
 
 test2:
 	go clean -testcache

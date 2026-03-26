@@ -62,3 +62,4 @@ migration.bin
 diff.html
 xds-dump
 logs
+*.test

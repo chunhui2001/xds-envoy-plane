@@ -1,0 +1,89 @@
+{{define "head"}}
+<title>xDS Control Plane</title>
+<link rel="stylesheet" href="/RichMedias/output-index.css?v={{ .now }}">
+{{end}} {{define "content"}}
+<div class="tw:max-w-4xl tw:w-full tw:mx-auto">
+    <h1 class="tw:text-5xl tw:m-4 tw:ml-0 tw:mt-7 tw:mb-7">22 Add Route <b>{{ .tenantID }}</b></h1>
+
+    <form
+        class="tw:max-w-4xl tw:grid tw:grid-cols-3 tw:gap-4"
+        id="add_route_form"
+		name="add_route_form"
+		method="post"
+		enctype="form-data"
+        action="/AddRoute/{{ .tenantID }}">
+
+            <div class="tw:col-span-3 tw:space-y-1">
+                <label for="route_name" class="cp-label">Route Name</label>
+                <input id="route_name" name="route_name" type="text" class="cp-input"
+                    data-count="true"
+                    data-max="35"
+                    aria-describedby="route_name-counter"
+                    placeholder="请输入路由名字" />
+
+                <div class="cp-text-validate">
+                    <div id="route_name_validate_container" class="cp-text-error"></div>
+                    <div id="route_name-counter" class="char-counter ok" aria-live="polite">0/35</div>
+                </div>
+            </div>
+
+            <div class="tw:space-y-1 route-config">
+              <label for="route_map-cluster_name-0" class="cp-label">Cluster Name</label>
+              <input id="route_map-cluster_name-0" name="route_configs['0'][cluster_name]" type="text" class="cp-input"
+                  data-count="true"
+                  data-max="50"
+                  aria-describedby="route_map-cluster_name0-counter"
+                  placeholder="请输入集群名字" />
+
+              <div class="cp-text-validate">
+                  <div id="route_map-cluster_name0_validate_container" class="cp-text-error"></div>
+                  <div id="route_map-cluster_name0-counter" class="char-counter ok" aria-live="polite">0/50</div>
+              </div>
+            </div>
+
+            <div class="tw:space-y-1 route-config">
+              <label for="route_map-match_prefix-0" class="cp-label">Match Prefix</label>
+              <input id="route_map-match_prefix-0" name="route_configs['0'][match_prefix]" type="text" class="cp-input"
+                  data-count="true"
+                  data-max="25"
+                  aria-describedby="route_map_match_prefix0-counter"
+                  placeholder="/match_prefix" />
+
+              <div class="cp-text-validate">
+                  <div id="route_map_match_prefix0_validate_container" class="cp-text-error"></div>
+                  <div id="route_map_match_prefix0-counter" class="char-counter ok" aria-live="polite">0/25</div>
+              </div>
+            </div>
+
+            <div class="tw:space-y-1 route-config">
+                <label for="route_map-rewrite-0" class="cp-label">Rewrite</label>
+                <div class="tw:flex tw:justify-around tw:items-center tw:space-x-2">
+                    <input id="route_map-rewrite-0" name="route_configs['0'][rewrite]" type="text" class="cp-input"
+                        data-count="true"
+                        data-max="25"
+                        aria-describedby="route_map_rewrite0-counter"
+                        placeholder="/" />
+                    <i id="add_route_span" class="bi bi-plus-circle-fill tw:text-2xl"></i>
+                </div>
+
+                <div class="cp-text-validate">
+                    <div id="route_map_rewrite0_validate_container" class="cp-text-error"></div>
+                    <div id="route_map_rewrite0-counter" class="char-counter ok" aria-live="polite" style="margin-right: 32px;">0/25</div>
+                </div>
+            </div>
+
+
+            <div class="tw:col-span-3 tw:flex tw:justify-end tw:space-x-1">
+                <a href="/" class="cp-button secondary">返回</a>
+                <button type="submit" class="cp-button primary">提交</button>
+            </div>
+    </form>
+</div>
+
+{{end}}
+{{define "scripts"}}
+<script type="text/javascript" src="/RichMedias/js/add_route.js?v={{ .now }}"></script>
+<script type="text/javascript">
+
+</script>
+{{end}}

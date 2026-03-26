@@ -3,30 +3,26 @@ package endpoint
 import (
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	endpointpb "github.com/envoyproxy/go-control-plane/envoy/config/endpoint/v3"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"xds-envoy/core/types"
+	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/utils"
 )
 
 func NewEndpoint(clusterName string, endpoints ...types.EndpointSpec) *endpointpb.ClusterLoadAssignment {
-	endpont := &endpointpb.ClusterLoadAssignment{
-		ClusterName: clusterName,
-		Endpoints:   []*endpointpb.LocalityLbEndpoints{},
-	}
+	lbEndpoints := []*endpointpb.LbEndpoint{}
 
 	for _, item := range endpoints {
-		end := endpointpb.LocalityLbEndpoints{
-			LbEndpoints: []*endpointpb.LbEndpoint{
-				{
-					HostIdentifier: &endpointpb.LbEndpoint_Endpoint{
-						Endpoint: &endpointpb.Endpoint{
-							Address: &corev3.Address{
-								Address: &corev3.Address_SocketAddress{
-									SocketAddress: &corev3.SocketAddress{
-										Address: item.Address,
-										PortSpecifier: &corev3.SocketAddress_PortValue{
-											PortValue: item.PortValue,
-										},
-									},
+		_endpoint := &endpointpb.LbEndpoint{
+			HostIdentifier: &endpointpb.LbEndpoint_Endpoint{
+				Endpoint: &endpointpb.Endpoint{
+					Address: &corev3.Address{
+						Address: &corev3.Address_SocketAddress{
+							SocketAddress: &corev3.SocketAddress{
+								Address: item.Address,
+								PortSpecifier: &corev3.SocketAddress_PortValue{
+									PortValue: item.PortValue,
 								},
 							},
 						},
@@ -35,8 +31,32 @@ func NewEndpoint(clusterName string, endpoints ...types.EndpointSpec) *endpointp
 			},
 		}
 
-		endpont.Endpoints = append(endpont.Endpoints, &end)
+		// 40 / (40 + 40 + 80) = 25%
+		// 40 / (40 + 40 + 80) = 25%
+		// 80 / (40 + 40 + 80) = 50%
+		if item.Weight == 0 {
+			_endpoint.HealthStatus = corev3.HealthStatus_UNHEALTHY
+		} else {
+			_endpoint.LoadBalancingWeight = wrapperspb.UInt32(item.Weight)
+		}
+
+		lbEndpoints = append(lbEndpoints, _endpoint)
 	}
 
-	return endpont
+	// priority = 0  → 主节点（primary）
+	// priority = 1  → 备用节点（failover）
+	// priority = 2  → 备用备用节点
+	lbEndpoint := &endpointpb.LocalityLbEndpoints{
+		Priority:    0,
+		LbEndpoints: lbEndpoints,
+	}
+
+	logx.Infof("🪢 Added Endpoint: clusterName=%s, size=%d, spec=%s", clusterName, len(lbEndpoints), utils.ToJsonString(endpoints))
+
+	return &endpointpb.ClusterLoadAssignment{
+		ClusterName: clusterName,
+		Endpoints: []*endpointpb.LocalityLbEndpoints{
+			lbEndpoint,
+		},
+	}
 }

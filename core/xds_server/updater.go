@@ -7,7 +7,6 @@ import (
 
 	etcdv3 "go.etcd.io/etcd/client/v3"
 
-	"xds-envoy/core/snapshot"
 	"xds-envoy/core/types"
 	"xds-envoy/pkg/conf"
 	"xds-envoy/pkg/logx"
@@ -15,7 +14,6 @@ import (
 
 var etcdCli *etcdv3.Client
 
-const tenant0Name = "tenant-0"
 const keyPrefix = "/__envoy_v1"
 
 func init() {
@@ -41,10 +39,8 @@ func PublishConfig[T any](tenantName string, key string, payload ...T) {
 
 }
 
-func WatchChange() {
+func WatchChange(nodeID string) {
 	go func(tenantName string) {
-		Bootstrap(tenantName)
-
 		key := keyPrefix + "/xds/" + tenantName + "/version"
 
 		rch := etcdCli.Watch(context.Background(), key)
@@ -52,13 +48,51 @@ func WatchChange() {
 		for range rch {
 			logx.Infof("publish version changed, rebuilding snapshot")
 		}
-	}(tenant0Name)
+	}(nodeID)
 }
 
-func Bootstrap(nodeID string) {
-	builder := snapshot.NewSnapshotBuilder(xds.Cache)
+func Bootstrap(nodeID string, x *XdsServer) {
+	x.Builder.AddCluster(
+		types.ClusterSpec{
+			ClusterName:  "access_log_cluster",
+			Host:         "127.0.0.1",
+			Port:         18100,
+			Protocol:     types.ProtoGRPC,
+			DiscoverType: "dns",
+		},
+	)
 
-	builder.AddDirectListener(
+	x.Builder.AddCluster(
+		types.ClusterSpec{
+			ClusterName:  "ext-authz-cluster",
+			Host:         "127.0.0.1",
+			Port:         18100,
+			Protocol:     types.ProtoGRPC,
+			DiscoverType: "dns",
+		},
+	)
+
+	x.Builder.AddCluster(
+		types.ClusterSpec{
+			ClusterName:  "rls-cluster",
+			Host:         "127.0.0.1",
+			Port:         18100,
+			Protocol:     types.ProtoGRPC,
+			DiscoverType: "dns",
+		},
+	)
+
+	x.Builder.AddCluster(
+		types.ClusterSpec{
+			ClusterName:  "ext-proc-cluster",
+			Host:         "127.0.0.1",
+			Port:         18100,
+			Protocol:     types.ProtoGRPC,
+			DiscoverType: "dns",
+		},
+	)
+
+	x.Builder.AddDirectListener(
 		types.ListenerSpec{
 			Name: "direct_listener", RouteName: "direct_route", Port: 10090,
 		},
@@ -67,13 +101,13 @@ func Bootstrap(nodeID string) {
 		},
 	)
 
-	builder.AddADsListener(
+	x.Builder.AddRDsListener(
 		types.ListenerSpec{
 			Name: "httporg_listener", RouteName: "httporg_route", Port: 10092,
 		},
 	)
 
-	builder.AddCluster(
+	x.Builder.AddCluster(
 		types.ClusterSpec{
 			ClusterName:  "httporg_cluster",
 			Host:         "httpbin.org",
@@ -83,20 +117,16 @@ func Bootstrap(nodeID string) {
 		},
 	)
 
-	builder.AddRoute(
+	x.Builder.AddRoute(
+		"httporg_route",
 		types.RouteSpec{
-			Name:     "httporg_route",
 			Cluster:  "httporg_cluster",
 			Protocol: types.ProtoHTTPs,
 			RouteMapping: map[string]string{
 				"/get1": "/get",
-				"/get2": "/get",
-				"/get3": "/get",
-				"/get4": "/get4",
-				"/get5": "/get",
 			},
 		},
 	)
 
-	builder.PushSnapshot(nodeID)
+	x.Builder.PushSnapshot(nodeID)
 }
