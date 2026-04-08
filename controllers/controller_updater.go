@@ -1,8 +1,6 @@
 package controllers
 
 import (
-	"strings"
-
 	"github.com/gin-gonic/gin"
 
 	"xds-envoy/core/types"
@@ -93,38 +91,7 @@ func AddClusterPost(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
-	var payload = &types.ClusterSpec{
-		ClusterName:  req.ClusterName,
-		ServiceName:  req.ServiceName,
-		DiscoverType: strings.ToLower(req.DiscoverType),
-		Protocol:     types.Protocol(req.Protocol),
-		HealthCheck: &types.HealthCheckSpec{
-			URi:    req.HealthCheckUri,
-			Log:    "/tmp/logs/health.log",
-			Enable: req.HealthCheckEnable,
-		},
-	}
-
-	var spec = make([]types.EndpointSpec, 0)
-
-	for _, item := range req.IpConfigs {
-		spec = append(
-			spec,
-			types.EndpointSpec{
-				Address:   item.IpAddress,
-				PortValue: uint32(item.PortValue),
-				Weight:    100, //uint32(item.Weight),
-			},
-		)
-	}
-
-	if err := service.AddCluster(req); err == nil {
-		xds_server.Builder.AddCluster(*payload, spec...)
-
-		if strings.ToLower(req.DiscoverType) == "eds" {
-			xds_server.Builder.AddEndpoint(payload.ClusterName, spec...)
-		}
-
+	if err := service.AddCluster(req, xds_server); err == nil {
 		xds_server.Builder.PushSnapshot(tenantID)
 
 		c.OK(true)
@@ -168,49 +135,12 @@ func AddRoutePost(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
-	payloads := make([]types.RouteSpec, 0)
-	maps := make(map[string]*types.RouteSpec, 0)
-
-	for _, item := range req.RouteConfigs {
-		if cl, err := service.SelectClusterByName(item.ClusterName); err == nil {
-			if cl == nil {
-				c.Failc(413, "cluster not exists '%s'", item.ClusterName)
-
-				return
-			}
-
-			if m, ok := maps[item.ClusterName]; !ok {
-				maps[item.ClusterName] = &types.RouteSpec{
-					Cluster:     item.ClusterName,
-					ServiceName: cl.ServiceName,
-					Protocol:    types.Protocol(cl.Protocol),
-					// Envoy 转发时 upstream 收到的请求头不符合 WebSocket policy
-					HostRewrite: cl.HostWriteLiteral,
-					RouteMapping: map[string]string{
-						item.MatchPrefix: item.RewriteTO,
-					},
-				}
-			} else {
-				m.RouteMapping[item.MatchPrefix] = item.RewriteTO
-			}
-		} else {
-			c.Failc(500, "%+v", err)
-
-			return
-		}
-	}
-
-	for _, v := range maps {
-		payloads = append(payloads, *v)
-	}
-
-	_, err := service.SaveRoute(req.RouteName, maps)
-
-	if err != nil {
+	if err := service.AddRoute(req, xds_server); err != nil {
 		c.Failc(500, "%+v", err)
+
+		return
 	}
 
-	xds_server.Builder.AddRoute(req.RouteName, payloads...)
 	xds_server.Builder.PushSnapshot(tenantID)
 
 	c.OK(true)

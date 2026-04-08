@@ -282,9 +282,10 @@ func RunInfuraServer(port int) {
 
 	go lb.HealthCheck()
 
-	http.HandleFunc("/", lb.Proxy)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", lb.Proxy)
 
-	http.HandleFunc("/info", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/info", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("ok"))
@@ -293,5 +294,5 @@ func RunInfuraServer(port int) {
 	addr := fmt.Sprintf(":%d", port)
 
 	log.Printf("🖥️  Infura Load balancer listening on %s", addr)
-	log.Fatal(http.ListenAndServe(addr, nil))
+	log.Fatal(http.ListenAndServe(addr, mux))
 }

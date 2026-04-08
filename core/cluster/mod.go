@@ -57,9 +57,9 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 			cl.LoadAssignment = endpoint.NewEndpoint(
 				spec.ClusterName,
 				types.EndpointSpec{
-					Address: spec.Host,
+					Address:   spec.Host,
 					PortValue: spec.Port,
-					Weight: 100,
+					Weight:    100,
 				},
 			)
 		}

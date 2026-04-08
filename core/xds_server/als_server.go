@@ -16,12 +16,12 @@ import (
 	"google.golang.org/grpc/status"
 
 	"xds-envoy/entities"
-	"xds-envoy/pkg/glk"
+	// "xds-envoy/pkg/glk"
 	_ "xds-envoy/pkg/glk"
 	"xds-envoy/pkg/logx"
 	"xds-envoy/pkg/redix"
 	"xds-envoy/pkg/utils"
-	"xds-envoy/service"
+	// "xds-envoy/service"
 )
 
 func NewAccessLogServer(port int) *AccessLogServer {
@@ -279,12 +279,12 @@ func loopLogs() {
 			buffer = append(buffer, item)
 
 			if len(buffer) >= batchSize {
-				service.InsertBuikAccessLog(glk.Client, buffer)
+				// service.InsertBuikAccessLog(glk.Client, buffer)
 				buffer = buffer[:0]
 			}
 		case <-ticker.C:
 			if len(buffer) > 0 {
-				service.InsertBuikAccessLog(glk.Client, buffer)
+				// service.InsertBuikAccessLog(glk.Client, buffer)
 				buffer = buffer[:0]
 			}
 		}

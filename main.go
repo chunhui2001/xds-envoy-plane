@@ -20,6 +20,7 @@ func main() {
 	go xds.Run(18100)
 	go servers.RunHTTPServer(8000, xds)
 	go servers.RunInfuraServer(19873)
+	go xds_server.RunShadowServer(16374)
 
 	select {}
 }

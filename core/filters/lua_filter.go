@@ -12,8 +12,6 @@ func BuildLuaRpcFilter() *hcmpb.HttpFilter {
 function envoy_on_request(request_handle)
   local headers = request_handle:headers()
 
-  request_handle:logInfo("envoy_on_request")
-
   -- websocket upgrade 直接放行
   local upgrade = headers:get("upgrade")
 
@@ -23,9 +21,7 @@ function envoy_on_request(request_handle)
 
   -- 只处理 JSON RPC
   -- local content_type = headers:get("content-type")
-
   -- if content_type == nil or not string.find(content_type, "application/json") then
-
   --   return
   -- end
 
@@ -48,14 +44,16 @@ function envoy_on_request(request_handle)
   local data = body:getBytes(0, size)
   local method = string.match(data, '"method"%s*:%s*"([^"]+)"')
 
-  -- request_handle:logInfo("added x-rpc-method")
-
   if method ~= nil then
     -- 给 ratelimit 用
     request_handle:headers():replace("x-rpc-method", method)
     -- 给 als 用
     request_handle:streamInfo():dynamicMetadata():set("rpc", "method", method)
   end
+end
+
+function envoy_on_response(response_handle)
+  -- response_handle:logInfo("hello response")
 end
 `
 	luaConfig := &luapb.Lua{
@@ -78,11 +76,14 @@ end
 
 func BuildLuaHeaderFilter() *hcmpb.HttpFilter {
 	luaCode := `
+function envoy_on_request(request_handle)
+  -- request_handle:logInfo("hello request")
+end
+
 function envoy_on_response(response_handle)
   local headers = response_handle:headers()
   headers:remove("x-envoy-upstream-service-time")
   -- headers:add("x-lua-test", "ok")
-  -- response_handle:logInfo("BuildLuaHeaderFilter")
 end
 `
 	luaConfig := &luapb.Lua{

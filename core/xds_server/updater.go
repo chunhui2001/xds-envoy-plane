@@ -92,6 +92,16 @@ func Bootstrap(nodeID string, x *XdsServer) {
 		},
 	)
 
+	x.Builder.AddCluster(
+		types.ClusterSpec{
+			ClusterName:  "shadow-service",
+			Host:         "127.0.0.1",
+			Port:         16374,
+			Protocol:     types.ProtoHTTP,
+			DiscoverType: "dns",
+		},
+	)
+
 	x.Builder.AddDirectListener(
 		types.ListenerSpec{
 			Name: "direct_listener", RouteName: "direct_route", Port: 10090,
