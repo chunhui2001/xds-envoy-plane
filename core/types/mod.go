@@ -29,7 +29,7 @@ type ClusterSpec struct {
 	DiscoverType string           `json:"discover_type"` // dns OR eds
 	Protocol     Protocol         `json:"protocol"`      // "http" | "grpc" | "https"
 	HealthCheck  *HealthCheckSpec `json:"health_check"`  // 健康检查路径
-	// SNI                string           `json:"sni"`
+	SNI          string           `json:"sni"`
 	// InsecureSkipVerify bool             `json:"insecure_skip_verify"`
 	// UseSDS             bool             `json:"use_sds"`
 }

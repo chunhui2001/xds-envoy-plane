@@ -48,7 +48,8 @@ CREATE TABLE `t_endpoints` (
   `f_weight` int unsigned NOT NULL default '0' COMMENT 'f_weight',
   `f_created_at` bigint unsigned NOT NULL default '0' COMMENT '创建时间',
   `f_last_updated_at` bigint unsigned NOT NULL default '0' COMMENT '最后更新时间',
-  PRIMARY KEY (`f_id`)
+  PRIMARY KEY (`f_id`),
+  UNIQUE KEY `uniq_cl_address_port` (`f_cluster_name`, `f_socket_address`, `f_socket_port_value`)
 ) ENGINE=InnoDB default CHARSET=utf8mb3 COMMENT='EDS';
 
 CREATE TABLE `t_routes` (

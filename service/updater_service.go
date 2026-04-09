@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 	"time"
@@ -39,6 +40,7 @@ func AddListener(data types.ListenerSpec) error {
 
 	if _, err := gsql.Insert(
 		ctx,
+		nil,
 		dbName,
 		"listeners_add.txt",
 		gin.H{
@@ -59,12 +61,12 @@ func AddListener(data types.ListenerSpec) error {
 }
 
 func AddCluster(req requester.AddClusterRequest, xds_server *xds_server.XdsServer) error {
-
 	var payload = &types.ClusterSpec{
 		ClusterName:  req.ClusterName,
 		ServiceName:  req.ServiceName,
 		DiscoverType: strings.ToLower(req.DiscoverType),
 		Protocol:     types.Protocol(req.Protocol),
+		SNI:          req.HostWriteLiteral,
 		HealthCheck: &types.HealthCheckSpec{
 			URi:    req.HealthCheckUri,
 			Log:    "/tmp/logs/health.log",
@@ -113,6 +115,7 @@ func AddCluster(req requester.AddClusterRequest, xds_server *xds_server.XdsServe
 
 	if _, err := gsql.Insert(
 		ctx,
+		tx,
 		dbName,
 		"cluster_add.txt",
 		gin.H{
@@ -134,7 +137,7 @@ func AddCluster(req requester.AddClusterRequest, xds_server *xds_server.XdsServe
 		return err
 	}
 
-	if err := SaveEndpoints(ctx, req.ClusterName, req.IpConfigs...); err != nil {
+	if err := SaveEndpoints(ctx, tx, req.ClusterName, req.IpConfigs...); err != nil {
 		tx.Rollback()
 
 		return err
@@ -149,7 +152,7 @@ func AddCluster(req requester.AddClusterRequest, xds_server *xds_server.XdsServe
 	return nil
 }
 
-func SaveEndpoints(ctx context.Context, clusterName string, ipConfigs ...requester.IpConfig) error {
+func SaveEndpoints(ctx context.Context, tx *sql.Tx, clusterName string, ipConfigs ...requester.IpConfig) error {
 	endpoints := make([]map[string]any, 0)
 
 	for _, item := range ipConfigs {
@@ -175,6 +178,7 @@ func SaveEndpoints(ctx context.Context, clusterName string, ipConfigs ...request
 	if len(endpoints) > 0 {
 		_, err2 := gsql.Insert(
 			ctx,
+			tx,
 			dbName,
 			"endpoint_add.txt",
 			gin.H{
@@ -187,17 +191,6 @@ func SaveEndpoints(ctx context.Context, clusterName string, ipConfigs ...request
 
 			return err2
 		}
-	}
-
-	if _, err := gsql.Delete(
-		ctx,
-		dbName,
-		"endpoint_delete.txt",
-		gin.H{},
-	); err != nil {
-		logx.Errorf("DeleteEndpoint: Error=%+v", err)
-
-		return err
 	}
 
 	return nil
@@ -293,6 +286,7 @@ func SaveRoute(routeName string, data map[string]*types.RouteSpec) (int64, error
 
 	newId, err := gsql.Insert(
 		ctx,
+		nil,
 		dbName,
 		"route_add.txt",
 		gin.H{

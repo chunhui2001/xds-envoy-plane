@@ -146,6 +146,7 @@ func AddEndpoint(c *request.Context, xds_server *xds_server.XdsServer) {
 
 	if err := service.SaveEndpoints(
 		context.Background(),
+		nil,
 		clusterName,
 		requester.IpConfig{
 			IpAddress: payload.Address,

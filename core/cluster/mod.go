@@ -171,7 +171,7 @@ func buildUpstreamTlsContext(cl types.ClusterSpec) *tlsv3.UpstreamTlsContext {
 	}
 
 	tlsContext := &tlsv3.UpstreamTlsContext{
-		Sni:              cl.Host,
+		Sni:              cl.SNI,
 		CommonTlsContext: ct,
 	}
 

@@ -21,4 +21,8 @@ VALUES
 ),
 {{ end }}
 {{- TrimComma "," }}
+
+ON DUPLICATE KEY UPDATE
+    f_weight           = VALUES(f_weight),
+    f_last_updated_at  = VALUES(f_last_updated_at)
 ;

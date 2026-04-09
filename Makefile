@@ -73,25 +73,17 @@ ssl_sni:
 test1:
 	go clean -testcache
 	@#go test -v -run TestEnvoyProxy_* ./
-	@#go test -v -run TestEnvoyProxy_8000_AddZero4Go ./
-	@#go test -v -run TestEnvoyProxy_8000_AddZero4Rs ./
-	@#go test -v -run TestEnvoyProxy_8000_AddZero4GoGrpc ./
-	@#go test -v -run TestEnvoyProxy_8000_Zero4GoWebsocket ./
-	@#go test -v -run TestEnvoyProxy_8000_Zero4RsWebsocket ./
-	go test -v -run TestEnvoyProxy_8000_SolanaWebsocket ./
-	@#go test -v -run TestEnvoyProxy_19873_AddInfuraService ./
+	go test -v -run TestEnvoyProxy_8000_AddZero4Go ./
+	go test -v -run TestEnvoyProxy_8000_AddZero4Rs ./
+	go test -v -run TestEnvoyProxy_8000_AddZero4GoGrpc ./
+	go test -v -run TestEnvoyProxy_19873_AddInfuraService ./
 
 test2:
 	go clean -testcache
-	go test -v -run TestZero4Go1Info_RateLimit_WithHeader ./
-
-test3:
-	go clean -testcache
-	go test -v -run TestZero4Go1Info_RateLimit_WithUserIdNoPlan ./
-
-test4:
-	go clean -testcache
-	go test -v -run TestZero4Go1Info_RateLimit_WithUserIdAndPlan ./
+	@#go test -v -run TestEnvoyProxy_* ./
+	go test -v -run TestEnvoyProxy_8000_Zero4GoWebsocket ./
+	go test -v -run TestEnvoyProxy_8000_Zero4RsWebsocket ./
+	go test -v -run TestEnvoyProxy_8000_SolanaWebsocket ./
 
 diff:
 	git diff -U999999 origin/main | diff2html -i stdin -s side -F diff.html
