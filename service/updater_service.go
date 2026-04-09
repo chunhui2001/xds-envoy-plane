@@ -10,7 +10,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"xds-envoy/core/types"
-	"xds-envoy/core/xds_server"
 	"xds-envoy/pkg/gsql"
 	_ "xds-envoy/pkg/gsql"
 	"xds-envoy/pkg/logx"
@@ -60,7 +59,7 @@ func AddListener(data types.ListenerSpec) error {
 	return nil
 }
 
-func AddCluster(req requester.AddClusterRequest, xds_server *xds_server.XdsServer) error {
+func AddCluster(req requester.AddClusterRequest) (*types.ClusterSpec, []types.EndpointSpec, error) {
 	var payload = &types.ClusterSpec{
 		ClusterName:  req.ClusterName,
 		ServiceName:  req.ServiceName,
@@ -100,7 +99,7 @@ func AddCluster(req requester.AddClusterRequest, xds_server *xds_server.XdsServe
 	tx, err := gsql.BeginTx(ctx, dbName)
 
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 
 	// 确保事务回滚或提交
@@ -134,22 +133,16 @@ func AddCluster(req requester.AddClusterRequest, xds_server *xds_server.XdsServe
 		logx.Errorf("AddCluster: Error=%+v", err)
 		tx.Rollback()
 
-		return err
+		return nil, nil, err
 	}
 
 	if err := SaveEndpoints(ctx, tx, req.ClusterName, req.IpConfigs...); err != nil {
 		tx.Rollback()
 
-		return err
+		return nil, nil, err
 	}
 
-	xds_server.Builder.AddCluster(*payload, spec...)
-
-	if strings.ToLower(req.DiscoverType) == "eds" {
-		xds_server.Builder.AddEndpoint(payload.ClusterName, spec...)
-	}
-
-	return nil
+	return payload, spec, nil
 }
 
 func SaveEndpoints(ctx context.Context, tx *sql.Tx, clusterName string, ipConfigs ...requester.IpConfig) error {
@@ -208,7 +201,7 @@ func SelectClusterByName(clusterName string) (*records.ClusterRecord, error) {
 	return row, err
 }
 
-func AddRoute(req requester.AddRouteRequest, xdsserver *xds_server.XdsServer) error {
+func AddRoute(req requester.AddRouteRequest) (string, []types.RouteSpec, error) {
 	payloads := make([]types.RouteSpec, 0)
 	maps := make(map[string]*types.RouteSpec, 0)
 
@@ -216,7 +209,7 @@ func AddRoute(req requester.AddRouteRequest, xdsserver *xds_server.XdsServer) er
 		if cl, err := SelectClusterByName(item.ClusterName); err == nil {
 			if cl == nil {
 
-				return fmt.Errorf("cluster not exists '%s'", item.ClusterName)
+				return "", nil, fmt.Errorf("cluster not exists '%s'", item.ClusterName)
 			}
 
 			if m, ok := maps[item.ClusterName]; !ok {
@@ -238,7 +231,7 @@ func AddRoute(req requester.AddRouteRequest, xdsserver *xds_server.XdsServer) er
 			}
 		} else {
 
-			return err
+			return "", nil, err
 		}
 	}
 
@@ -250,15 +243,15 @@ func AddRoute(req requester.AddRouteRequest, xdsserver *xds_server.XdsServer) er
 		_, err := SaveRoute(req.RouteName, maps)
 
 		if err != nil {
-			return err
+			return "", nil, err
 		}
 
-		xdsserver.Builder.AddRoute(req.RouteName, payloads...)
+		return req.RouteName, payloads, nil
 	} else {
 		logx.Infof("req.RouteConfigs=%s", utils.ToJsonString(req))
 	}
 
-	return nil
+	return "", nil, nil
 }
 
 func SaveRoute(routeName string, data map[string]*types.RouteSpec) (int64, error) {

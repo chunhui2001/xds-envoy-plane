@@ -24,9 +24,9 @@ func AccessLogALS() *accesslogv3.AccessLog {
 		// 👇 关键
 		AdditionalRequestHeadersToLog: []string{
 			"x-request-id",
-			"x-user-role",
-			"x-user-token",
+			"x-user-id",
 			"x-api-key",
+			"x-user-role",
 			"x-forwarded-for",
 			"user-agent",
 		},

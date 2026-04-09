@@ -16,7 +16,10 @@ import (
 	"google.golang.org/grpc/status"
 
 	"xds-envoy/entities"
+	"xds-envoy/service"
+
 	// "xds-envoy/pkg/glk"
+	"xds-envoy/pkg/glk"
 	_ "xds-envoy/pkg/glk"
 	"xds-envoy/pkg/logx"
 	"xds-envoy/pkg/redix"
@@ -61,12 +64,21 @@ func (s *AccessLogServer) StreamAccessLogs(stream als.AccessLogService_StreamAcc
 			md := prop.GetMetadata()
 			route_name := prop.GetRouteName()
 
+			_user_id := headers["x-user-id"]
 			_role := headers["x-user-role"]
 			_service_name := headers["x-service-name"]
 
 			meta := logEntry.GetCommonProperties().GetMetadata()
 			rpcMeta := meta.GetFilterMetadata()["rpc"]
 			rpc_method := rpcMeta.GetFields()["method"].GetStringValue()
+
+			if _user_id == "" && md != nil {
+				filterMd := md.GetFilterMetadata()
+
+				if extAuthzMd, ok := filterMd["envoy.filters.http.ext_authz"]; ok {
+					_role = extAuthzMd.GetFields()["user_id"].GetStringValue()
+				}
+			}
 
 			if _role == "" && md != nil {
 				filterMd := md.GetFilterMetadata()
@@ -116,8 +128,8 @@ func (s *AccessLogServer) StreamAccessLogs(stream als.AccessLogService_StreamAcc
 				BytesSent:           prop.GetDownstreamWireBytesSent(),
 				BytesReceived:       prop.GetDownstreamWireBytesReceived(),
 				RequestID:           headers["x-request-id"],
+				UserID:              _user_id,
 				UserRole:            _role,
-				UserToken:           headers["x-user-token"],
 				ApiKEY:              headers["x-api-key"],
 				UserAgent:           headers["user-agent"],
 				RemoteIP:            headers["x-forwarded-for"],
@@ -183,7 +195,7 @@ func init() {
 }
 
 func processLog(item entities.AccessLogItem) {
-	userKey := item.UserToken
+	userKey := item.ApiKEY
 	day := time.Now().UTC().Format("20060102")
 
 	if userKey == "" {
@@ -279,12 +291,12 @@ func loopLogs() {
 			buffer = append(buffer, item)
 
 			if len(buffer) >= batchSize {
-				// service.InsertBuikAccessLog(glk.Client, buffer)
+				service.InsertBuikAccessLog(glk.Client, buffer)
 				buffer = buffer[:0]
 			}
 		case <-ticker.C:
 			if len(buffer) > 0 {
-				// service.InsertBuikAccessLog(glk.Client, buffer)
+				service.InsertBuikAccessLog(glk.Client, buffer)
 				buffer = buffer[:0]
 			}
 		}

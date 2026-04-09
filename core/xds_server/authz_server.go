@@ -15,25 +15,16 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/structpb"
 
+	"xds-envoy/entities"
 	"xds-envoy/pkg/logx"
 	"xds-envoy/pkg/utils"
+	"xds-envoy/service"
 )
 
 func NewAuthorizationServer(port int) *AuthorizationServer {
 	log.Printf("🖥️  AuthorizationServer listening on %d", port)
 
 	return &AuthorizationServer{}
-}
-
-type UserInfo struct {
-	Principal string
-	Service   string
-	UserID    string
-	ApiKEY    string
-	UserToken string
-	UserRole  string
-	Path      string
-	Authority string
 }
 
 type AuthorizationServer struct {
@@ -44,10 +35,25 @@ func (s *AuthorizationServer) Check(
 	ctx context.Context,
 	req *authv3.CheckRequest,
 ) (*authv3.CheckResponse, error) {
+	// principal := attrs.GetSource().GetPrincipal() // mTLS 身份（SPIFFE）
+	authority := ""
+	path := ""
+	attrs := req.GetAttributes()
+
+	if attrs != nil {
+		httpReq := attrs.GetRequest().GetHttp()
+
+		if httpReq != nil {
+			authority = httpReq.GetHeaders()[":authority"]
+		}
+
+		path = httpReq.Path
+	}
+
 	userInfo, err := applyUserInfo(req)
 
 	if utils.SampleLog(100) {
-		logx.Infof("principal=%s, authority=%s, userId=%s, userRole=%s, userToken=%s, apiKey=%s, service=%s, path=%s", userInfo.Principal, userInfo.Authority, userInfo.UserID, userInfo.UserRole, userInfo.UserToken, userInfo.ApiKEY, userInfo.Service, userInfo.Path)
+		logx.Infof("authority=%s, userId=%s, userRole=%s, userToken=%s, apiKey=%s, service=%s, path=%s", authority, userInfo.UserID, userInfo.UserRole, userInfo.UserToken, userInfo.ApiKEY, userInfo.Service, path)
 	}
 
 	if err != nil {
@@ -58,35 +64,26 @@ func (s *AuthorizationServer) Check(
 	return allow(userInfo)
 }
 
-func applyUserInfo(req *authv3.CheckRequest) (*UserInfo, error) {
+func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 	attrs := req.GetAttributes()
 
 	if attrs == nil {
-		return &UserInfo{
+		return &entities.UserInfo{
 			UserRole: "role_anonymous",
 		}, nil
 	}
 
-	headers := map[string]string{}
 	httpReq := attrs.GetRequest().GetHttp()
 
-	if httpReq != nil {
-		headers = httpReq.GetHeaders()
-	}
-
-	principal := attrs.GetSource().GetPrincipal() // mTLS 身份（SPIFFE）
-
-	// path := httpReq.Path
 	path := httpReq.GetHeaders()[":path"]
 	user_token := httpReq.GetHeaders()["authorization"]
-	authority := headers[":authority"]
+	network := httpReq.GetHeaders()["network"]
 
-	userInfo := &UserInfo{
-		UserToken: user_token,
-		Principal: principal,
-		Path:      path,
-		Authority: authority,
-		UserRole:  "role_anonymous",
+	userInfo := &entities.UserInfo{
+		UserID:   "0",
+		ApiKEY:   user_token,
+		Network:  network,
+		UserRole: "role_anonymous",
 	}
 
 	md := attrs.GetRouteMetadataContext().GetFilterMetadata() // 元数据
@@ -100,46 +97,58 @@ func applyUserInfo(req *authv3.CheckRequest) (*UserInfo, error) {
 	fields := meta.GetFields()
 	userInfo.Service = fields["service_name"].GetStringValue()
 
-	if userInfo.Service == "infura_service" {
+	if userInfo.Service == "infura_service" && userInfo.ApiKEY == "" {
 		// /eth-mainnet-full/ddd
 		// /eth-mainnet-full/ddd?asdf=asd
-		// /{chainType}/{apiKey}?asdf=asd
+		// /{network}/{apiKey}?asdf=asd
 		u, _ := url.Parse(path)
 
 		re := regexp.MustCompile(`^/([^/]+)/([^/]+)$`)
 		matches := re.FindStringSubmatch(u.Path)
 
 		if len(matches) != 3 {
+			logx.Infof("401 Unauthorized")
 
 			return userInfo, errors.New("401 Unauthorized")
 		}
 
-		// chainType := matches[1]
+		userInfo.Network = matches[1]
 		userInfo.ApiKEY = matches[2]
 	}
 
-	if userInfo.ApiKEY != "" {
-		// 根据 apiKey 查询 userid
-		userInfo.UserRole = "role_normal"
+	if userInfo.Service == "infura_service" && userInfo.ApiKEY == "" {
+		logx.Infof("401 Unauthorized")
+
+		return userInfo, errors.New("401 Unauthorized")
 	}
 
-	if userInfo.UserToken != "" {
-		// 根据 userToken 查询 userid
-		// 根据jwt验证用户并查询用户角色, 由上游服务根据角色验证
-		// TODO
-		userInfo.UserRole = "role_normal"
+	if userInfo.Service == "infura_service" && userInfo.ApiKEY != "" {
+		// 根据 apiKey 查询 userid
+		if user, err := service.QueryUserByApiKey(userInfo.ApiKEY, userInfo.Network); err != nil {
+			logx.Infof("401 Unauthorized")
+
+			return userInfo, errors.New("401 Unauthorized")
+		} else if user != nil {
+			userInfo.UserID = user.UserID
+			userInfo.UserRole = user.UserRole
+		} else {
+			logx.Infof("401 Unauthorized")
+
+			return userInfo, errors.New("401 Unauthorized")
+		}
 	}
 
 	return userInfo, nil
 }
 
-func allow(userInfo *UserInfo) (*authv3.CheckResponse, error) {
+func allow(userInfo *entities.UserInfo) (*authv3.CheckResponse, error) {
 	return &authv3.CheckResponse{
 		Status: &status.Status{
 			Code: int32(codes.OK),
 		},
 		DynamicMetadata: &structpb.Struct{
 			Fields: map[string]*structpb.Value{
+				"user_id":      structpb.NewStringValue(userInfo.UserID),
 				"user_role":    structpb.NewStringValue(userInfo.UserRole),
 				"service_name": structpb.NewStringValue(userInfo.Service),
 			},
@@ -149,15 +158,8 @@ func allow(userInfo *UserInfo) (*authv3.CheckResponse, error) {
 				Headers: []*corev3.HeaderValueOption{
 					{
 						Header: &corev3.HeaderValue{
-							Key:   "x-user-role",
-							Value: userInfo.UserRole,
-						},
-						AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD, // 覆盖而不是追加
-					},
-					{
-						Header: &corev3.HeaderValue{
-							Key:   "x-user-token",
-							Value: userInfo.UserToken,
+							Key:   "x-user-id",
+							Value: userInfo.UserID,
 						},
 						AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD,
 					},
@@ -168,19 +170,27 @@ func allow(userInfo *UserInfo) (*authv3.CheckResponse, error) {
 						},
 						AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD,
 					},
+					{
+						Header: &corev3.HeaderValue{
+							Key:   "x-user-role",
+							Value: userInfo.UserRole,
+						},
+						AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD, // 覆盖而不是追加
+					},
 				},
 			},
 		},
 	}, nil
 }
 
-func deny(msg string, userInfo *UserInfo, code int32) (*authv3.CheckResponse, error) {
+func deny(msg string, userInfo *entities.UserInfo, code int32) (*authv3.CheckResponse, error) {
 	return &authv3.CheckResponse{
 		Status: &status.Status{
 			Code: int32(codes.PermissionDenied),
 		},
 		DynamicMetadata: &structpb.Struct{
 			Fields: map[string]*structpb.Value{
+				"user_id":      structpb.NewStringValue(userInfo.UserID),
 				"user_role":    structpb.NewStringValue(userInfo.UserRole),
 				"service_name": structpb.NewStringValue(userInfo.Service),
 			},

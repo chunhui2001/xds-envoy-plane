@@ -1,6 +1,8 @@
 package controllers
 
 import (
+	"strings"
+
 	"github.com/gin-gonic/gin"
 
 	"xds-envoy/core/types"
@@ -91,7 +93,13 @@ func AddClusterPost(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
-	if err := service.AddCluster(req, xds_server); err == nil {
+	if payload, spec, err := service.AddCluster(req); err == nil {
+		xds_server.Builder.AddCluster(*payload, spec...)
+
+		if strings.ToLower(req.DiscoverType) == "eds" {
+			xds_server.Builder.AddEndpoint(payload.ClusterName, spec...)
+		}
+
 		xds_server.Builder.PushSnapshot(tenantID)
 
 		c.OK(true)
@@ -135,10 +143,12 @@ func AddRoutePost(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
-	if err := service.AddRoute(req, xds_server); err != nil {
+	if routeName, payloads, err := service.AddRoute(req); err != nil {
 		c.Failc(500, "%+v", err)
 
 		return
+	} else if routeName != "" {
+		xds_server.Builder.AddRoute(routeName, payloads...)
 	}
 
 	xds_server.Builder.PushSnapshot(tenantID)

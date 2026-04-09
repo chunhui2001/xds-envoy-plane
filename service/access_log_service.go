@@ -56,7 +56,7 @@ INSERT INTO access_log_daily
 	for _, log := range items {
 		batch.Append(
 			log.StartTime.UTC().Format("2006-01-02"),
-			utils.Default(log.UserToken, ""),
+			utils.Default(log.UserID, ""),
 			utils.Default(log.RemoteIP, ""),
 			log.ServiceName,
 			log.RouteName,

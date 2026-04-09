@@ -1,0 +1,33 @@
+
+## 安装Docker Compose
+# curl -L https://github.com/docker/compose/releases/download/1.24.1/docker-compose-`uname -s`-`uname -m` > /usr/local/bin/docker-compose
+# chmod +x /usr/local/bin/docker-compose
+# docker-compose --version
+# docker-compose up -d
+networks:
+  br0:
+    external: true
+
+services:
+  xds-envoy:
+    container_name: xds-envoy
+    image: chunhui2001/ubuntu_25.10:golang_1.26
+    hostname: xds-envoy
+    restart: always
+    ports:
+      - "18230:8000"
+    environment:
+      - TZ=UTC
+      #- TZ=Asia/Shanghai
+      - WORK_ROOT=/app/xds-envoy
+    #entrypoint: ["/bin/sh", "-c", "while true; do echo 1 >/dev/null 2>/dev/null; sleep 1; done"]
+    entrypoint: ["/app/xds-envoy/xds-envoy-linux-amd64", "-c", "/app/xds-envoy/config/bootstrap-docker.yaml"]
+    volumes:
+      - ${PWD}/config/bootstrap-docker.yaml:/app/xds-envoy/config/bootstrap-docker.yaml:ro
+      - ${PWD}/views:/app/xds-envoy/views:ro
+      - ${PWD}/META-INF:/app/xds-envoy/META-INF:ro
+      - ${PWD}/RichMedias:/app/xds-envoy/RichMedias:ro
+      - ${PWD}/dist/xds-envoy-linux-amd64:/app/xds-envoy/xds-envoy-linux-amd64:ro
+    networks:
+      br0:
+        ipv4_address: 172.16.197.218

@@ -3,6 +3,7 @@ package request
 import (
 	"fmt"
 	"time"
+	"xds-envoy/pkg/cli"
 
 	"github.com/gin-gonic/gin"
 )
@@ -51,7 +52,11 @@ func (c *Context) Text(s any) {
 }
 
 func (c *Context) Render(code int, name string, data map[string]any) {
-	data["now"] = time.Now().UnixNano()
+	if cli.Time == "" {
+		data["now"] = time.Now().UnixNano()
+	} else {
+		data["now"] = cli.Time
+	}
 
 	c.HTML(code, name, data)
 }

@@ -6,6 +6,18 @@ import (
 	"xds-envoy/pkg/utils"
 )
 
+type UserInfo struct {
+	// Principal string
+	Service   string
+	UserID    string
+	ApiKEY    string
+	Network   string
+	UserToken string
+	UserRole  string
+	// Path      string
+	// Authority string
+}
+
 // 每个 Envoy 的状态
 type EnvoyInfo struct {
 	StreamID     int64
@@ -47,20 +59,21 @@ type AccessLogItem struct {
 	BytesSent           uint64
 	BytesReceived       uint64
 	RequestID           string
+	UserID              string
 	UserRole            string
-	UserToken           string
 	ApiKEY              string
 	UserAgent           string
 	RemoteIP            string
 }
 
 func (item *AccessLogItem) String() string {
-	s := fmt.Sprintf(`"%s" - "%s(%s)" → |%d(%s)|%s|%s|%s|%s|%s|RX:%s|TX:%s| "%s '%s' → '%s'"`,
+
+	s := fmt.Sprintf(`"%s" - "%s|%s" → |%d(%s)|%s|%s|%s|%s|%s|RX:%s|TX:%s| "%s '%s' → '%s'"`,
 		// item.StartTime.Format(TimeStampFormat),
 		item.RemoteIP,
 		// item.UserAgent,
-		utils.Default[string](item.UserToken, item.ApiKEY),
 		item.UserRole,
+		item.UserID,
 		item.ResponseCode,
 		item.ResponseCodeDetails,
 		item.Duration.String(),

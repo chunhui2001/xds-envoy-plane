@@ -312,7 +312,7 @@ func (p *ProcSpec) applyCache(responseHeaders []*corev3.HeaderValueOption) {
 		var status int
 		foundStatus := false
 
-		for _, h := range responseHeaders {
+		for _, h := range p.ResponseHeaders {
 			if h.Header.Key == ":status" {
 				if s, err := strconv.Atoi(string(h.Header.GetRawValue())); err == nil {
 					status = s

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"strings"
 	"xds-envoy/core/types"
 	"xds-envoy/core/xds_server"
 	"xds-envoy/pkg/request"
@@ -88,7 +89,12 @@ func AddCluster(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
-	if err := service.AddCluster(req, xds_server); err == nil {
+	if payload, spec, err := service.AddCluster(req); err == nil {
+		xds_server.Builder.AddCluster(*payload, spec...)
+
+		if strings.ToLower(req.DiscoverType) == "eds" {
+			xds_server.Builder.AddEndpoint(payload.ClusterName, spec...)
+		}
 
 		c.OK(true)
 	} else {
@@ -231,10 +237,12 @@ func AddRoute(c *request.Context, xds *xds_server.XdsServer) {
 		return
 	}
 
-	if err := service.AddRoute(req, xds); err != nil {
+	if routeName, payloads, err := service.AddRoute(req); err != nil {
 		c.Failc(500, "%+v", err)
 
 		return
+	} else if routeName != "" {
+		xds.Builder.AddRoute(routeName, payloads...)
 	}
 
 	c.OK(true)

@@ -17,7 +17,7 @@ import (
 
 // grpcurl -plaintext localhost:10011 list
 // grpcurl -plaintext  -H "authorization: Bearer my-secret-key" -H "network: /cosmon-mainnet-full" -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:19151 rpc.Greeter/SayHello
-// grpcurl -plaintext  -H "authorization: Bearer my-secret-key" -H "network: /zero4go-mainnet-full" -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:19936 rpc.Greeter/SayHello
+// grpcurl -plaintext  -H "authorization: Bearer uTpmo5RJXL4DCejsLQiWnpL7Bd933LIuDDy" -H "network: /zero4go-mainnet-full" -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:19936 rpc.Greeter/SayHello
 // go test -v -run TestEnvoyProxy_8000_AddZero4GoGrpc ./
 func TestEnvoyProxy_8000_AddZero4GoGrpc(t *testing.T) {
 	if code, _, err := httpx.HttpDo(
@@ -26,7 +26,7 @@ func TestEnvoyProxy_8000_AddZero4GoGrpc(t *testing.T) {
 		"http://localhost:8000/add-cluster/tenant-0",
 		[]byte(`{
 		    "cluster_name": "zero4go_grpc_cluster",
-		    "service_name": "zero4go_grpc_service",
+		    "service_name": "infura_service",
 		    "discover_type": "EDS",
 		    "protocol": "gRPC",
 			"health_check_uri":"/info",
@@ -155,7 +155,7 @@ func TestEnvoyProxy_8000_Zero4RsWebsocket(t *testing.T) {
 // wscat --no-check -c http://localhost:19936/solana-mainnet-full/afd
 // { "jsonrpc": "2.0", "id": 1, "method": "slotSubscribe" }
 func TestEnvoyProxy_8000_SolanaWebsocket(t *testing.T) {
-	wsURL := "ws" + strings.TrimPrefix("http://localhost:19936/solana-mainnet-full/afd", "http")
+	wsURL := "ws" + strings.TrimPrefix("http://localhost:19936/solana-mainnet-full/0s6Hzc5sxMH9W3RSqhOmyW4355qJSYq6aY9", "http")
 	c, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
 
 	require.NoError(t, err)

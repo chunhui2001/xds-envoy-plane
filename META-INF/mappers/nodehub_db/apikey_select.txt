@@ -1,0 +1,3 @@
+{{ $CTX := $.CTX }}
+
+select * from t_api_keys where f_key_value={{ sql_bind .api_key $CTX }};

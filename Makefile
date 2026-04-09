@@ -4,6 +4,9 @@ ROOT_DIR:=$(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 APP_NAME 	?=xds-envoy
 zone 		?=UTC
 #zone 		?=Asia/Shanghai
+GIT_HASH 	?=$(shell git rev-parse HEAD)
+COMMITER 	?=$(shell git log -1 --pretty=format:'%ae')
+TIME 		?=$(shell date +%s)
 
 CGO_ENABLED ?=0
 GOPROXY 	?=go env -w GO111MODULE=on && go env -w GOPROXY=https://goproxy.cn,direct
@@ -38,10 +41,10 @@ run: fmt
 	TZ=$(zone) go run -trimpath . -c ./config/bootstrap.yaml
 
 Built1:
-	env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -o ./dist/$(APP_NAME)-darwin-amd64 ./main.go
+	env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy/pkg/cli.Name=$(APP_NAME) -X xds-envoy/pkg/cli.Author=$(COMMITER) -X xds-envoy/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-darwin-amd64 ./main.go
 
 Built2:
-	env GOOS=linux  GOARCH=amd64 CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w" -o ./dist/$(APP_NAME)-linux-amd64 ./main.go
+	env GOOS=linux  GOARCH=amd64 CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy/pkg/cli.Name=$(APP_NAME) -X xds-envoy/pkg/cli.Author=$(COMMITER) -X xds-envoy/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-linux-amd64 ./main.go
 
 Build:
 	docker run --platform linux/amd64 --rm -it -v $(PWD):/app:rw --name build_$(APP_NAME) chunhui2001/ubuntu_25.10:golang_1.26 /bin/bash -c 'cd /app && make -f Makefile Built2' -m 4g
@@ -67,15 +70,23 @@ envoy_run:
 ngrok_run:
 	ngrok start --config=./ngrok.yml xds_plane
 
+br0:
+	@docker network inspect br0 \
+	| jq -r '.[0].Containers[] | "\(.Name) \(.IPv4Address)"' \
+	| sed 's#/.*##' \
+	| awk '{print $$2, $$1}' \
+	| sort -t. -k1,1n -k2,2n -k3,3n -k4,4n \
+	| awk 'BEGIN { print "+----------------------+-------------------+"; print "| Container Name       | IP Address        |"; print "+----------------------+-------------------+" } { printf("| %-20s | %-17s |\n", $$2, $$1) } END { print "+----------------------+-------------------+" }'
+
 ssl_sni:
 	openssl s_client -connect $(name):443 -servername $(name)
 
 test1:
 	go clean -testcache
 	@#go test -v -run TestEnvoyProxy_* ./
-	@#go test -v -run TestEnvoyProxy_8000_AddZero4Go ./
-	@#go test -v -run TestEnvoyProxy_8000_AddZero4Rs ./
-	@#go test -v -run TestEnvoyProxy_8000_AddZero4GoGrpc ./
+	go test -v -run TestEnvoyProxy_8000_AddZero4Go ./
+	go test -v -run TestEnvoyProxy_8000_AddZero4Rs ./
+	go test -v -run TestEnvoyProxy_8000_AddZero4GoGrpc ./
 	go test -v -run TestEnvoyProxy_19873_AddInfuraService ./
 
 test2:
