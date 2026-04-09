@@ -2,40 +2,179 @@ package main
 
 import (
 	"context"
-	// "log"
+	"encoding/json"
+	"strings"
+
 	"net/http"
 	"testing"
 
 	"github.com/alecthomas/assert/v2"
-	// "github.com/stretchr/testify/require"
-	// "google.golang.org/grpc"
-	// "google.golang.org/grpc/credentials/insecure"
-
-	// pb "github.com/chunhui2001/zero4go/rpc/gen"
+	"github.com/gorilla/websocket"
+	"github.com/stretchr/testify/require"
 
 	"xds-envoy/pkg/httpx"
 )
 
-// // grpcurl -plaintext localhost:10011 list
-// // grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10004 rpc.Greeter/SayHello
-// // go test -v -run TestEnvoyProxy_10012_Grpc ./
-// func TestEnvoyProxy_10012_Grpc(t *testing.T) {
-// 	conn, err := grpc.NewClient("localhost:19181",
-// 		grpc.WithTransportCredentials(insecure.NewCredentials()),
-// 	)
+// grpcurl -plaintext localhost:10011 list
+// grpcurl -plaintext  -H "authorization: Bearer my-secret-key" -H "network: cosmos" -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:19151 rpc.Greeter/SayHello
+// go test -v -run TestEnvoyProxy_8000_AddZero4GoGrpc ./
+func TestEnvoyProxy_8000_AddZero4GoGrpc(t *testing.T) {
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-cluster/tenant-0",
+		[]byte(`{
+		    "cluster_name": "zero4go_grpc_cluster",
+		    "service_name": "zero4go_grpc_service",
+		    "discover_type": "EDS",
+		    "protocol": "gRPC",
+			"health_check_uri":"/info",
+			"health_check_enable":false
+		}`),
+	); err != nil {
+		t.Fatalf("request AddZero4GoGrpc-add-cluster failed: %v", err)
 
-// 	require.NoError(t, err)
+		assert.Equal(t, http.StatusOK, code)
+	}
 
-// 	defer conn.Close()
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-endpoint/tenant-0/zero4go_grpc_cluster",
+		[]byte(`{
+		    "socket_address": "127.0.0.1",
+		    "port_value": 51051,
+		    "load_balancing_weight": 100
+		}`),
+	); err != nil {
+		t.Fatalf("request AddZero4GoGrpc-add-endpoint failed: %v", err)
 
-// 	client := pb.NewGreeterClient(conn)
-// 	resp, err := client.SayHello(context.Background(), &pb.HelloRequest{Name: "keesh2"})
-// 	require.NoError(t, err)
+		assert.Equal(t, http.StatusOK, code)
+	}
 
-// 	log.Printf("TestEnvoyProxy_10012_Grpc: message=%s", resp.Message)
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-route/tenant-0",
+		[]byte(`{
+		  "route_name": "zero4go_grpc_route",
+		  "route_configs": [
+		    {
+		      "cluster_name": "zero4go_grpc_cluster",
+		      "match_prefix": "/cosmon-mainnet-full",
+		      "rewrite_to": ""
+		    }
+		  ]
+		}
+		`),
+	); err != nil {
+		t.Fatalf("request AddZero4GoGrpc-add-route failed: %v", err)
 
-// 	require.Equal(t, "keesh2", resp.Message)
-// }
+		assert.Equal(t, http.StatusOK, code)
+	}
+
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-listener/tenant-0",
+		[]byte(`{
+		    "listener_name": "zero4go_grpc_listener",
+		    "listener_port": 19151,
+		    "route_name": "zero4go_grpc_route"
+		}`),
+	); err != nil {
+		t.Fatalf("request AddZero4GoGrpc-add-listener failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"GET",
+		"http://localhost:8000/push-changed/tenant-0",
+		nil,
+	); err != nil {
+		t.Fatalf("request 8000_AddZero4Go-push-changed failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+}
+
+// wscat --no-check -c http://localhost:19924/stream
+// websocat -v --ping-interval=2 ws://127.0.0.1:10008/stream
+// go test -v -run TestEnvoyProxy_8000_Zero4GoWebsocket ./
+func TestEnvoyProxy_8000_Zero4GoWebsocket(t *testing.T) {
+	wsURL := "ws" + strings.TrimPrefix("http://localhost:19924/stream", "http")
+	c, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+
+	require.NoError(t, err)
+
+	defer c.Close()
+
+	// require.NoError(t, c.WriteMessage(websocket.TextMessage, []byte("hi")))
+	_, msg, err2 := c.ReadMessage()
+
+	require.NoError(t, err2)
+
+	var m map[string]any
+
+	if err := json.Unmarshal(msg, &m); err != nil {
+		require.NoError(t, err)
+	}
+
+	require.Equal(t, "CONNECTED", m["ty"])
+}
+
+// wscat --no-check -c http://localhost:19925/devstream/ws
+// wscat --no-check -c http://localhost:19925/websocat/echo/ws
+// {"ty":"Subscribe","data":{"channel":"ServerTime"}}
+// go test -v -run TestEnvoyProxy_8000_Zero4GoWebsocket ./
+func TestEnvoyProxy_8000_Zero4RsWebsocket(t *testing.T) {
+	wsURL := "ws" + strings.TrimPrefix("http://localhost:19925/websocat/echo/ws", "http")
+	c, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+
+	require.NoError(t, err)
+
+	defer c.Close()
+
+	// require.NoError(t, c.WriteMessage(websocket.TextMessage, []byte("hi")))
+	_, msg, err2 := c.ReadMessage()
+
+	require.NoError(t, err2)
+
+	var m map[string]any
+
+	if err := json.Unmarshal(msg, &m); err != nil {
+		require.NoError(t, err)
+	}
+
+	require.Equal(t, "Connected", m["ty"])
+}
+
+// wscat --no-check -c http://localhost:19936/solana-mainnet-full/afd
+// { "jsonrpc": "2.0", "id": 1, "method": "slotSubscribe" }
+func TestEnvoyProxy_8000_SolanaWebsocket(t *testing.T) {
+	wsURL := "ws" + strings.TrimPrefix("http://localhost:19936/solana-mainnet-full/afd", "http")
+	c, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+
+	require.NoError(t, err)
+
+	defer c.Close()
+
+	require.NoError(t, c.WriteMessage(websocket.TextMessage, []byte("hi")))
+	_, msg, err2 := c.ReadMessage()
+
+	require.NoError(t, err2)
+
+	var m map[string]any
+
+	if err := json.Unmarshal(msg, &m); err != nil {
+		require.NoError(t, err)
+	}
+
+	require.Equal(t, "2.0", m["jsonrpc"])
+	require.NotNil(t, m["error"])
+}
 
 // go test -v -run TestEnvoyProxy_8000_AddZero4Go ./
 func TestEnvoyProxy_8000_AddZero4Go(t *testing.T) {

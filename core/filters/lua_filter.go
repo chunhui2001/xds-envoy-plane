@@ -19,9 +19,9 @@ function envoy_on_request(request_handle)
     return
   end
 
-  -- 只处理 JSON RPC
   -- local content_type = headers:get("content-type")
-  -- if content_type == nil or not string.find(content_type, "application/json") then
+  -- -- gRPC 请求直接跳过
+  -- if content_type ~= nil and string.find(content_type, "application/grpc") then
   --   return
   -- end
 

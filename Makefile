@@ -74,7 +74,11 @@ test1:
 	go clean -testcache
 	@#go test -v -run TestEnvoyProxy_* ./
 	@#go test -v -run TestEnvoyProxy_8000_AddZero4Go ./
-	go test -v -run TestEnvoyProxy_8000_AddZero4Rs ./
+	@#go test -v -run TestEnvoyProxy_8000_AddZero4Rs ./
+	@#go test -v -run TestEnvoyProxy_8000_AddZero4GoGrpc ./
+	@#go test -v -run TestEnvoyProxy_8000_Zero4GoWebsocket ./
+	@#go test -v -run TestEnvoyProxy_8000_Zero4RsWebsocket ./
+	go test -v -run TestEnvoyProxy_8000_SolanaWebsocket ./
 	@#go test -v -run TestEnvoyProxy_19873_AddInfuraService ./
 
 test2:

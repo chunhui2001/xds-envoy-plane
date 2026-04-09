@@ -5,8 +5,14 @@ import (
 
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	routepb "github.com/envoyproxy/go-control-plane/envoy/config/route/v3"
+	luapb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/lua/v3"
 	matcherv3 "github.com/envoyproxy/go-control-plane/envoy/type/matcher/v3"
 	typev3 "github.com/envoyproxy/go-control-plane/envoy/type/v3"
+	// fextprocv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/ext_proc/v3"
+	// extauthzv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/ext_authz/v3"
+
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
@@ -18,22 +24,55 @@ import (
 func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfiguration {
 	routes := make([]*routepb.Route, 0)
 
+	// BuildGrpcRoute("zero4go_grpc_cluster"),
+	// BuildJsonRoute("jsonrpc_cluster"),
+
 	for _, spec := range specs {
 		for prefix, rewrite := range spec.RouteMapping {
-			_match := &routepb.RouteMatch{
-				PathSpecifier: &routepb.RouteMatch_Prefix{
+			_match := &routepb.RouteMatch{}
+
+			if spec.Protocol == types.ProtoGRPC {
+				_match.Grpc = &routepb.RouteMatch_GrpcRouteMatchOptions{} // 只匹配 gRPC 请求
+				_match.PathSpecifier = &routepb.RouteMatch_Prefix{
+					Prefix: "/",
+				}
+
+				_match.Headers = append(
+					_match.Headers,
+					&routepb.HeaderMatcher{
+						Name: "network",
+						HeaderMatchSpecifier: &routepb.HeaderMatcher_ExactMatch{
+							ExactMatch: prefix,
+						},
+					},
+				)
+			} else {
+				_match.PathSpecifier = &routepb.RouteMatch_Prefix{
 					Prefix: prefix,
-				},
+				}
 			}
 
 			if len(spec.Headers) > 0 {
+				// 只有 apikey=my-secret-key 才匹配该 route
+				// Headers: []*routepb.HeaderMatcher{
+				// 	{
+				// 		Name: "apikey",
+				// 		HeaderMatchSpecifier: &routepb.HeaderMatcher_ExactMatch{
+				// 			ExactMatch: "my-secret-key",
+				// 		},
+				// 	},
+				// },
 				for k, v := range spec.Headers {
 					_match.Headers = append(
 						_match.Headers,
 						&routepb.HeaderMatcher{
 							Name: k,
-							HeaderMatchSpecifier: &routepb.HeaderMatcher_ExactMatch{
-								ExactMatch: v,
+							HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
+								StringMatch: &matcherv3.StringMatcher{
+									MatchPattern: &matcherv3.StringMatcher_Prefix{
+										Prefix: v,
+									},
+								},
 							},
 						},
 					)
@@ -127,6 +166,32 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 				}
 			}
 
+			if spec.Protocol == types.ProtoGRPC {
+				_route.TypedPerFilterConfig = map[string]*anypb.Any{
+					// "envoy.filters.http.ext_authz": NewPb(
+					// 	&extauthzv3.ExtAuthzPerRoute{
+					// 		Override: &extauthzv3.ExtAuthzPerRoute_Disabled{
+					// 			Disabled: true,
+					// 		},
+					// 	},
+					// ),
+					// "envoy.filters.http.ext_proc": NewPb(
+					// 	&fextprocv3.ExtProcPerRoute{
+					// 		Override: &fextprocv3.ExtProcPerRoute_Disabled{
+					// 			Disabled: true,
+					// 		},
+					// 	},
+					// ),
+					"envoy.filters.http.lua": NewPb(
+						&luapb.LuaPerRoute{
+							Override: &luapb.LuaPerRoute_Disabled{
+								Disabled: true,
+							},
+						},
+					),
+				}
+			}
+
 			routes = append(routes, _route)
 		}
 	}
@@ -145,6 +210,12 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 	logx.Infof("📡 Added Route: Name=%s, specs=%+v", routeName, specs)
 
 	return route
+}
+
+func NewPb(src proto.Message) *anypb.Any {
+	any, _ := anypb.New(src)
+
+	return any
 }
 
 // 开启 RateLimit descriptor
