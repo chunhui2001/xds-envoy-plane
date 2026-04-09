@@ -16,7 +16,8 @@ import (
 )
 
 // grpcurl -plaintext localhost:10011 list
-// grpcurl -plaintext  -H "authorization: Bearer my-secret-key" -H "network: cosmos" -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:19151 rpc.Greeter/SayHello
+// grpcurl -plaintext  -H "authorization: Bearer my-secret-key" -H "network: /cosmon-mainnet-full" -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:19151 rpc.Greeter/SayHello
+// grpcurl -plaintext  -H "authorization: Bearer my-secret-key" -H "network: /zero4go-mainnet-full" -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:19936 rpc.Greeter/SayHello
 // go test -v -run TestEnvoyProxy_8000_AddZero4GoGrpc ./
 func TestEnvoyProxy_8000_AddZero4GoGrpc(t *testing.T) {
 	if code, _, err := httpx.HttpDo(
@@ -420,6 +421,11 @@ func TestEnvoyProxy_19873_AddInfuraService(t *testing.T) {
 		      "cluster_name": "solana_mainnet_cluster",
 		      "match_prefix": "/solana-mainnet-full",
         	  "rewrite_to": "/"
+		    },
+		    {
+		      "cluster_name": "zero4go_grpc_cluster",
+		      "match_prefix": "/zero4go-mainnet-full",
+        	  "rewrite_to": ""
 		    }
 		  ]
 		}
