@@ -1,0 +1,7 @@
+{{ $CTX := $.CTX }}
+
+select
+    *
+from
+    t_routes
+;

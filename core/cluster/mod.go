@@ -2,6 +2,7 @@ package cluster
 
 import (
 	"path/filepath"
+	"strings"
 	"time"
 
 	clusterpb "github.com/envoyproxy/go-control-plane/envoy/config/cluster/v3"
@@ -44,7 +45,7 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		}
 	}
 
-	if spec.DiscoverType == "dns" {
+	if strings.ToLower(spec.DiscoverType) == "dns" {
 		cl.ClusterDiscoveryType = &clusterpb.Cluster_Type{
 			Type: clusterpb.Cluster_LOGICAL_DNS,
 		}
@@ -65,7 +66,7 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		}
 	}
 
-	if spec.DiscoverType == "eds" {
+	if strings.ToLower(spec.DiscoverType) == "eds" {
 		cl.ClusterDiscoveryType = &clusterpb.Cluster_Type{
 			Type: clusterpb.Cluster_EDS,
 		}
@@ -146,7 +147,7 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		}
 	}
 
-	logx.Infof("⚖️ Added Cluster: Name=%s, Host=%s, Port=%d, healthLogPath=%s", spec.ClusterName, spec.Host, spec.Port, healthLogPath)
+	logx.Infof("⚖️ Added Cluster: Name=%s, DiscoverType=%s, Host=%s, Port=%d, healthLogPath=%s", spec.ClusterName, spec.DiscoverType, spec.Host, spec.Port, healthLogPath)
 
 	return cl
 }

@@ -10,6 +10,7 @@ import (
 	"xds-envoy/core/types"
 	"xds-envoy/pkg/conf"
 	"xds-envoy/pkg/logx"
+	"xds-envoy/service"
 )
 
 var etcdCli *etcdv3.Client
@@ -52,91 +53,152 @@ func WatchChange(nodeID string) {
 }
 
 func Bootstrap(nodeID string, x *XdsServer) {
-	x.Builder.AddCluster(
-		types.ClusterSpec{
-			ClusterName:  "access_log_cluster",
-			Host:         "127.0.0.1",
-			Port:         18100,
-			Protocol:     types.ProtoGRPC,
-			DiscoverType: "dns",
-		},
-	)
+	loadClusters(conf.Conf.Clusters, x)
+	loadListener(conf.Conf.Listeners, x)
 
-	x.Builder.AddCluster(
-		types.ClusterSpec{
-			ClusterName:  "ext-authz-cluster",
-			Host:         "127.0.0.1",
-			Port:         18100,
-			Protocol:     types.ProtoGRPC,
-			DiscoverType: "dns",
-		},
-	)
+	// 从数据库加载
+	if clusters, _ := service.SelectClusters(); clusters != nil {
+		loadClusters(clusters, x)
+	}
 
-	x.Builder.AddCluster(
-		types.ClusterSpec{
-			ClusterName:  "rls-cluster",
-			Host:         "127.0.0.1",
-			Port:         18100,
-			Protocol:     types.ProtoGRPC,
-			DiscoverType: "dns",
-		},
-	)
-
-	x.Builder.AddCluster(
-		types.ClusterSpec{
-			ClusterName:  "ext-proc-cluster",
-			Host:         "127.0.0.1",
-			Port:         18100,
-			Protocol:     types.ProtoGRPC,
-			DiscoverType: "dns",
-		},
-	)
-
-	x.Builder.AddCluster(
-		types.ClusterSpec{
-			ClusterName:  "shadow-service",
-			Host:         "127.0.0.1",
-			Port:         16374,
-			Protocol:     types.ProtoHTTP,
-			DiscoverType: "dns",
-		},
-	)
-
-	x.Builder.AddDirectListener(
-		types.ListenerSpec{
-			Name: "direct_listener", RouteName: "direct_route", Port: 10090,
-		},
-		map[string]string{
-			"/direct1": "Hello from Envoy Direct Response xDS!1",
-		},
-	)
-
-	x.Builder.AddRDsListener(
-		types.ListenerSpec{
-			Name: "httporg_listener", RouteName: "httporg_route", Port: 10092,
-		},
-	)
-
-	x.Builder.AddCluster(
-		types.ClusterSpec{
-			ClusterName:  "httporg_cluster",
-			Host:         "httpbin.org",
-			Port:         443,
-			Protocol:     types.ProtoHTTPs,
-			DiscoverType: "dns",
-		},
-	)
-
-	x.Builder.AddRoute(
-		"httporg_route",
-		types.RouteSpec{
-			Cluster:  "httporg_cluster",
-			Protocol: types.ProtoHTTPs,
-			RouteMapping: map[string]string{
-				"/get1": "/get",
-			},
-		},
-	)
+	// 从数据库加载
+	if routes, _ := service.SelectRoutes(); routes != nil {
+		for lisName, route := range routes {
+			x.Builder.AddRoute(
+				lisName,
+				route...,
+			)
+		}
+	}
 
 	x.Builder.PushSnapshot(nodeID)
+}
+
+func loadClusters(clusters []conf.ClusterConf, x *XdsServer) {
+	for _, cls := range clusters {
+		endpoints := make([]types.EndpointSpec, 0)
+
+		for _, edpt := range cls.Endpoints {
+			endpoints = append(
+				endpoints,
+				types.EndpointSpec{
+					Address:   edpt.Host,
+					PortValue: uint32(edpt.Port),
+					Weight:    uint32(edpt.Weight),
+				},
+			)
+		}
+
+		var healthCheck *types.HealthCheckSpec
+
+		if cls.HealthCheck != nil {
+			healthCheck = &types.HealthCheckSpec{
+				URi:    cls.HealthCheck.Path,
+				Enable: cls.HealthCheck.Enable,
+				Log:    "/tmp/logs/health.log",
+			}
+		}
+
+		x.Builder.AddCluster(
+			types.ClusterSpec{
+				ClusterName:  cls.ClusterName,
+				Host:         cls.HostName,
+				Port:         uint32(cls.Port),
+				Protocol:     types.Protocol(cls.Protocol),
+				DiscoverType: cls.DiscoverType,
+				SNI:          cls.HostWriteLiteral,
+				HealthCheck:  healthCheck,
+			},
+			endpoints...,
+		)
+	}
+}
+
+func loadListener(listeners []conf.ListenerConf, x *XdsServer) {
+	// x.Builder.AddDirectListener(
+	// 	types.ListenerSpec{
+	// 		Name: "direct_listener", RouteName: "direct_route", Port: 10090,
+	// 	},
+	// 	map[string]string{
+	// 		"/direct1": "Hello from Envoy Direct Response xDS!1",
+	// 	},
+	// )
+
+	for _, lis := range listeners {
+		if !lis.Enable {
+			continue
+		}
+
+		x.Builder.AddRDsListener(
+			types.ListenerSpec{
+				Name: lis.ListenerName, RouteName: lis.RouteName, Port: uint32(lis.ListenerPort),
+			},
+		)
+
+		routes := make([]types.RouteSpec, 0)
+
+		for _, cls := range lis.Clusters {
+			endpoints := make([]types.EndpointSpec, 0)
+
+			for _, edpt := range cls.Endpoints {
+				endpoints = append(
+					endpoints,
+					types.EndpointSpec{
+						Address:   edpt.Host,
+						PortValue: uint32(edpt.Port),
+						Weight:    uint32(edpt.Weight),
+					},
+				)
+			}
+
+			var healthCheck *types.HealthCheckSpec = nil
+
+			if cls.HealthCheck != nil {
+				healthCheck = &types.HealthCheckSpec{
+					URi:    cls.HealthCheck.Path,
+					Log:    "/tmp/logs/health.log",
+					Enable: cls.HealthCheck.Enable,
+				}
+			}
+
+			x.Builder.AddCluster(
+				types.ClusterSpec{
+					ClusterName:  cls.ClusterName,
+					ServiceName:  cls.ServiceName,
+					DiscoverType: cls.DiscoverType,
+					Protocol:     types.Protocol(cls.Protocol),
+					SNI:          cls.HostWriteLiteral,
+					Host:         cls.HostName,
+					Port:         uint32(cls.Port),
+					HealthCheck:  healthCheck,
+				},
+				endpoints...,
+			)
+
+			mapping := make(map[string]string, 0)
+
+			for _, route := range cls.Routers {
+				mapping[route.Prefix] = route.PrefixRewrite
+			}
+
+			routes = append(
+				routes,
+				types.RouteSpec{
+					Cluster:       cls.ClusterName,
+					ServiceName:   cls.ServiceName,
+					Protocol:      types.Protocol(cls.Protocol),
+					HostRewrite:   cls.HostWriteLiteral,
+					RetryPolicy:   cls.RetryPolicy,
+					MirrorCluster: cls.MirrorCluster,
+					MirrorPercent: float64(cls.MirrorPercent),
+					RouteMapping:  mapping,
+				},
+			)
+		}
+
+		x.Builder.AddRoute(
+			lis.RouteName,
+			routes...,
+		)
+	}
 }

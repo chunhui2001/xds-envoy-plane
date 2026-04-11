@@ -56,55 +56,59 @@ data_sources:
 clusters:
   - cluster_name: access_log_cluster
     host_name: ""
-    discover_type: eds
-    protocol: grpc
+    discover_type: dns
+    protocol: gRPC
     insecure_skip_verify: true
     endpoints:
       - host: 127.0.0.1
-        port: 18000
+        port: 18100
         weight: 100
-  - cluster_name: rls_server
+  - cluster_name: rls-cluster
     host_name: ""
-    discover_type: eds
-    protocol: grpc
+    discover_type: dns
+    protocol: gRPC
     insecure_skip_verify: true
     endpoints:
       - host: 127.0.0.1
-        port: 18000
+        port: 18100
         weight: 100
   - cluster_name: ext-authz-cluster
     host_name: ""
-    discover_type: eds
-    protocol: grpc
+    discover_type: dns
+    protocol: gRPC
     insecure_skip_verify: true
     endpoints:
       - host: 127.0.0.1
-        port: 18000
+        port: 18100
         weight: 100
   - cluster_name: shadow-service
     host_name: ""
-    discover_type: eds
-    protocol: http
+    discover_type: dns
+    protocol: HTTP
     insecure_skip_verify: true
     endpoints:
       - host: 127.0.0.1
-        port: 18081
+        port: 16374
         weight: 100
-  - cluster_name: ext_proc_cluster
+  - cluster_name: ext-proc-cluster
     host_name: ""
-    discover_type: eds
-    protocol: grpc
+    discover_type: dns
+    protocol: gRPC
     insecure_skip_verify: true
     endpoints:
       - host: 127.0.0.1
-        port: 18000
+        port: 18100
         weight: 100
 
 listeners:
+  - listener_name: listener_infura_mainnet
+    listener_port: 19936
+    route_name: infura_mainnet_route
+    enable: true
   - listener_name: listener_http
     listener_port: 10010
     route_name: main_route
-    grpc_enable: false
+    enable: false
     filters:
       - LuaRpcFilter
       - AuthzFilter
@@ -116,10 +120,10 @@ listeners:
       - cluster_name: envoy_site
         service_name: EnvoySiteService
         host_name: www.envoyproxy.io
+        host_write_literal: www.envoyproxy.io
         port: 443
         discover_type: dns
-        protocol: https
-        insecure_skip_verify: false
+        protocol: HTTPs
         routers:
           - prefix: "/envoy"
             prefix_rewrite: "/"
@@ -130,12 +134,13 @@ listeners:
       - cluster_name: httpbin1
         service_name: httpbin1_service
         host_name: httpbin.org
+        host_write_literal: httpbin.org
         port: 443
         sni: httpbin.org
         discover_type: dns
-        protocol: https
-        insecure_skip_verify: false
+        protocol: HTTPs
         retry_policy: 5xx,connect-failure,refused-stream
+        mirror_cluster: shadow-service
         routers:
           - prefix: "/get1"
             prefix_rewrite: "/get"
@@ -144,9 +149,10 @@ listeners:
         host_name: httpbin.org
         port: 443
         discover_type: dns
-        protocol: https
+        protocol: HTTPs
         insecure_skip_verify: false
         retry_policy: 5xx,connect-failure,refused-stream
+        mirror_cluster: shadow-service
         routers:
           - prefix: "/get2"
             prefix_rewrite: "/get"
@@ -159,7 +165,7 @@ listeners:
   - listener_name: listener_zero4go
     listener_port: 10011
     route_name: zero4go_route
-    grpc_enable: false
+    enable: false
     filters:
       - LuaRpcFilter
       - AuthzFilter
@@ -168,12 +174,11 @@ listeners:
       - RbacHTTPFilter
       - EXTProcFilter
     clusters:
-      - cluster_name: zero4go
+      - cluster_name: zero4go_cluster
         service_name: zero4go_service
         host_name: ""
         discover_type: eds
-        protocol: http
-        insecure_skip_verify: true
+        protocol: HTTP
         health_check:
           path: "/info"
           log: "./logs/health.log"
@@ -194,7 +199,7 @@ listeners:
   - listener_name: listener_zero4go_grpc
     listener_port: 10012
     route_name: zero4go_grpc_route
-    grpc_enable: true
+    enable: false
     filters:
       #- LuaRpcFilter
       - AuthzFilter
@@ -207,8 +212,7 @@ listeners:
         service_name: zero4go_grpc_service
         host_name: ""
         discover_type: eds
-        protocol: grpc
-        insecure_skip_verify: true
+        protocol: gRPC
         retry_policy: 5xx,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100
@@ -227,7 +231,7 @@ listeners:
   - listener_name: listener_zero4rs
     listener_port: 10013
     route_name: zero4rs_route
-    grpc_enable: false
+    enable: false
     filters:
       - LuaRpcFilter
       - AuthzFilter
@@ -240,8 +244,7 @@ listeners:
         service_name: zero4rs_service
         host_name: ""
         discover_type: eds
-        protocol: http
-        insecure_skip_verify: true
+        protocol: HTTP
         health_check:
           path: "/info"
           log: "./logs/health.log"
@@ -260,7 +263,7 @@ listeners:
   - listener_name: listener_blog
     listener_port: 10014
     route_name: blog_route
-    grpc_enable: false
+    enable: false
     filters:
       - LuaRpcFilter
       - AuthzFilter
@@ -273,8 +276,7 @@ listeners:
         service_name: myblog_service
         host_name: ""
         discover_type: eds
-        protocol: http
-        insecure_skip_verify: true
+        protocol: HTTP
         retry_policy: 5xx,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100
@@ -293,7 +295,7 @@ listeners:
   - listener_name: listener_solana_mainnet
     listener_port: 10015
     route_name: solana_route
-    grpc_enable: false
+    enable: false
     filters:
       - LuaRpcFilter
       - AuthzFilter
@@ -305,10 +307,10 @@ listeners:
       - cluster_name: solana_mainnet
         service_name: infura_service
         host_name: "api.mainnet-beta.solana.com"
+        host_write_literal: api.mainnet-beta.solana.com
         port: 443
         discover_type: dns
-        protocol: https
-        insecure_skip_verify: false
+        protocol: HTTPs
         retry_policy: 5xx,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100

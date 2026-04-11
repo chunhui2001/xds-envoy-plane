@@ -8,6 +8,7 @@ import (
 	luapb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/lua/v3"
 	matcherv3 "github.com/envoyproxy/go-control-plane/envoy/type/matcher/v3"
 	typev3 "github.com/envoyproxy/go-control-plane/envoy/type/v3"
+
 	// fextprocv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/ext_proc/v3"
 	// extauthzv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/ext_authz/v3"
 
@@ -19,6 +20,7 @@ import (
 
 	"xds-envoy/core/types"
 	"xds-envoy/pkg/logx"
+	"xds-envoy/pkg/utils"
 )
 
 func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfiguration {
@@ -37,15 +39,17 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 					Prefix: "/",
 				}
 
-				_match.Headers = append(
-					_match.Headers,
-					&routepb.HeaderMatcher{
-						Name: "network",
-						HeaderMatchSpecifier: &routepb.HeaderMatcher_ExactMatch{
-							ExactMatch: prefix,
+				if prefix != "" && prefix != "/" {
+					_match.Headers = append(
+						_match.Headers,
+						&routepb.HeaderMatcher{
+							Name: "network",
+							HeaderMatchSpecifier: &routepb.HeaderMatcher_ExactMatch{
+								ExactMatch: prefix,
+							},
 						},
-					},
-				)
+					)
+				}
 			} else {
 				_match.PathSpecifier = &routepb.RouteMatch_Prefix{
 					Prefix: prefix,
@@ -207,7 +211,7 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 		},
 	}
 
-	logx.Infof("📡 Added Route: Name=%s, specs=%+v", routeName, specs)
+	logx.Infof("📡 Added Route: Name=%s, specs=%+s", routeName, utils.ToJsonString(specs))
 
 	return route
 }

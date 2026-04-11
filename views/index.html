@@ -42,9 +42,9 @@
 
     <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
         <h4 class="tw:text-2xl tw:px-2">Listeners</h4>
-        <div class="tw:flex tw:items-center tw:gap-1">
+        <!--<div class="tw:flex tw:items-center tw:gap-1">
             <a href="/AddListener/{{ .nodeId }}" class="cp-button primary tw:font-light">Add Listener</a>
-        </div>
+        </div>-->
     </div>
     <table class="cp-table">
         <thead class="cp-thead">
@@ -71,9 +71,11 @@
 
     <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
         <h4 class="tw:text-2xl tw:px-2">Clusters</h4>
+        {{ if .nodeId }}
         <div class="tw:flex tw:items-center tw:gap-1">
             <a href="/AddCluster/{{ .nodeId }}" class="cp-button primary tw:font-light">Add Cluster</a>
         </div>
+        {{ end }}
     </div>
     <table class="cp-table">
         <thead class="cp-thead">
@@ -150,9 +152,11 @@
 
     <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
         <h4 class="tw:text-2xl tw:px-2">Routes</h4>
+        {{ if .nodeId }}
         <div class="tw:flex tw:items-center tw:gap-1">
             <a href="/AddRoute/{{ .nodeId }}" class="cp-button primary tw:font-light">Add Route</a>
         </div>
+        {{ end }}
     </div>
 
     <table class="cp-table">

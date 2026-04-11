@@ -1,6 +1,8 @@
 package snapshot
 
 import (
+	"strings"
+
 	endpointpb "github.com/envoyproxy/go-control-plane/envoy/config/endpoint/v3"
 	resource "github.com/envoyproxy/go-control-plane/pkg/resource/v3"
 
@@ -46,6 +48,12 @@ func (b *SnapshotBuilder) RemoveListener(listenerName string) {
 
 func (b *SnapshotBuilder) AddCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) {
 	b.store.AddResource(resource.ClusterType, spec.ClusterName, cluster.NewCluster(spec, endpoints...))
+
+	if strings.ToLower(spec.DiscoverType) == "eds" {
+		if len(endpoints) > 0 {
+			b.AddEndpoint(spec.ClusterName, endpoints...)
+		}
+	}
 }
 
 func (b *SnapshotBuilder) RemoveCluster(clusterName string) {

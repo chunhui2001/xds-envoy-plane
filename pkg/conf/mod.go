@@ -73,29 +73,31 @@ type ClickHouseConf struct {
 }
 
 type ListenerConf struct {
-	ListenerName string        `yaml:"listener_name"`
-	ListenerPort int           `yaml:"listener_port"`
-	RouteName    string        `yaml:"route_name"`
-	GRPCEnable   bool          `yaml:"grpc_enable"`
-	Filters      []string      `yaml:"filters"`
-	Clusters     []ClusterConf `yaml:"clusters"`
+	ListenerName string `yaml:"listener_name"`
+	ListenerPort int    `yaml:"listener_port"`
+	RouteName    string `yaml:"route_name"`
+	Enable       bool   `yaml:"enable"`
+	// GRPCEnable   bool          `yaml:"grpc_enable"`
+	Filters  []string      `yaml:"filters"`
+	Clusters []ClusterConf `yaml:"clusters"`
 }
 
 type ClusterConf struct {
-	ClusterName        string           `yaml:"cluster_name"`
-	ServiceName        string           `yaml:"service_name"`
-	HostName           string           `yaml:"host_name"`
-	Port               int              `yaml:"port,omitempty"`
-	SNI                string           `yaml:"sni,omitempty"`
-	DiscoverType       string           `yaml:"discover_type"` // dns / eds
-	Protocol           string           `yaml:"protocol"`      // http / https
-	InsecureSkipVerify bool             `yaml:"insecure_skip_verify"`
-	RetryPolicy        string           `yaml:"retry_policy,omitempty"` // ⚠️ 保持 YAML 拼写
-	MirrorCluster      string           `yaml:"mirror_cluster,omitempty"`
-	MirrorPercent      int              `yaml:"mirror_percent,omitempty"`
-	Routers            []RouterConf     `yaml:"routers"`
-	Endpoints          []EndpointConf   `yaml:"endpoints,omitempty"`
-	HealthCheck        *HealthCheckConf `yaml:"health_check,omitempty"`
+	ClusterName      string `yaml:"cluster_name"`
+	ServiceName      string `yaml:"service_name"`
+	HostWriteLiteral string `yaml:"host_write_literal"`
+	HostName         string `yaml:"host_name"`
+	Port             int    `yaml:"port,omitempty"`
+	// SNI              string `yaml:"sni,omitempty"`
+	DiscoverType string `yaml:"discover_type"` // dns / eds
+	Protocol     string `yaml:"protocol"`      // http / https
+	// InsecureSkipVerify bool             `yaml:"insecure_skip_verify"`
+	RetryPolicy   string           `yaml:"retry_policy,omitempty"` // ⚠️ 保持 YAML 拼写
+	MirrorCluster string           `yaml:"mirror_cluster,omitempty"`
+	MirrorPercent int              `yaml:"mirror_percent,omitempty"`
+	Routers       []RouterConf     `yaml:"routers"`
+	Endpoints     []EndpointConf   `yaml:"endpoints,omitempty"`
+	HealthCheck   *HealthCheckConf `yaml:"health_check,omitempty"`
 }
 
 type RouterConf struct {

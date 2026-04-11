@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"xds-envoy/core/types"
+	"xds-envoy/pkg/conf"
 	"xds-envoy/pkg/gsql"
 	_ "xds-envoy/pkg/gsql"
 	"xds-envoy/pkg/logx"
@@ -294,4 +296,120 @@ func SaveRoute(routeName string, data map[string]*types.RouteSpec) (int64, error
 	}
 
 	return newId, nil
+}
+
+func SelectClusters() ([]conf.ClusterConf, error) {
+	clusters, err := gsql.SelectRows[records.ClusterRecord](
+		dbName,
+		"cluster_select_all.txt",
+		gin.H{},
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	specs := make([]conf.ClusterConf, 0)
+	// routes := make([]types.RouteSpec, 0)
+
+	for _, cls := range clusters {
+		endpointSpecs := make([]conf.EndpointConf, 0)
+
+		if endpoints, err := gsql.SelectRows[records.EndpointRecord](
+			dbName,
+			"endpoint_select_by_cluter_name.txt",
+			gin.H{
+				"cluster_name": cls.ClusterName,
+			},
+		); err == nil {
+			for _, edpt := range endpoints {
+				endpointSpecs = append(
+					endpointSpecs,
+					conf.EndpointConf{
+						Host:   edpt.SocketAddress,
+						Port:   int(edpt.SocketPortValue),
+						Weight: int(edpt.Weight),
+					},
+				)
+			}
+		}
+
+		specs = append(
+			specs,
+			conf.ClusterConf{
+				ClusterName:      cls.ClusterName,
+				ServiceName:      cls.ServiceName,
+				HostWriteLiteral: cls.HostWriteLiteral,
+				DiscoverType:     cls.DiscoverType,
+				Protocol:         cls.Protocol,
+				HealthCheck: &conf.HealthCheckConf{
+					Path:   cls.HealthCheckURI,
+					Enable: Int8ToBool(cls.HealthCheckEnable),
+				},
+				Endpoints: endpointSpecs,
+			},
+		)
+
+		// routes = append(
+		// 	routes,
+		// 	types.RouteSpec{
+		// 		Cluster:       cls.ClusterName,
+		// 		ServiceName:   cls.ServiceName,
+		// 		Protocol:      types.Protocol(cls.Protocol),
+		// 		HostRewrite:   cls.HostWriteLiteral,
+		// 		RetryPolicy:   "5xx,connect-failure,refused-stream",
+		// 		MirrorCluster: "shadow-service",
+		// 		MirrorPercent: 100.0,
+		// 		// RouteMapping:  mapping,
+		// 	},
+		// )
+	}
+
+	return specs, nil
+}
+
+func SelectRoutes() (map[string][]types.RouteSpec, error) {
+	_routesRow, err := gsql.SelectRows[records.RouteRecord](
+		dbName,
+		"route_select_all.txt",
+		gin.H{},
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	routes := make(map[string][]types.RouteSpec, 0)
+
+	for _, r := range _routesRow {
+		var mapping map[string]string
+
+		if err := json.Unmarshal(r.RouteConfig, &mapping); err != nil {
+			continue
+		}
+
+		if _, ok := routes[r.RouteName]; !ok {
+			routes[r.RouteName] = make([]types.RouteSpec, 0)
+		}
+
+		routes[r.RouteName] = append(
+			routes[r.RouteName],
+			types.RouteSpec{
+				Cluster:       r.ClusterName,
+				ServiceName:   r.ServiceName,
+				Protocol:      types.Protocol(r.Protocol),
+				HostRewrite:   r.HostWriteLiteral,
+				RetryPolicy:   "5xx,connect-failure,refused-stream",
+				MirrorCluster: "shadow-service",
+				MirrorPercent: 100.0,
+				RouteMapping:  mapping,
+			},
+		)
+	}
+
+	return routes, nil
+}
+
+func Int8ToBool(i int8) bool {
+	return i != 0
 }

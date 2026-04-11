@@ -70,9 +70,9 @@ func RunHTTPServer(port int, xds_server *xds_server.XdsServer) {
 		controllers.AddListenerForm(c, xds_server)
 	})
 
-	r.POST("/AddListener/:tenantID", func(c *request.Context) {
-		controllers.AddListenerPost(c, xds_server)
-	})
+	// r.POST("/AddListener/:tenantID", func(c *request.Context) {
+	// 	controllers.AddListenerPost(c, xds_server)
+	// })
 
 	r.GET("/AddCluster/:tenantID", func(c *request.Context) {
 		controllers.AddClusterForm(c, xds_server)

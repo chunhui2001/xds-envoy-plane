@@ -16,7 +16,7 @@ import (
 )
 
 // grpcurl -plaintext localhost:10011 list
-// grpcurl -plaintext  -H "authorization: Bearer my-secret-key" -H "network: /cosmon-mainnet-full" -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:19151 rpc.Greeter/SayHello
+// grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:19151 rpc.Greeter/SayHello
 // grpcurl -plaintext  -H "authorization: Bearer uTpmo5RJXL4DCejsLQiWnpL7Bd933LIuDDy" -H "network: /zero4go-mainnet-full" -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:19936 rpc.Greeter/SayHello
 // go test -v -run TestEnvoyProxy_8000_AddZero4GoGrpc ./
 func TestEnvoyProxy_8000_AddZero4GoGrpc(t *testing.T) {
@@ -26,7 +26,7 @@ func TestEnvoyProxy_8000_AddZero4GoGrpc(t *testing.T) {
 		"http://localhost:8000/add-cluster/tenant-0",
 		[]byte(`{
 		    "cluster_name": "zero4go_grpc_cluster",
-		    "service_name": "infura_service",
+		    "service_name": "zero4go_grpc_service",
 		    "discover_type": "EDS",
 		    "protocol": "gRPC",
 			"health_check_uri":"/info",
@@ -62,7 +62,7 @@ func TestEnvoyProxy_8000_AddZero4GoGrpc(t *testing.T) {
 		  "route_configs": [
 		    {
 		      "cluster_name": "zero4go_grpc_cluster",
-		      "match_prefix": "/cosmon-mainnet-full",
+		      "match_prefix": "/",
 		      "rewrite_to": ""
 		    }
 		  ]
@@ -343,14 +343,17 @@ func TestEnvoyProxy_8000_AddZero4Rs(t *testing.T) {
 	}
 }
 
-// go test -v -run TestEnvoyProxy_19873_AddInfuraService ./
-func TestEnvoyProxy_19873_AddInfuraService(t *testing.T) {
+// wscat --no-check -c ws://127.0.0.1:19936/solana-mainnet-full/ZFE2JomSXHX4i69COxfjjPvIW3PqCxQEfVx
+// grpcurl -plaintext -H "authorization: Bearer ZFE2JomSXHX4i69COxfjjPvIW3PqCxQEfVx" -H "network: /cosmos-mainnet-full" localhost:19936 list
+// grpcurl -plaintext -H "authorization: Bearer ZFE2JomSXHX4i69COxfjjPvIW3PqCxQEfVx" -H "network: /cosmos-mainnet-full" -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:19936 rpc.Greeter/SayHello
+// go test -v -run TestEnvoyProxy_19873_AddInfuraMainnetListener ./
+func TestEnvoyProxy_19873_AddInfuraMainnetListener(t *testing.T) {
 	if code, _, err := httpx.HttpDo(
 		context.Background(),
 		"POST",
 		"http://localhost:8000/add-cluster/tenant-0",
 		[]byte(`{
-		    "cluster_name": "infura_mainnet_cluster",
+		    "cluster_name": "infura_mainnet_eth_cluster",
       		"service_name": "infura_service",
 		    "discover_type": "EDS",
 		    "protocol": "HTTP",
@@ -366,7 +369,7 @@ func TestEnvoyProxy_19873_AddInfuraService(t *testing.T) {
 	if code, _, err := httpx.HttpDo(
 		context.Background(),
 		"POST",
-		"http://localhost:8000/add-endpoint/tenant-0/infura_mainnet_cluster",
+		"http://localhost:8000/add-endpoint/tenant-0/infura_mainnet_eth_cluster",
 		[]byte(`{
 		    "socket_address": "127.0.0.1",
 		    "port_value": 19873,
@@ -383,7 +386,40 @@ func TestEnvoyProxy_19873_AddInfuraService(t *testing.T) {
 		"POST",
 		"http://localhost:8000/add-cluster/tenant-0",
 		[]byte(`{
-  "cluster_name": "solana_mainnet_cluster",
+		    "cluster_name": "infura_cosmos_grpc_cluster",
+      		"service_name": "infura_service",
+		    "discover_type": "EDS",
+		    "protocol": "gRPC",
+			"health_check_uri":"/info",
+			"health_check_enable":false
+		}`),
+	); err != nil {
+		t.Fatalf("request TestEnvoyProxy_19873_AddInfuraProxy-add-cluster failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-endpoint/tenant-0/infura_cosmos_grpc_cluster",
+		[]byte(`{
+		    "socket_address": "127.0.0.1",
+		    "port_value": 51051,
+		    "load_balancing_weight": 100
+		}`),
+	); err != nil {
+		t.Fatalf("request TestEnvoyProxy_19873_AddInfuraProxy-add-endpoint failed: %v", err)
+
+		assert.Equal(t, http.StatusOK, code)
+	}
+
+	if code, _, err := httpx.HttpDo(
+		context.Background(),
+		"POST",
+		"http://localhost:8000/add-cluster/tenant-0",
+		[]byte(`{
+  "cluster_name": "infura_mainnet_solana_cluster",
   "service_name": "infura_service",
   "protocol": "HTTPs",
   "discover_type": "DNS",
@@ -410,21 +446,21 @@ func TestEnvoyProxy_19873_AddInfuraService(t *testing.T) {
 		"POST",
 		"http://localhost:8000/add-route/tenant-0",
 		[]byte(`{
-		  "route_name": "infura_route",
+		  "route_name": "infura_mainnet_route",
 		  "route_configs": [
 		    {
-		      "cluster_name": "infura_mainnet_cluster",
+		      "cluster_name": "infura_mainnet_eth_cluster",
 		      "match_prefix": "/eth-mainnet-full",
         	  "rewrite_to": "/"
 		    },
 		    {
-		      "cluster_name": "solana_mainnet_cluster",
+		      "cluster_name": "infura_mainnet_solana_cluster",
 		      "match_prefix": "/solana-mainnet-full",
         	  "rewrite_to": "/"
 		    },
 		    {
-		      "cluster_name": "zero4go_grpc_cluster",
-		      "match_prefix": "/zero4go-mainnet-full",
+		      "cluster_name": "infura_cosmos_grpc_cluster",
+		      "match_prefix": "/cosmos-mainnet-full",
         	  "rewrite_to": ""
 		    }
 		  ]
@@ -441,9 +477,9 @@ func TestEnvoyProxy_19873_AddInfuraService(t *testing.T) {
 		"POST",
 		"http://localhost:8000/add-listener/tenant-0",
 		[]byte(`{
-		    "listener_name": "listener_infura",
+		    "listener_name": "listener_infura_mainnet",
 		    "listener_port": 19936,
-		    "route_name": "infura_route"
+		    "route_name": "infura_mainnet_route"
 		}`),
 	); err != nil {
 		t.Fatalf("request TestEnvoyProxy_19873_AddInfuraProxy-add-listener failed: %v", err)
