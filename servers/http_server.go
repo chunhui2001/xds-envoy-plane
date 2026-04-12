@@ -7,7 +7,7 @@ import (
 
 	"xds-envoy/api"
 	"xds-envoy/controllers"
-	"xds-envoy/core/xds_server"
+	"xds-envoy/xds_server"
 
 	"xds-envoy/pkg/gind"
 	"xds-envoy/pkg/logx"
@@ -21,6 +21,8 @@ func RunHTTPServer(port int, xds_server *xds_server.XdsServer) {
 	r.GET("/", func(c *request.Context) {
 		controllers.PlaneIndex(c, xds_server.Callback.ListEnvoys())
 	})
+
+	r.GET("/access-log", controllers.AalsList)
 
 	r.GET("/push-changed/:tenantID", func(c *request.Context) {
 		api.PushChanged(c, xds_server)
@@ -70,9 +72,9 @@ func RunHTTPServer(port int, xds_server *xds_server.XdsServer) {
 		controllers.AddListenerForm(c, xds_server)
 	})
 
-	// r.POST("/AddListener/:tenantID", func(c *request.Context) {
-	// 	controllers.AddListenerPost(c, xds_server)
-	// })
+	r.POST("/AddListener/:tenantID", func(c *request.Context) {
+		controllers.AddListenerPost(c, xds_server)
+	})
 
 	r.GET("/AddCluster/:tenantID", func(c *request.Context) {
 		controllers.AddClusterForm(c, xds_server)

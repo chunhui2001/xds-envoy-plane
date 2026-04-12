@@ -44,8 +44,9 @@ type ListenerSpec struct {
 }
 
 type AccessLogItem struct {
-	StartTime           time.Time
-	ResponseCode        uint32
+	StartTime    time.Time
+	ResponseCode uint32
+	// ResponseFlag        string
 	ResponseCodeDetails string
 	Duration            time.Duration
 	ServiceName         string
@@ -68,7 +69,7 @@ type AccessLogItem struct {
 
 func (item *AccessLogItem) String() string {
 
-	s := fmt.Sprintf(`"%s" - "%s|%s" → |%d(%s)|%s|%s|%s|%s|%s|RX:%s|TX:%s| "%s '%s' → '%s'"`,
+	s := fmt.Sprintf(`"%s" - "%s|%s" → |%d|%s|%s|%s|%s|%s|%s|RX:%s|TX:%s| "%s '%s' → '%s'"`,
 		// item.StartTime.Format(TimeStampFormat),
 		item.RemoteIP,
 		// item.UserAgent,
@@ -92,17 +93,19 @@ func (item *AccessLogItem) String() string {
 }
 
 type AccessLogVo struct {
-	Day          string
-	UserID       string
-	RemoteIP     string
-	ServiceName  string
-	RouteName    string
-	ClusterName  string
-	RpcMethod    string
-	RequestPath  string
-	UpstreamPath string
-	StatusCode   uint16
-	RQ           string
-	RX           string
-	TX           string
+	Day                 string
+	UserID              string
+	ApiKey              string
+	RemoteIP            string
+	ServiceName         string
+	RouteName           string
+	ClusterName         string
+	RpcMethod           string
+	RequestPath         string
+	UpstreamPath        string
+	StatusCode          uint16
+	ResponseCodeDetails string
+	RQ                  string
+	RX                  string
+	TX                  string
 }

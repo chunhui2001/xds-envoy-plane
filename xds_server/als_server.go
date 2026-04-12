@@ -112,6 +112,7 @@ func (s *AccessLogServer) StreamAccessLogs(stream als.AccessLogService_StreamAcc
 				}
 			}
 
+			// flags := logEntry.GetCommonProperties().GetResponseFlags()
 			item := entities.AccessLogItem{
 				StartTime:           prop.GetStartTime().AsTime().In(time.Local),
 				ResponseCode:        logEntry.GetResponse().GetResponseCode().GetValue(),
@@ -240,6 +241,7 @@ type AccessLogServer struct {
 
 func loopFlush() {
 	if redix.Client == nil {
+
 		return
 	}
 

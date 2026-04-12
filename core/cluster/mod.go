@@ -8,6 +8,7 @@ import (
 	clusterpb "github.com/envoyproxy/go-control-plane/envoy/config/cluster/v3"
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	hcfile "github.com/envoyproxy/go-control-plane/envoy/extensions/health_check/event_sinks/file/v3"
+	// caresdnspb "github.com/envoyproxy/go-control-plane/envoy/extensions/network/dns_resolver/cares/v3"
 	tlsv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/transport_sockets/tls/v3"
 	httpv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/upstreams/http/v3"
 	typev3 "github.com/envoyproxy/go-control-plane/envoy/type/v3"
@@ -47,10 +48,34 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 
 	if strings.ToLower(spec.DiscoverType) == "dns" {
 		cl.ClusterDiscoveryType = &clusterpb.Cluster_Type{
-			Type: clusterpb.Cluster_LOGICAL_DNS,
+			Type: clusterpb.Cluster_STRICT_DNS, // 定期重新解析 DNS, 支持多个 IP, 自动负载均衡
+			// Type: clusterpb.Cluster_LOGICAL_DNS, // 只取一个 IP, 每次连接时解析, 不适合多实例 upstream
 		}
 
 		cl.DnsLookupFamily = clusterpb.Cluster_AUTO
+
+		// caresConfig := &caresdnspb.CaresDnsResolverConfig{
+		// 	UdpMaxQueries: wrapperspb.UInt32(64),
+		// }
+
+		// typedConfig, _ := anypb.New(caresConfig)
+
+		// cl.TypedDnsResolverConfig = &corev3.TypedExtensionConfig{
+		// 	Name:        "envoy.network.dns_resolver.cares",
+		// 	TypedConfig: typedConfig,
+		// }
+
+		// // DNS刷新周期
+		// cl.DnsRefreshRate = durationpb.New(3 * time.Second)
+
+		// // 是否尊重权威DNS TTL
+		// cl.RespectDnsTtl = true
+
+		// // DNS失败刷新策略
+		// cl.DnsFailureRefreshRate = &clusterpb.Cluster_RefreshRate{
+		// 	BaseInterval: durationpb.New(1 * time.Second),
+		// 	MaxInterval:  durationpb.New(5 * time.Second),
+		// }
 
 		if len(endpoints) > 0 {
 			cl.LoadAssignment = endpoint.NewEndpoint(spec.ClusterName, endpoints...)
@@ -105,36 +130,44 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 
 		anySink, _ := anypb.New(fileSink)
 
-		cl.HealthChecks = []*corev3.HealthCheck{
-			{
-				Timeout:            durationpb.New(2 * time.Second),
-				Interval:           durationpb.New(5 * time.Second),
-				NoTrafficInterval:  durationpb.New(5 * time.Second),
-				IntervalJitter:     durationpb.New(1 * time.Second),
-				UnhealthyThreshold: wrapperspb.UInt32(3),
-				HealthyThreshold:   wrapperspb.UInt32(2),
-				EventLogger: []*corev3.TypedExtensionConfig{
-					{
-						Name:        "envoy.health_check.event_sinks.file",
-						TypedConfig: anySink,
-					},
+		healchCheck := &corev3.HealthCheck{
+			Timeout:            durationpb.New(2 * time.Second),
+			Interval:           durationpb.New(5 * time.Second),
+			NoTrafficInterval:  durationpb.New(5 * time.Second),
+			IntervalJitter:     durationpb.New(1 * time.Second),
+			UnhealthyThreshold: wrapperspb.UInt32(3),
+			HealthyThreshold:   wrapperspb.UInt32(2),
+			EventLogger: []*corev3.TypedExtensionConfig{
+				{
+					Name:        "envoy.health_check.event_sinks.file",
+					TypedConfig: anySink,
 				},
-				// HealthChecker: &corev3.HealthCheck_TcpHealthCheck_{},
-				HealthChecker: &corev3.HealthCheck_HttpHealthCheck_{
-					HttpHealthCheck: &corev3.HealthCheck_HttpHealthCheck{
-						// Host:            host,
-						Path:            spec.HealthCheck.URi,
-						CodecClientType: typev3.CodecClientType_HTTP1,
-						// CodecClientType: typev3.CodecClientType_HTTP2,
-						ExpectedStatuses: []*typev3.Int64Range{
-							{
-								Start: 200,
-								End:   300,
-							},
+			},
+		}
+
+		if spec.HealthCheck.URi != "" {
+			// http
+			healchCheck.HealthChecker = &corev3.HealthCheck_HttpHealthCheck_{
+				HttpHealthCheck: &corev3.HealthCheck_HttpHealthCheck{
+					// Host:            host,
+					Path:            spec.HealthCheck.URi,
+					CodecClientType: typev3.CodecClientType_HTTP1,
+					// CodecClientType: typev3.CodecClientType_HTTP2,
+					ExpectedStatuses: []*typev3.Int64Range{
+						{
+							Start: 200,
+							End:   300,
 						},
 					},
 				},
-			},
+			}
+		} else {
+			// tcp
+			healchCheck.HealthChecker = &corev3.HealthCheck_TcpHealthCheck_{}
+		}
+
+		cl.HealthChecks = []*corev3.HealthCheck{
+			healchCheck,
 		}
 
 		// 如果 cluster 只有 1 个 host：当 healthy = 0
@@ -147,7 +180,7 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		}
 	}
 
-	logx.Infof("⚖️ Added Cluster: Name=%s, DiscoverType=%s, Host=%s, Port=%d, healthLogPath=%s", spec.ClusterName, spec.DiscoverType, spec.Host, spec.Port, healthLogPath)
+	logx.Infof("⚖️ Added Cluster: Name=%s, ServiceName=%s, DiscoverType=%s, Host=%s, Port=%d, healthLogPath=%s", spec.ClusterName, spec.ServiceName, spec.DiscoverType, spec.Host, spec.Port, healthLogPath)
 
 	return cl
 }

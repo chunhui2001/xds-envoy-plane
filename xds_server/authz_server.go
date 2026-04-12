@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/url"
 	"regexp"
+	"strings"
 
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
@@ -107,7 +108,6 @@ func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 		matches := re.FindStringSubmatch(u.Path)
 
 		if len(matches) != 3 {
-			logx.Infof("401 Unauthorized")
 
 			return userInfo, errors.New("401 Unauthorized")
 		}
@@ -117,7 +117,6 @@ func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 	}
 
 	if userInfo.Service == "infura_service" && userInfo.ApiKEY == "" {
-		logx.Infof("401 Unauthorized")
 
 		return userInfo, errors.New("401 Unauthorized")
 	}
@@ -125,14 +124,29 @@ func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 	if userInfo.Service == "infura_service" && userInfo.ApiKEY != "" {
 		// 根据 apiKey 查询 userid
 		if user, err := service.QueryUserByApiKey(userInfo.ApiKEY, userInfo.Network); err != nil {
-			logx.Infof("401 Unauthorized")
 
 			return userInfo, errors.New("401 Unauthorized")
 		} else if user != nil {
+			if userInfo.Network == "" {
+
+				return userInfo, errors.New("401 Unauthorized")
+			}
+
+			if user_token != "" {
+				if !strings.HasPrefix(userInfo.Network, ":::") {
+
+					return userInfo, errors.New("401 Unauthorized")
+				}
+
+				userInfo.Network = strings.TrimPrefix(userInfo.Network, ":::")
+			}
+
+			// 验证用户对当前链是否具有权限
+			// TODO
+			// ...
 			userInfo.UserID = user.UserID
 			userInfo.UserRole = user.UserRole
 		} else {
-			logx.Infof("401 Unauthorized")
 
 			return userInfo, errors.New("401 Unauthorized")
 		}

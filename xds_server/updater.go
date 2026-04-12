@@ -102,10 +102,11 @@ func loadClusters(clusters []conf.ClusterConf, x *XdsServer) {
 		x.Builder.AddCluster(
 			types.ClusterSpec{
 				ClusterName:  cls.ClusterName,
+				ServiceName:  cls.ServiceName,
 				Host:         cls.HostName,
 				Port:         uint32(cls.Port),
-				Protocol:     types.Protocol(cls.Protocol),
 				DiscoverType: cls.DiscoverType,
+				Protocol:     types.Protocol(cls.Protocol),
 				SNI:          cls.HostWriteLiteral,
 				HealthCheck:  healthCheck,
 			},

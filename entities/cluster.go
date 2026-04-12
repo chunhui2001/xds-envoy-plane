@@ -6,6 +6,8 @@ type ClusterStatsResponse struct {
 
 type ClusterStatus struct {
 	Name              string          `json:"name"`
+	ServiceName       string          `json:"service_name"`
+	ClusterType       string          `json:"cluster_type"`
 	AddedViaAPI       bool            `json:"added_via_api,omitempty"`
 	HostStatuses      []HostStatus    `json:"host_statuses"`
 	CircuitBreakers   CircuitBreakers `json:"circuit_breakers"`
@@ -56,4 +58,14 @@ type Threshold struct {
 	MaxPendingRequests int    `json:"max_pending_requests"`
 	MaxRequests        int    `json:"max_requests"`
 	MaxRetries         int    `json:"max_retries"`
+}
+
+type ClusterSpec struct {
+	ClusterName       string          `json:"cluster_name"`
+	ClusterType       string          `json:"cluster_type"`
+	AddedViaAPI       bool            `json:"added_via_api,omitempty"`
+	HostStatuses      []HostStatus    `json:"host_statuses"`
+	CircuitBreakers   CircuitBreakers `json:"circuit_breakers"`
+	ObservabilityName string          `json:"observability_name"`
+	EdsServiceName    string          `json:"eds_service_name,omitempty"`
 }

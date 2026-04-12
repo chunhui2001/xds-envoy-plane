@@ -13,6 +13,7 @@ import (
 	server "github.com/envoyproxy/go-control-plane/pkg/server/v3"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
 
 	_ "xds-envoy/pkg/cli"
 
@@ -75,6 +76,8 @@ func (x *XdsServer) Run(port int) {
 
 	// 外部 ext_proc gRPC 服务
 	extprocv3.RegisterExternalProcessorServer(grpcServer, NewExtProcServer(port))
+
+	reflection.Register(grpcServer)
 
 	logx.Infof("🖥️  xDS gRPC server running at :%d", port)
 

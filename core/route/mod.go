@@ -3,6 +3,12 @@ package route
 import (
 	"time"
 
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/structpb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
+
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	routepb "github.com/envoyproxy/go-control-plane/envoy/config/route/v3"
 	luapb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/lua/v3"
@@ -12,15 +18,8 @@ import (
 	// fextprocv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/ext_proc/v3"
 	// extauthzv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/ext_authz/v3"
 
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/anypb"
-	"google.golang.org/protobuf/types/known/durationpb"
-	"google.golang.org/protobuf/types/known/structpb"
-	"google.golang.org/protobuf/types/known/wrapperspb"
-
 	"xds-envoy/core/types"
 	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/utils"
 )
 
 func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfiguration {
@@ -39,13 +38,32 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 					Prefix: "/",
 				}
 
-				if prefix != "" && prefix != "/" {
+				if prefix != "" && prefix != "/" && spec.ServiceName == "infura_service" {
 					_match.Headers = append(
 						_match.Headers,
 						&routepb.HeaderMatcher{
-							Name: "network",
-							HeaderMatchSpecifier: &routepb.HeaderMatcher_ExactMatch{
-								ExactMatch: prefix,
+							Name:                      "network",
+							TreatMissingHeaderAsEmpty: true,
+							// 旧版
+							// HeaderMatchSpecifier: &routepb.HeaderMatcher_ExactMatch{
+							// 	ExactMatch: prefix,
+							// },
+							// 新版
+							// HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
+							// 	StringMatch: &matcherv3.StringMatcher{
+							// 		MatchPattern: &matcherv3.StringMatcher_Exact{
+							// 			Exact: prefix,
+							// 		},
+							// 	},
+							// },
+							HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
+								StringMatch: &matcherv3.StringMatcher{
+									MatchPattern: &matcherv3.StringMatcher_SafeRegex{
+										SafeRegex: &matcherv3.RegexMatcher{
+											Regex: "^([\\s\\S]*|:::cosmos-mainnet-full)$",
+										},
+									},
+								},
 							},
 						},
 					)
@@ -103,8 +121,6 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 					action.Timeout = durationpb.New(time.Duration(spec.TimeoutSec) * time.Second)
 				}
 			}
-
-			// action.PrefixRewrite = rewrite
 
 			if rewrite == "/" {
 				action.RegexRewrite = &matcherv3.RegexMatchAndSubstitute{
@@ -211,7 +227,7 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 		},
 	}
 
-	logx.Infof("📡 Added Route: Name=%s, specs=%+s", routeName, utils.ToJsonString(specs))
+	logx.Infof("📡 Added Route: Name=%s, Size=%d", routeName, len(specs))
 
 	return route
 }

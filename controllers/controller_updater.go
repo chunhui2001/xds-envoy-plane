@@ -6,8 +6,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"xds-envoy/core/types"
-	"xds-envoy/core/xds_server"
 	"xds-envoy/pkg/request"
+	"xds-envoy/xds_server"
 
 	"xds-envoy/requester"
 	"xds-envoy/service"

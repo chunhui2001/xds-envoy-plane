@@ -1,6 +1,16 @@
 # 创建数据库
 CREATE DATABASE xds_envoy_db default character set utf8 collate utf8_general_ci;
 
+# 显示当前数据库
+# SELECT DATABASE();
+
+# 备份数据库
+$ mysqldump -u root -p xds_envoy_db > mydb_backup.sql
+
+# 恢复数据库
+$ mysql -u root -p xds_envoy_docker < mydb_backup.sql
+
+
 # 创建用户
 CREATE USER 'keesh'@'localhost' IDENTIFIED WITH mysql_native_password BY 'Cc';
 update user set host='%' where user='keesh';

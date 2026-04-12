@@ -30,12 +30,20 @@ func Init(configFile string) *Config {
 
 type Config struct {
 	Logger      LoggerConf     `yaml:"logger"`
+	Server      ServerConf     `yaml:"server"`
 	Redis       RedisConf      `yaml:"redis"`
 	ClickHouse  ClickHouseConf `yaml:"click_house"`
 	EtcdConf    ClickHouseConf `yaml:"etcd_conf"`
 	Listeners   []ListenerConf `yaml:"listeners"`
 	Clusters    []ClusterConf  `yaml:"clusters"`
 	DataSources []MySQLConf    `yaml:"data_sources"`
+}
+
+type ServerConf struct {
+	XdsServerPort    int `yaml:"xds_server_port"`
+	XdsPlanePort     int `yaml:"xds_plane_port"`
+	ShadowServerPort int `yaml:"shadow_server_port"`
+	InfuraProxyPort  int `yaml:"infura_proxy_port"`
 }
 
 type LoggerConf struct {
@@ -70,6 +78,7 @@ type ClickHouseConf struct {
 	Username    string        `yaml:"username"`
 	Password    string        `yaml:"password"`
 	DialTimeout time.Duration `yaml:"dial_timeout"`
+	Disabled    bool          `yaml:"disable"`
 }
 
 type ListenerConf struct {

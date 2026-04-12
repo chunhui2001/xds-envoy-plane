@@ -1,6 +1,6 @@
 @layer components {
     .cp-table {
-        @apply tw:min-w-full tw:border-collapse tw:text-sm tw:border-y tw:border-stone-300;
+        @apply tw:min-w-full tw:max-w-full tw:border-collapse tw:text-sm tw:border-y tw:border-stone-300;
     }
 
     .cp-thead {
@@ -22,4 +22,6 @@
     .cp-td {
         @apply tw:px-2 tw:py-2;
     }
+
+
 }

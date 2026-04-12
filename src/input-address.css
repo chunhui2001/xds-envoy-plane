@@ -1,0 +1,19 @@
+
+@layer components {
+    .f-address::file-selector-button {
+        display: none;
+    }
+
+    .f-address {
+        @apply tw:text-sm tw:text-gray-400;
+        visibility: hidden;
+    }
+
+    input[type="file"].f-address:hover {
+        background: none;
+    }
+
+    input[type="file"].f-address {
+        pointer-events: none;
+    }
+}

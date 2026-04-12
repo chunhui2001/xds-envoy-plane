@@ -15,7 +15,9 @@ services:
     hostname: xds-envoy
     restart: always
     ports:
-      - "18230:8000"
+      - "18100:18100" # xds cluster 端口
+      - "18230:8000"  # plane 控制面端口
+      - "19873:19873" # infura service 端口
     environment:
       - TZ=UTC
       #- TZ=Asia/Shanghai

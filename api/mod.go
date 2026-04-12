@@ -4,10 +4,10 @@ import (
 	"context"
 	"strings"
 	"xds-envoy/core/types"
-	"xds-envoy/core/xds_server"
 	"xds-envoy/pkg/request"
 	"xds-envoy/requester"
 	"xds-envoy/service"
+	"xds-envoy/xds_server"
 )
 
 func PushChanged(c *request.Context, xds_server *xds_server.XdsServer) {

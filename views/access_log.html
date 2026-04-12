@@ -2,55 +2,104 @@
 <title>xDS Control Plane</title>
 <link rel="stylesheet" href="/RichMedias/output-als.css?v={{ .now }}">
 {{end}} {{define "content"}}
-<div class="max-w-7xl m-auto">
-    <h1 class="text-5xl m-4 ml-0 mt-7 mb-7">Access Log</h1>
+<div class="tw:max-w-7xl tw:w-full tw:mx-auto">
+    <h1 class="tw:text-5xl tw:m-4 tw:ml-0 tw:mt-7 tw:mb-7">Access Log</h1>
 
-    <div class="m-4 ml-0 mr-0 flex justify-between">
+    <div class="tw:m-4 tw:ml-0 tw:mr-0 tw:flex tw:justify-between">
         <form id="ff" action="/als" method="get">
-            <div class="flex bordered border border-gray-500 rounded-sm">
-                <input id="keyword" name="keyword" value="{{ .keyword }}" placeholder="输入关键字查询" class="focus:outline-none p-1 px-2 text-gray-600" type="text" />
-                <button type="submit" class="p-1 px-2 bg-gray-600 bordered border-gray-500 border-l text-white font-light hover:cursor-pointer">Search</button>
-                <a href="/als" class="p-1 px-2 bg-gray-600 bordered border-gray-500 border-l text-white font-light hover:cursor-pointer">Reset</a>
+            <div class="tw:flex tw:bordered tw:border tw:border-gray-500 tw:rounded-sm">
+                <input id="keyword" name="keyword" value="{{ .keyword }}" placeholder="输入关键字查询" class="tw:focus:outline-none tw:p-1 tw:px-2 tw:text-gray-600" type="text" />
+                <button type="submit" class="tw:p-1 tw:px-2 tw:bg-gray-600 tw:bordered tw:border-gray-500 tw:border-l tw:text-white tw:font-light tw:hover:cursor-pointer">Search</button>
+                <a href="/als" class="tw:p-1 tw:px-2 tw:bg-gray-600 tw:bordered tw:border-gray-500 tw:border-l tw:text-white tw:font-light tw:hover:cursor-pointer">Reset</a>
             </div>
         </form>
     </div>
-    <table class="table-fixed w-full">
-        <thead>
-            <tr class="bg-sky-300 text-gray-700">
-                <th class="p-2 pl-1 pr-1 font-medium text-center w-10">No.</th>
-                <th class="p-2 pl-1 pr-1 font-medium text-center w-28">Day</th>
-                <th class="p-2 pl-1 pr-1 font-medium text-center w-32">RemoteIP</th>
-                <th class="p-2 pl-1 pr-1 font-medium text-center w-32">ServiceName</th>
-                <th class="p-2 pl-1 pr-1 font-medium text-center w-32">RouteName</th>
-                <th class="p-2 pl-1 pr-1 font-medium text-center w-28">ClusterName</th>
-                <th class="p-2 pl-1 pr-1 font-medium text-left w-42">RpcMethod</th>
-                <th class="p-2 pl-1 pr-1 font-medium text-left w-28">RequestPath</th>
-                <th class="p-2 pl-1 pr-1 font-medium text-left w-32">UpstreamPath</th>
-                <th class="p-2 pl-1 pr-1 font-medium text-right">Code</th>
-                <th class="p-2 pl-1 pr-1 font-medium text-right w-22">RQ</th>
-                <th class="p-2 pl-1 pr-1 font-medium text-right w-22">RX</th>
-                <th class="p-2 pl-1 pr-1 font-medium text-right w-22">TX</th>
+    <table class="cp-table">
+        <thead class="cp-thead">
+            <tr>
+                <th class="cp-th tw:text-center">No.</th>
+                <th class="cp-th">Day</th>
+                <th class="cp-th">RemoteIP</th>
+                <th class="cp-th">ServiceName</th>
+                <th class="cp-th">RouteName</th>
+                <th class="cp-th">ClusterName</th>
+                <th class="cp-th">RpcMethod</th>
+                <th class="cp-th">RequestPath</th>
+                <th class="cp-th">UpstreamPath</th>
+                <th class="cp-th tw:text-center">Code</th>
+                <th class="cp-th tw:text-center">RQ</th>
+                <th class="cp-th tw:text-right">RX</th>
+                <th class="cp-th tw:text-right">TX</th>
             </tr>
         </thead>
-        <tbody class="text-sm">
+        <tbody class="cp-tbody">
             {{ range $index, $value := .accessLogList }}
-            <tr>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm text-center">{{ _add $index 1 }}</td>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm text-center">{{ $value.Day }}</td>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm text-center truncate">{{ $value.RemoteIP }}</td>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm text-center truncate">{{ $value.ServiceName }}</td>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm text-center truncate">{{ $value.RouteName }}</td>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm text-center truncate">{{ $value.ClusterName }}</td>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm text-left truncate">{{ _default $value.RpcMethod "--" }}</td>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm truncate">{{ $value.RequestPath }}</td>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm truncate">{{ $value.UpstreamPath }}</td>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm text-right">{{ $value.StatusCode }}</td>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm text-right">{{ $value.RQ }}</td>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm text-right">{{ $value.RX }}</td>
-                <td class="p-2 pl-1 pr-1 font-mono text-gray-600 font-light text-sm text-right">{{ $value.TX }}</td>
+            <tr class="cp-tr">
+                <td class="cp-td tw:text-center">{{ _add $index 1 }}</td>
+                <td class="cp-td">{{ $value.Day }}</td>
+                <td class="cp-td">{{ $value.RemoteIP }}</td>
+                <td class="cp-td">{{ $value.ServiceName }}</td>
+                <td class="cp-td">{{ $value.RouteName }}</td>
+                <td class="cp-td">
+                    <input type="file"
+                        title="{{ $value.ClusterName }}"
+                        class="f-address"
+                        style="width: 120px;"
+                        disabled
+                        data-value='{{ _default $value.ClusterName "--" }}' />
+                </td>
+                <td class="cp-td">
+                    <input type="file"
+                        title="{{ $value.RpcMethod }}"
+                        class="f-address"
+                        style="width: 120px;"
+                        disabled
+                        data-value='{{ _default $value.RpcMethod "--" }}' />
+                </td>
+                <td class="cp-td">
+                    <input type="file"
+                        title="{{ $value.RequestPath }}"
+                        class="f-address"
+                        style="width: 120px;"
+                        disabled
+                        data-value='{{ _default $value.RequestPath "--" }}' />
+                </td>
+                <td class="cp-td">
+                    <input type="file"
+                        title="{{ $value.UpstreamPath }}"
+                        class="f-address"
+                        style="width: 120px;"
+                        disabled
+                        data-value='{{ _default $value.UpstreamPath "--" }}' />
+                </td>
+                <td class="cp-td tw:text-center">{{ $value.StatusCode }}</td>
+                <td class="cp-td tw:text-center">{{ $value.RQ }}</td>
+                <td class="cp-td tw:text-right">{{ $value.RX }}</td>
+                <td class="cp-td tw:text-right">{{ $value.TX }}</td>
             </tr>
             {{ end }}
         </tbody>
     </table>
 </div>
-{{end}} {{define "scripts"}} {{end}}
+{{end}}
+{{define "scripts"}}
+<script type="text/javascript">
+    $(function () {
+        $(".f-address").each(function (i, e) {
+            setAddress(e);
+        });
+    });
+
+    function setAddress(el) {
+        const addr = el.dataset.value;
+        const dt = new DataTransfer();
+        dt.items.add(new File([""], addr, { type: "text/plain" }));
+
+        if (dt.files.length) {
+          el.files = dt.files;
+        }
+
+        el.style.visibility = "visible";
+    }
+</script>
+{{end}}

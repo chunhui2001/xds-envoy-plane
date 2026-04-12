@@ -13,6 +13,7 @@ func ExtProcFilter() *hcmpb.HttpFilter {
 		Name: "envoy.filters.http.ext_proc",
 		ConfigType: &hcmpb.HttpFilter_TypedConfig{
 			TypedConfig: utils.MustAny(&fextprocv3.ExternalProcessor{
+				FailureModeAllow: true, // 授权服务挂了是否放行
 				GrpcService: &corev3.GrpcService{
 					TargetSpecifier: &corev3.GrpcService_EnvoyGrpc_{
 						EnvoyGrpc: &corev3.GrpcService_EnvoyGrpc{

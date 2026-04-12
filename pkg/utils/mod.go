@@ -67,11 +67,11 @@ func OfMap(kv ...string) map[string]string {
 	return m
 }
 
-func Default[T comparable](s T, val T) T {
+func Default[T comparable](s T, _default T) T {
 	var zero T
 
 	if s == zero {
-		return val
+		return _default
 	}
 
 	return s

@@ -347,6 +347,7 @@ func TestEnvoyProxy_8000_AddZero4Rs(t *testing.T) {
 // grpcurl -plaintext -H "authorization: Bearer ZFE2JomSXHX4i69COxfjjPvIW3PqCxQEfVx" -H "network: /cosmos-mainnet-full" localhost:19936 list
 // grpcurl -plaintext -H "authorization: Bearer ZFE2JomSXHX4i69COxfjjPvIW3PqCxQEfVx" -H "network: /cosmos-mainnet-full" -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:19936 rpc.Greeter/SayHello
 // go test -v -run TestEnvoyProxy_19873_AddInfuraMainnetListener ./
+// grpcurl -plaintext -d '{"node":"tenant-0","type_url":"type.googleapis.com/envoy.config.cluster.v3.Cluster"}' -rpc-header 'xds:' localhost:18100 envoy.service.discovery.v3.AggregatedDiscoveryService/StreamAggregatedResources
 func TestEnvoyProxy_19873_AddInfuraMainnetListener(t *testing.T) {
 	if code, _, err := httpx.HttpDo(
 		context.Background(),

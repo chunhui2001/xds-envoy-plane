@@ -74,7 +74,7 @@ func NewDirectHcm(name string, routeName string, routes map[string]string) *hcmp
 }
 
 func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
-	return &hcmpb.HttpConnectionManager{
+	hcm := &hcmpb.HttpConnectionManager{
 		CodecType:                  hcmpb.HttpConnectionManager_AUTO,
 		ServerName:                 "nginx",
 		ServerHeaderTransformation: hcmpb.HttpConnectionManager_OVERWRITE,
@@ -104,6 +104,91 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 				RouteConfigName: routeName,
 				ConfigSource: &corev3.ConfigSource{
 					ConfigSourceSpecifier: &corev3.ConfigSource_Ads{},
+				},
+			},
+		},
+	}
+
+	// 错误页面
+	applyLocalReplyConfig(hcm)
+
+	return hcm
+}
+
+func applyLocalReplyConfig(hcmConfig *hcmpb.HttpConnectionManager) {
+	hcmConfig.LocalReplyConfig = &hcmpb.LocalReplyConfig{
+		Mappers: []*hcmpb.ResponseMapper{
+			// 403 - RBAC / authz
+			// errorMapper([]string{"AP"}, 403, "Auth Panic"),
+			// 404 - No Route
+			errorMapper([]string{"NR"}, 404, "Not Found"),
+			// 521 - Upstream connect failure
+			errorMapper([]string{"UF"}, 521, "Web Server Down"),
+			// 523 - No healthy upstream
+			errorMapper([]string{"UH"}, 523, "Origin Unreachable"),
+			// 504 - Timeout
+			errorMapper([]string{"UT"}, 504, "Gateway Timeout"),
+			// 502 - Upstream reset
+			errorMapper([]string{"UC"}, 502, "Bad Gateway"),
+			// 503 - Overflow
+			errorMapper([]string{"UO"}, 503, "Service Unavailable"),
+
+			// ===== fallback 5xx =====
+			// {
+			// 	Filter: &hcmpb.ResponseMapper_StatusCodeFilter{
+			// 		StatusCodeFilter: &typev3.Int32Range{
+			// 			Start: 500,
+			// 			End:   599,
+			// 		},
+			// 	},
+			// 	StatusCode: wrapperspb.UInt32(500),
+			// },
+		},
+	}
+}
+
+func errorMapper(flags []string, code uint32, title string) *hcmpb.ResponseMapper {
+	return &hcmpb.ResponseMapper{
+		Filter: &accesslogv3.AccessLogFilter{
+			FilterSpecifier: &accesslogv3.AccessLogFilter_ResponseFlagFilter{
+				ResponseFlagFilter: &accesslogv3.ResponseFlagFilter{
+					Flags: flags,
+				},
+			},
+		},
+		StatusCode: wrapperspb.UInt32(code),
+		HeadersToAdd: []*corev3.HeaderValueOption{
+			{
+				Header: &corev3.HeaderValue{
+					Key:   "content-type",
+					Value: "text/html; charset=utf-8",
+				},
+			},
+		},
+		BodyFormatOverride: &corev3.SubstitutionFormatString{
+			OmitEmptyValues: true,
+			ContentType:     "text/html; charset=UTF-8",
+			Format: &corev3.SubstitutionFormatString_TextFormatSource{
+				TextFormatSource: &corev3.DataSource{
+					Specifier: &corev3.DataSource_InlineString{
+						InlineString: `
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Error</title>
+</head>
+<body>
+<h1>%RESPONSE_CODE% ` + title + `</h1>
+<p>Trace ID: %REQ(X-REQUEST-ID)%</p>
+<p>Cluster: %UPSTREAM_CLUSTER%</p>
+<p>Client IP: %DOWNSTREAM_REMOTE_ADDRESS%</p>
+<p>Error Flags: %RESPONSE_FLAGS%</p>
+<p>Time: %START_TIME%</p>
+</body>
+</html>
+`,
+					},
 				},
 			},
 		},

@@ -41,6 +41,8 @@ type Route struct {
 
 type RouteMatch struct {
 	Prefix          string           `json:"prefix,omitempty"`
+	Headers         any              `json:"headers,omitempty"`
+	Grpc            any              `json:"grpc,omitempty"`
 	RuntimeFraction *RuntimeFraction `json:"runtime_fraction,omitempty"`
 }
 

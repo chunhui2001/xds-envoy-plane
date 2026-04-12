@@ -64,19 +64,14 @@ serve:
 	TZ=$(zone) ./dist/$(APP_NAME)-darwin-amd64 -c ./config/bootstrap.yaml
 
 envoy_run:
-	envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.36.x/envoy-xds.yaml --log-level info
-	@#envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.36.x/envoy-xds-docker.yaml --log-level info
+	envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.0/envoy-xds.yaml --log-level info
+	@#envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.0/envoy-xds-docker.yaml --log-level info
 
 ngrok_run:
 	ngrok start --config=./ngrok.yml xds_plane
 
 br0:
-	@docker network inspect br0 \
-	| jq -r '.[0].Containers[] | "\(.Name) \(.IPv4Address)"' \
-	| sed 's#/.*##' \
-	| awk '{print $$2, $$1}' \
-	| sort -t. -k1,1n -k2,2n -k3,3n -k4,4n \
-	| awk 'BEGIN { print "+----------------------+-------------------+"; print "| Container Name       | IP Address        |"; print "+----------------------+-------------------+" } { printf("| %-20s | %-17s |\n", $$2, $$1) } END { print "+----------------------+-------------------+" }'
+	@~/workspace/docker-image/dip.sh
 
 ssl_sni:
 	openssl s_client -connect $(name):443 -servername $(name)

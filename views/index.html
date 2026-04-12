@@ -42,9 +42,9 @@
 
     <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
         <h4 class="tw:text-2xl tw:px-2">Listeners</h4>
-        <!--<div class="tw:flex tw:items-center tw:gap-1">
+        <div class="tw:flex tw:items-center tw:gap-1">
             <a href="/AddListener/{{ .nodeId }}" class="cp-button primary tw:font-light">Add Listener</a>
-        </div>-->
+        </div>
     </div>
     <table class="cp-table">
         <thead class="cp-thead">
@@ -82,68 +82,54 @@
             <tr>
                 <th class="cp-th tw:w-8 tw:text-center">NO.</th>
                 <th class="cp-th">Cluster Name</th>
-                <th class="cp-th">Host Name</th>
-                <th class="cp-th">Socket Address</th>
-                <th class="cp-th">Health Status</th>
-                <th class="cp-th">Circuit Breakers (HIGH)</th>
-                <th class="cp-th">Circuit Breakers (Default)</th>
+                <th class="cp-th">Service Name</th>
+                <th class="cp-th">Type</th>
+                <th class="cp-th">Up Streams</th>
             </tr>
         </thead>
         <tbody class="cp-tbody">
             {{ range $index, $value := .clusters }}
             <tr class="cp-tr">
-                <td class="cp-td tw:text-center">{{ _add $index 1 }}</td>
-                <td class="cp-td">{{ $value.Name }}</td>
+                <td class="cp-td tw:text-center" style="vertical-align: top;">{{ _add $index 1 }}</td>
+                <td class="cp-td" style="vertical-align: top;">{{ $value.Name }}</td>
+                <td class="cp-td" style="vertical-align: top;">{{ _default $value.ServiceName "--" }}</td>
+                <td class="cp-td" style="vertical-align: top;">{{ _default $value.ClusterType "--" }}</td>
                 <td class="cp-td">
-                    {{ range $index, $value := $value.HostStatuses }}
-                    <span>{{ _default $value.Hostname "--" }}</span>
-                    {{ end }}
-                </td>
-                <td class="cp-td">
-                    {{ range $index, $value := $value.HostStatuses }}
-                    <span>
-                        {{ $value.Address.SocketAddress.Address -}}
-                        :
-                        {{- $value.Address.SocketAddress.PortValue }}
-                    </span>
-                    {{ end }}
-                </td>
-                <td class="cp-td">
-                    {{ range $index, $value := $value.HostStatuses }}
-                    <span>
-                        {{- $hs := $value.HealthStatus -}}
+                    <span class="tw:flex tw:flex-col tw:gap-1">
+                        {{ range $index, $val := $value.HostStatuses }}
+                        <span class="tw:inline-flex tw:items-stretch tw:w-fit tw:rounded-sm tw:overflow-hidden">
+                            {{- $hs := $val.HealthStatus -}}
 
-                        {{- if $hs.FailedActiveHealthCheck -}}
-                            FAILED
-                        {{- else if eq $hs.EdsHealthStatus "UNHEALTHY" -}}
-                            UNHEALTHY
-                        {{- else if eq $hs.EdsHealthStatus "HEALTHY" -}}
-                            HEALTHY
-                        {{- else -}}
-                            UNKNOWN
-                        {{- end -}}
+                            {{ if or (eq $value.ClusterType "STRICT_DNS") (eq $value.ClusterType "LOGICAL_DNS") }}
+                                <span class="tw:leading-none tw:bg-fuchsia-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:whitespace-nowrap">
+                                    {{ _default (index $value.HostStatuses $index).Hostname "--" }}
+                                </span>
+                            {{ end }}
+                            <span class="tw:leading-none tw:bg-sky-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:whitespace-nowrap">
+                                {{ (index $value.HostStatuses $index).Address.SocketAddress.Address -}}
+                                :
+                                {{- (index $value.HostStatuses $index).Address.SocketAddress.PortValue }}
+                            </span>
+                            {{- if $hs.FailedActiveHealthCheck -}}
+                                <span class="tw:leading-none tw:bg-rose-700 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                    FAILED
+                                </span>
+                            {{- else if eq $hs.EdsHealthStatus "UNHEALTHY" -}}
+                                <span class="tw:leading-none tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                    UNHEALTHY
+                                </span>
+                            {{- else if eq $hs.EdsHealthStatus "HEALTHY" -}}
+                                <span class="tw:leading-none tw:bg-emerald-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                    HEALTHY
+                                </span>
+                            {{- else -}}
+                                <span class="tw:leading-none tw:bg-gray-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                    UNKNOWN
+                                </span>
+                            {{- end -}}
+                        </span>
+                        {{ end }}
                     </span>
-                    {{ end }}
-                </td>
-                <td class="cp-td">
-                    {{ if $value.CircuitBreakers.Thresholds }}
-                        {{ (index $value.CircuitBreakers.Thresholds 1).MaxConnections }} |
-                        {{ (index $value.CircuitBreakers.Thresholds 1).MaxPendingRequests }} |
-                        {{ (index $value.CircuitBreakers.Thresholds 1).MaxRequests }} |
-                        {{ (index $value.CircuitBreakers.Thresholds 1).MaxRetries }}
-                    {{ else }}
-                        --
-                    {{ end }}
-                </td>
-                <td class="cp-td">
-                    {{ if $value.CircuitBreakers.Thresholds }}
-                        {{ (index $value.CircuitBreakers.Thresholds 0).MaxConnections }} |
-                        {{ (index $value.CircuitBreakers.Thresholds 0).MaxPendingRequests }} |
-                        {{ (index $value.CircuitBreakers.Thresholds 0).MaxRequests }} |
-                        {{ (index $value.CircuitBreakers.Thresholds 0).MaxRetries }}
-                    {{ else }}
-                        --
-                    {{ end }}
                 </td>
             </tr>
             {{ end }}

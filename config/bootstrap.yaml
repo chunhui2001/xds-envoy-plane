@@ -8,9 +8,15 @@ logger:
   log_file_max_size: 600 # mib
   log_file_max_age: 30 # day
 
+server:
+  xds_server_port: 18000
+  xds_plane_port: 8120
+  shadow_server_port: 16370
+  infura_proxy_port: 19870
+
 redis:
-  #redis_mode: "disable"
-  redis_mode: "standalone"
+  redis_mode: "disable"
+  #redis_mode: "standalone"
   redis_host: 127.0.0.1:6579
   # redis_url: redis://<user>:<pass>@localhost:6379/<db>
   #redis_password: cc
@@ -27,6 +33,7 @@ redis:
   redis_route_randomly: true
 
 click_house:
+  disable: true
   server: "127.0.0.1:19000"
   database: "default"
   username: "default"
@@ -61,7 +68,7 @@ clusters:
     insecure_skip_verify: true
     endpoints:
       - host: 127.0.0.1
-        port: 18100
+        port: 18000
         weight: 100
   - cluster_name: rls-cluster
     host_name: ""
@@ -70,7 +77,7 @@ clusters:
     insecure_skip_verify: true
     endpoints:
       - host: 127.0.0.1
-        port: 18100
+        port: 18000
         weight: 100
   - cluster_name: ext-authz-cluster
     host_name: ""
@@ -79,7 +86,7 @@ clusters:
     insecure_skip_verify: true
     endpoints:
       - host: 127.0.0.1
-        port: 18100
+        port: 18000
         weight: 100
   - cluster_name: shadow-service
     host_name: ""
@@ -88,7 +95,7 @@ clusters:
     insecure_skip_verify: true
     endpoints:
       - host: 127.0.0.1
-        port: 16374
+        port: 16370
         weight: 100
   - cluster_name: ext-proc-cluster
     host_name: ""
@@ -97,13 +104,17 @@ clusters:
     insecure_skip_verify: true
     endpoints:
       - host: 127.0.0.1
-        port: 18100
+        port: 18000
         weight: 100
 
 listeners:
   - listener_name: listener_infura_mainnet
-    listener_port: 19936
+    listener_port: 19930
     route_name: infura_mainnet_route
+    enable: true
+  - listener_name: listener_binance_stream
+    listener_port: 18989
+    route_name: binance_stream_route
     enable: true
   - listener_name: listener_http
     listener_port: 10010

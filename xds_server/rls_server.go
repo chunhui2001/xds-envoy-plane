@@ -21,7 +21,9 @@ import (
 )
 
 func NewRLsServer(port int) *RLsServer {
-	tokenBucketScript.Load(context.Background(), redix.Client)
+	if redix.Client != nil {
+		tokenBucketScript.Load(context.Background(), redix.Client)
+	}
 
 	log.Printf("🖥️  RateLimit server listening on %d", port)
 
@@ -338,6 +340,11 @@ func (s *RLsServer) ShouldRateLimit(
 			continue // L1 命中，直接允许
 		}
 
+		if redix.Client != nil {
+			// 未启用redis
+			continue
+		}
+
 		cmd := tokenBucketScript.Run(
 			ctx,
 			pipe,
@@ -349,11 +356,13 @@ func (s *RLsServer) ShouldRateLimit(
 			policy.calcTTL(),
 		)
 
-		results = append(results, result{
-			key:    _key,
-			cmd:    cmd,
-			policy: policy,
-		})
+		results = append(
+			results, result{
+				key:    _key,
+				cmd:    cmd,
+				policy: policy,
+			},
+		)
 	}
 
 	// 执行 Redis pipeline

@@ -3,7 +3,14 @@ package service
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
+
 	"github.com/samber/lo"
+	"google.golang.org/protobuf/encoding/protojson"
+
+	adminv3 "github.com/envoyproxy/go-control-plane/envoy/admin/v3"
+	clusterv3 "github.com/envoyproxy/go-control-plane/envoy/config/cluster/v3"
+	endpointv3 "github.com/envoyproxy/go-control-plane/envoy/config/endpoint/v3"
 
 	"xds-envoy/entities"
 	"xds-envoy/pkg/httpx"
@@ -12,35 +19,215 @@ import (
 )
 
 func QueryClusters(server string) ([]entities.ClusterStatus, error) {
-	aprUrl := fmt.Sprintf("http://%s/clusters?format=json", server)
+	aprUrl1 := fmt.Sprintf("http://%s/clusters?format=json", server)
 
-	bytes, err := httpx.HttpGet(aprUrl)
+	bytes1, err2 := httpx.HttpGet(aprUrl1)
 
-	if err != nil {
+	if err2 != nil {
+
+		return nil, err2
+	}
+
+	var result1 map[string]any
+
+	if err := json.Unmarshal(bytes1, &result1); err != nil {
 
 		return nil, err
 	}
 
-	var result map[string]any
+	var clusterStatsResponse *entities.ClusterStatsResponse
 
-	if err := json.Unmarshal(bytes, &result); err != nil {
-
-		return nil, err
-	}
-
-	var clusterStatsResponse entities.ClusterStatsResponse
-
-	if err := json.Unmarshal(bytes, &clusterStatsResponse); err != nil {
+	if err := json.Unmarshal(bytes1, &clusterStatsResponse); err != nil {
 		logx.Errorf("Error=%+v", err)
 
 		return nil, err
+	}
+
+	aprUr2 := fmt.Sprintf("http://%s/config_dump?include_eds", server)
+
+	bytes2, err2 := httpx.HttpGet(aprUr2)
+
+	if err2 != nil {
+
+		return nil, err2
+	}
+
+	var result2 map[string]any
+
+	if err := json.Unmarshal(bytes2, &result2); err != nil {
+
+		return nil, err
+	}
+
+	raw, ok := result2["configs"].([]any)
+
+	if !ok {
+		panic("type error")
+	}
+
+	healthStatusMap := make(map[string]bool, 0)
+
+	for _, c := range raw {
+		configsMap, ok := c.(map[string]any)
+
+		if !ok {
+			continue
+		}
+
+		if configsMap["@type"] == "type.googleapis.com/envoy.admin.v3.ClustersConfigDump" {
+			clusterJsonString := utils.ToJsonString(configsMap)
+
+			var clusterDump adminv3.ClustersConfigDump
+
+			err := protojson.UnmarshalOptions{DiscardUnknown: true}.Unmarshal([]byte(clusterJsonString), &clusterDump)
+
+			if err != nil {
+				panic(err)
+			}
+
+			for _, item := range clusterDump.StaticClusters {
+				cluster := new(clusterv3.Cluster)
+				err := item.Cluster.UnmarshalTo(cluster)
+
+				if err != nil {
+					panic(err)
+				}
+
+				for i := range clusterStatsResponse.ClusterStatuses {
+					if clusterStatsResponse.ClusterStatuses[i].Name == cluster.Name {
+						clusterStatsResponse.ClusterStatuses[i].ClusterType = cluster.GetType().String()
+					}
+				}
+			}
+
+			for _, item := range clusterDump.DynamicActiveClusters {
+				cluster := new(clusterv3.Cluster)
+				err := item.Cluster.UnmarshalTo(cluster)
+
+				if err != nil {
+					panic(err)
+				}
+
+				for i := range clusterStatsResponse.ClusterStatuses {
+					if clusterStatsResponse.ClusterStatuses[i].Name == cluster.Name {
+						clusterStatsResponse.ClusterStatuses[i].ClusterType = cluster.GetType().String()
+					}
+				}
+
+				if cluster.GetMetadata() != nil && cluster.GetMetadata().FilterMetadata != nil {
+					for k, v := range cluster.GetMetadata().FilterMetadata {
+						if k == "als.access_log.cl" {
+							for fk, fv := range v.GetFields() {
+								if fk == "ServiceName" {
+									for i := range clusterStatsResponse.ClusterStatuses {
+										if clusterStatsResponse.ClusterStatuses[i].Name == cluster.Name {
+											clusterStatsResponse.ClusterStatuses[i].ServiceName = fv.GetStringValue()
+											clusterStatsResponse.ClusterStatuses[i].ClusterType = cluster.GetType().String()
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+
+				for i := range clusterStatsResponse.ClusterStatuses {
+					clusterName := clusterStatsResponse.ClusterStatuses[i].Name
+
+					if clusterName != cluster.Name {
+						continue
+					}
+
+					hostStatuses := clusterStatsResponse.ClusterStatuses[i].HostStatuses
+
+					if len(hostStatuses) == 0 && cluster.LoadAssignment != nil && len(cluster.LoadAssignment.Endpoints) > 0 {
+						first_edpt := cluster.LoadAssignment.Endpoints[0]
+
+						hs := make([]entities.HostStatus, 0)
+
+						for _, lb_edpt := range first_edpt.LbEndpoints {
+							if lb_edpt.GetEndpoint() != nil && lb_edpt.GetEndpoint().Address != nil && lb_edpt.GetEndpoint().Address.GetSocketAddress() != nil {
+								address := lb_edpt.GetEndpoint().Address.GetSocketAddress().GetAddress()
+								port_value := lb_edpt.GetEndpoint().Address.GetSocketAddress().GetPortValue()
+
+								hs = append(
+									hs, entities.HostStatus{
+										Hostname: address,
+										Address: entities.Address{
+											SocketAddress: entities.SocketAddress{
+												Address:   address,
+												PortValue: int(port_value),
+											},
+										},
+									},
+								)
+							}
+						}
+
+						clusterStatsResponse.ClusterStatuses[i].HostStatuses = hs
+					}
+				}
+			}
+		}
+
+		if configsMap["@type"] == "type.googleapis.com/envoy.admin.v3.EndpointsConfigDump" {
+			clusterJsonString := utils.ToJsonString(configsMap)
+
+			var endpointDump adminv3.EndpointsConfigDump
+
+			err := protojson.UnmarshalOptions{DiscardUnknown: true}.Unmarshal([]byte(clusterJsonString), &endpointDump)
+
+			if err != nil {
+				panic(err)
+			}
+
+			for _, item := range endpointDump.StaticEndpointConfigs {
+				cla := new(endpointv3.ClusterLoadAssignment)
+				err := item.EndpointConfig.UnmarshalTo(cla)
+				clusterName := cla.ClusterName
+
+				if err != nil {
+					continue
+				}
+
+				for _, locality := range cla.Endpoints {
+					for _, lbEndpoint := range locality.LbEndpoints {
+						healthStatus := lbEndpoint.HealthStatus.Enum().String()
+
+						if healthStatus == "HEALTHY" {
+							healthStatusMap[clusterName] = true
+						}
+					}
+				}
+			}
+
+			for _, item := range endpointDump.DynamicEndpointConfigs {
+				cla := new(endpointv3.ClusterLoadAssignment)
+				err := item.EndpointConfig.UnmarshalTo(cla)
+				clusterName := cla.ClusterName
+
+				if err != nil {
+					continue
+				}
+
+				for _, locality := range cla.Endpoints {
+					for _, lbEndpoint := range locality.LbEndpoints {
+						healthStatus := lbEndpoint.HealthStatus.Enum().String()
+
+						if healthStatus == "HEALTHY" {
+							healthStatusMap[clusterName] = true
+						}
+					}
+				}
+			}
+		}
 	}
 
 	return clusterStatsResponse.ClusterStatuses, nil
 }
 
 func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfiguration, error) {
-	aprUrl := fmt.Sprintf("http://%s/config_dump", server)
+	aprUrl := fmt.Sprintf("http://%s/config_dump?include_eds", server)
 
 	bytes, err := httpx.HttpGet(aprUrl)
 
@@ -66,14 +253,14 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 	routes := make([]entities.RouteConfiguration, 0)
 
 	for _, c := range raw {
-		clusterMap, ok := c.(map[string]any)
+		configsMap, ok := c.(map[string]any)
 
 		if !ok {
 			continue
 		}
 
-		if clusterMap["@type"] == "type.googleapis.com/envoy.admin.v3.ListenersConfigDump" {
-			if raw, ok := clusterMap["static_listeners"].([]any); ok {
+		if configsMap["@type"] == "type.googleapis.com/envoy.admin.v3.ListenersConfigDump" {
+			if raw, ok := configsMap["static_listeners"].([]any); ok {
 				for _, c := range raw {
 					if listenersMap, ok := c.(map[string]any); ok {
 						if l, ok := listenersMap["listener"].(map[string]any); ok {
@@ -90,7 +277,7 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 				}
 			}
 
-			if raw, ok := clusterMap["dynamic_listeners"].([]any); ok {
+			if raw, ok := configsMap["dynamic_listeners"].([]any); ok {
 				for _, c := range raw {
 					if listenersMap, ok := c.(map[string]any); ok {
 						if as, ok := listenersMap["active_state"].(map[string]any); ok {
@@ -110,8 +297,8 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 			}
 		}
 
-		if clusterMap["@type"] == "type.googleapis.com/envoy.admin.v3.RoutesConfigDump" {
-			routeJsonString := utils.ToJsonString(clusterMap)
+		if configsMap["@type"] == "type.googleapis.com/envoy.admin.v3.RoutesConfigDump" {
+			routeJsonString := utils.ToJsonString(configsMap)
 
 			var result entities.RoutesConfigDump
 
@@ -121,10 +308,53 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 			}
 
 			for _, item := range result.StaticRouteConfigs {
+				for i := range item.RouteConfig.VirtualHosts {
+					for j := range item.RouteConfig.VirtualHosts[i].Routes {
+						if item.RouteConfig.VirtualHosts[i].Routes[j].Match != nil && item.RouteConfig.VirtualHosts[i].Routes[j].Match.Headers != nil {
+							_headers := item.RouteConfig.VirtualHosts[i].Routes[j].Match.Headers
+							logx.Infof("StaticRouteConfigs, item.RouteConfig.VirtualHosts=%s", utils.ToJsonString(_headers))
+						}
+					}
+				}
+
 				routes = append(routes, item.RouteConfig)
 			}
 
 			for _, item := range result.DynamicRouteConfigs {
+				for i := range item.RouteConfig.VirtualHosts {
+					for j := range item.RouteConfig.VirtualHosts[i].Routes {
+						if item.RouteConfig.VirtualHosts[i].Routes[j].Match != nil && item.RouteConfig.VirtualHosts[i].Routes[j].Match.Headers != nil {
+							if item.RouteConfig.VirtualHosts[i].Routes[j].Match.Prefix == "/" {
+								_headers := item.RouteConfig.VirtualHosts[i].Routes[j].Match.Headers.([]any)
+
+								for k := range _headers {
+									matcher := _headers[k].(map[string]any)
+									_name := ""
+									_match := ""
+
+									if name, ok := matcher["name"]; ok {
+										_name = name.(string)
+									}
+
+									if string_match, ok := matcher["string_match"]; ok {
+										if string_match.(map[string]any)["safe_regex"] != nil {
+											_sstring := string_match.(map[string]any)["safe_regex"].(map[string]any)
+											_match = _sstring["regex"].(string)
+										}
+									}
+
+									if _name != "" && _match != "" && _name == "network" {
+										_i := strings.Index(_match, "|") + 1
+										_j := strings.LastIndex(_match, ")")
+
+										item.RouteConfig.VirtualHosts[i].Routes[j].Match.Prefix = _match[_i:_j]
+										// item.RouteConfig.VirtualHosts[i].Routes[j].Route.PrefixRewrite = "/"
+									}
+								}
+							}
+						}
+					}
+				}
 				routes = append(routes, item.RouteConfig)
 			}
 		}

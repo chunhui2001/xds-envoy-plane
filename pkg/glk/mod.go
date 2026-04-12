@@ -13,7 +13,8 @@ import (
 var Client driver.Conn
 
 func init() {
-	if conf.Conf == nil {
+	if conf.Conf == nil || conf.Conf.ClickHouse.Disabled {
+
 		return
 	}
 
@@ -44,8 +45,8 @@ func init() {
 	}
 
 	logx.Infof(
-		"connected to clickhouse: Server=%s, Database=%s, DialTimeout=%s",
-		conf.Conf.ClickHouse.Server, conf.Conf.ClickHouse.Database, conf.Conf.ClickHouse.DialTimeout,
+		"connected to clickhouse: Server=%s, Database=%s, DialTimeout=%s, Disabled=%t",
+		conf.Conf.ClickHouse.Server, conf.Conf.ClickHouse.Database, conf.Conf.ClickHouse.DialTimeout, conf.Conf.ClickHouse.Disabled,
 	)
 
 	conn.PrepareBatch(ctx, `

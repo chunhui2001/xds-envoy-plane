@@ -1,8 +1,6 @@
 package redix
 
 import (
-	"log"
-
 	"github.com/redis/go-redis/v9"
 
 	"xds-envoy/pkg/conf"
@@ -12,9 +10,8 @@ import (
 var Client *redis.Client
 
 func init() {
-	log.Printf("1112")
-	if conf.Conf == nil {
-		log.Printf("1111")
+	if conf.Conf == nil || conf.Conf.Redis.RedisMode == "disable" {
+
 		return
 	}
 
