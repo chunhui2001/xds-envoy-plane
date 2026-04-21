@@ -196,3 +196,6 @@ func NormalizeSpace(s string) string {
 	// 3. 去掉首尾空格
 	return strings.TrimSpace(s)
 }
+func Join(elem ...string) string {
+	return filepath.Join(elem...)
+}

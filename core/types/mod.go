@@ -57,7 +57,8 @@ type RouteSpec struct {
 }
 
 type HealthCheckSpec struct {
-	URi    string `json:"health_check_uri"`
+	URi string `json:"health_check_uri"`
+	// Host   string `json:"health_check_host"`
 	Log    string `json:"health_log_path"`
 	Enable bool   `json:"health_check_enable"`
 }

@@ -19,6 +19,7 @@ func main() {
 	xds := xds_server.NewXdsServer()
 
 	go xds.Run(conf.Conf.Server.XdsServerPort)
+	go servers.RunHealthServer(conf.Conf.Server.HealthServerPort)
 	go servers.RunHTTPServer(conf.Conf.Server.XdsPlanePort, xds)
 	go servers.RunInfuraServer(conf.Conf.Server.InfuraProxyPort)
 	go xds_server.RunShadowServer(conf.Conf.Server.ShadowServerPort)

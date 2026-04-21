@@ -70,9 +70,11 @@ func NewRDsListener(
 	_filters = append(_filters, filters.BuildLuaRpcFilter())
 	_filters = append(_filters, filters.ExtAuthzFilter())
 	_filters = append(_filters, filters.BuildLuaHeaderFilter())
+	// _filters = append(_filters, filters.BuildWasmHTTPFilter("xds_log_filter", utils.Join(utils.RootDir(), "./META-INF", "xds_log_wasm.wasm")))
 	_filters = append(_filters, filters.RlsFilter())
 	// _filters = append(_filters, filters.RbacHTTPFilter())
 	_filters = append(_filters, filters.ExtProcFilter())
+	// _filters = append(_filters, filters.CompressorFilter())
 
 	_filters = append(
 		_filters,

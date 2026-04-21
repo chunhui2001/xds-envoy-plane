@@ -13,6 +13,7 @@ server:
   xds_plane_port: 8120
   shadow_server_port: 16370
   infura_proxy_port: 19870
+  health_server_port: 13689
 
 redis:
   redis_mode: "disable"
@@ -97,6 +98,24 @@ clusters:
       - host: 127.0.0.1
         port: 16370
         weight: 100
+  - cluster_name: health_check_cluster
+    host_name: ""
+    discover_type: dns
+    protocol: HTTP
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 13689
+        weight: 100
+  - cluster_name: health_check_cluster
+    host_name: ""
+    discover_type: dns
+    protocol: HTTP
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 13689
+        weight: 100
   - cluster_name: ext-proc-cluster
     host_name: ""
     discover_type: dns
@@ -115,6 +134,10 @@ listeners:
   - listener_name: listener_binance_stream
     listener_port: 18989
     route_name: binance_stream_route
+    enable: true
+  - listener_name: listener_blog2013
+    listener_port: 16600
+    route_name: blog2013_route
     enable: true
   - listener_name: listener_http
     listener_port: 10010

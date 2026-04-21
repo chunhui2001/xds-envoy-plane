@@ -100,6 +100,9 @@
                         <span class="tw:inline-flex tw:items-stretch tw:w-fit tw:rounded-sm tw:overflow-hidden">
                             {{- $hs := $val.HealthStatus -}}
 
+                            <span class="tw:leading-none tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:whitespace-nowrap tw:font-mono tw:inline-flex tw:items-center">
+                              {{ printf "%03d" (_add $index 1) }}
+                            </span>
                             {{ if or (eq $value.ClusterType "STRICT_DNS") (eq $value.ClusterType "LOGICAL_DNS") }}
                                 <span class="tw:leading-none tw:bg-fuchsia-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:whitespace-nowrap">
                                     {{ _default (index $value.HostStatuses $index).Hostname "--" }}

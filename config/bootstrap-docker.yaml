@@ -13,6 +13,7 @@ server:
   xds_plane_port: 8000
   shadow_server_port: 16374
   infura_proxy_port: 19873
+  health_server_port: 13689
 
 redis:
   #redis_mode: "disable"
@@ -114,6 +115,10 @@ listeners:
   - listener_name: listener_binance_stream
     listener_port: 18990
     route_name: binance_stream_route
+    enable: true
+  - listener_name: listener_blog2013
+    listener_port: 16600
+    route_name: blog2013_route
     enable: true
   - listener_name: listener_http
     listener_port: 10010

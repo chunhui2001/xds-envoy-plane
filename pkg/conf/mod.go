@@ -44,6 +44,7 @@ type ServerConf struct {
 	XdsPlanePort     int `yaml:"xds_plane_port"`
 	ShadowServerPort int `yaml:"shadow_server_port"`
 	InfuraProxyPort  int `yaml:"infura_proxy_port"`
+	HealthServerPort int `yaml:"health_server_port"`
 }
 
 type LoggerConf struct {

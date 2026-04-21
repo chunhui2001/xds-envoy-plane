@@ -274,7 +274,11 @@ func (s *RLsServer) ShouldRateLimit(
 
 	shardCount := int64(1)
 	now := time.Now().UnixMilli()
-	pipe := s.redis.Pipeline()
+	var pipe redis.Pipeliner
+
+	if redix.Client != nil {
+		pipe = s.redis.Pipeline()
+	}
 
 	type result struct {
 		key    string
@@ -340,7 +344,7 @@ func (s *RLsServer) ShouldRateLimit(
 			continue // L1 命中，直接允许
 		}
 
-		if redix.Client != nil {
+		if redix.Client == nil {
 			// 未启用redis
 			continue
 		}

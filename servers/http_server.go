@@ -2,6 +2,7 @@ package servers
 
 import (
 	"fmt"
+	"log"
 
 	"github.com/gin-gonic/gin"
 
@@ -10,7 +11,6 @@ import (
 	"xds-envoy/xds_server"
 
 	"xds-envoy/pkg/gind"
-	"xds-envoy/pkg/logx"
 	"xds-envoy/pkg/request"
 )
 
@@ -96,7 +96,7 @@ func RunHTTPServer(port int, xds_server *xds_server.XdsServer) {
 
 	_port := fmt.Sprintf("0.0.0.0:%d", port)
 
-	logx.Infof("🖥️  xDS control plane HTTP API on %s", _port)
+	log.Printf("🖥️  xDS control plane HTTP API on %s", _port)
 
 	r.Run(_port)
 }

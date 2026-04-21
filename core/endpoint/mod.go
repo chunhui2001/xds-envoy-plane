@@ -15,6 +15,7 @@ func NewEndpoint(clusterName string, endpoints ...types.EndpointSpec) *endpointp
 
 	for _, item := range endpoints {
 		_endpoint := &endpointpb.LbEndpoint{
+			// HealthStatus: corev3.HealthStatus_UNHEALTHY,
 			HostIdentifier: &endpointpb.LbEndpoint_Endpoint{
 				Endpoint: &endpointpb.Endpoint{
 					Address: &corev3.Address{
@@ -35,8 +36,12 @@ func NewEndpoint(clusterName string, endpoints ...types.EndpointSpec) *endpointp
 		// 40 / (40 + 40 + 80) = 25%
 		// 80 / (40 + 40 + 80) = 50%
 		if item.Weight == 0 {
-			_endpoint.HealthStatus = corev3.HealthStatus_UNHEALTHY
+			// _endpoint.HealthStatus = corev3.HealthStatus_UNHEALTHY
 		} else {
+			// 健康 = 100
+			// 轻微异常 = 50
+			// 严重异常 = 10
+			// 不可用 = 0
 			_endpoint.LoadBalancingWeight = wrapperspb.UInt32(item.Weight)
 		}
 

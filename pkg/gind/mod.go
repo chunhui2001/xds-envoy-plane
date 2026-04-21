@@ -2,7 +2,6 @@ package gind
 
 import (
 	"html/template"
-	"path/filepath"
 	"time"
 
 	"github.com/foolin/goview"
@@ -28,7 +27,7 @@ func NewGin() *server.Application {
 	r.RemoveExtraSlash = true
 
 	r.HTMLRender = ginview.New(goview.Config{
-		Root:      filepath.Join(utils.RootDir(), "views"),
+		Root:      utils.Join(utils.RootDir(), "views"),
 		Extension: ".html",
 		Master:    "layouts/master",
 		// Partials:  []string{"partials/ad"},
@@ -57,9 +56,9 @@ func NewGin() *server.Application {
 		DisableCache: true,
 	})
 
-	r.StaticFile("/favicon.ico", filepath.Join(utils.RootDir(), "./RichMedias", "favicon.svg"))
+	r.StaticFile("/favicon.ico", utils.Join(utils.RootDir(), "./RichMedias", "favicon.svg"))
 
-	r.Use(static.Serve("/RichMedias", static.LocalFile(filepath.Join(utils.RootDir(), "./RichMedias"), false)))
+	r.Use(static.Serve("/RichMedias", static.LocalFile(utils.Join(utils.RootDir(), "./RichMedias"), false)))
 
 	return r
 }

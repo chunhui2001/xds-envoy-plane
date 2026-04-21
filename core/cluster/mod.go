@@ -115,6 +115,7 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 
 	healthLogPath := ""
 
+	// Envoy active health check
 	if spec.HealthCheck != nil && spec.HealthCheck.Enable {
 		healthLogPath = spec.HealthCheck.Log
 
@@ -146,24 +147,55 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		}
 
 		if spec.HealthCheck.URi != "" {
-			// http
-			healchCheck.HealthChecker = &corev3.HealthCheck_HttpHealthCheck_{
-				HttpHealthCheck: &corev3.HealthCheck_HttpHealthCheck{
-					// Host:            host,
-					Path:            spec.HealthCheck.URi,
-					CodecClientType: typev3.CodecClientType_HTTP1,
-					// CodecClientType: typev3.CodecClientType_HTTP2,
-					ExpectedStatuses: []*typev3.Int64Range{
-						{
-							Start: 200,
-							End:   300,
-						},
+			check := &corev3.HealthCheck_HttpHealthCheck{
+				// Host:            host,
+				Path:            spec.HealthCheck.URi,
+				CodecClientType: typev3.CodecClientType_HTTP1,
+				// CodecClientType: typev3.CodecClientType_HTTP2,
+				ExpectedStatuses: []*typev3.Int64Range{
+					{
+						Start: 200,
+						End:   300,
 					},
 				},
 			}
+
+			// healchCheck.HealthChecker = &corev3.HealthCheck_CustomHealthCheck_{}
+
+			// if spec.HealthCheck.Host != "" {
+			// 	// 调用外部服务
+			// 	// http://localhost:13689/health_check
+			// 	// check.Host = spec.HealthCheck.Host
+			// 	check.Path = "/health_check"
+			// 	check.Host = "health-check-service"
+			// 	check.RequestHeadersToAdd = []*corev3.HeaderValueOption{
+			// 		{
+			// 			Header: &corev3.HeaderValue{
+			// 				Key:   "x-target-endpoint",
+			// 				Value: "%UPSTREAM_REMOTE_ADDRESS%",
+			// 			},
+			// 		},
+			// 		{
+			// 			Header: &corev3.HeaderValue{
+			// 				Key:   "x-target-cluster",
+			// 				Value: "%UPSTREAM_CLUSTER%",
+			// 			},
+			// 		},
+			// 	}
+			// }
+
+			// http
+			healchCheck.HealthChecker = &corev3.HealthCheck_HttpHealthCheck_{
+				HttpHealthCheck: check,
+			}
 		} else {
-			// tcp
-			healchCheck.HealthChecker = &corev3.HealthCheck_TcpHealthCheck_{}
+			if spec.Protocol == types.ProtoGRPC {
+				// grpc
+				healchCheck.HealthChecker = &corev3.HealthCheck_GrpcHealthCheck_{}
+			} else {
+				// tcp
+				healchCheck.HealthChecker = &corev3.HealthCheck_TcpHealthCheck_{}
+			}
 		}
 
 		cl.HealthChecks = []*corev3.HealthCheck{
