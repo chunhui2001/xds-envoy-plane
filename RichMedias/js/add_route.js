@@ -5,6 +5,7 @@ const tmpl = `
       data-count="true"
       data-max="50"
       aria-describedby="route_map-cluster_name{{ id }}-counter"
+      value="{{ clusterName }}"
       placeholder="请输入集群名字" />
 
   <div class="cp-text-validate">
@@ -19,6 +20,7 @@ const tmpl = `
       data-count="true"
       data-max="25"
       aria-describedby="route_map_match_prefix{{ id }}-counter"
+      value="{{ match }}"
       placeholder="/match_prefix" />
 
   <div class="cp-text-validate">
@@ -34,6 +36,7 @@ const tmpl = `
             data-count="true"
             data-max="25"
             aria-describedby="route_map_rewrite{{ id }}-counter"
+            value="{{ rewrite }}"
             placeholder="/" />
         <i class="remove_route_span bi bi-dash-circle-dotted tw:text-2xl" data-index='{{ id }}'></i>
     </div>
@@ -63,8 +66,8 @@ add_route_validation.addField("#route_name", [
   },
   {
     rule: 'maxLength',
-    value: 35,
-    errorMessage: '* 路由名称不能超过35个字符',
+    value: 65,
+    errorMessage: '* 路由名称不能超过65个字符',
   },
   {
     rule: 'customRegexp',
@@ -86,8 +89,8 @@ function add_route_cluster_name_validation(index) {
     },
     {
       rule: 'maxLength',
-      value: 25,
-      errorMessage: '* Cluster Name 不能超过25个字符',
+      value: 65,
+      errorMessage: '* Cluster Name 不能超过65个字符',
     },
     {
       rule: 'customRegexp',
@@ -139,6 +142,38 @@ function add_route_to_validation(index) {
       errorMessage: '* 请输入有效的路径（如：/）',
     },
   ], { errorsContainer: "#route_map_rewrite" + index + "_validate_container" });
+}
+
+function get_routes_by_name(tenantID, routeName) {
+  cleanAllMatchRewrites();
+
+  // 根据 routeName 查询 match rewrite
+  axios({
+   	method: "GET",
+   	url: "/get-routes/" + tenantID + "?routeName=" + routeName,
+   	// data: _form_data,
+   	// headers: { "Content-Type": "form-data"},
+    // headers: { "Content-Type": "application/json" },
+  }).then((res) => {
+    if (res.data.code != 200) {
+      alert("失败: " + res.data.msg)
+      return;
+    }
+
+    var countIndex = 0;
+
+    for (var i=0; i<res.data.data.length; i++) {
+      var clusterName = res.data.data[i].cluster_name
+      var route_config = JSON.parse(res.data.data[i].route_config)
+
+      Object.keys(route_config).forEach(key => {
+        renderAndReInitValidate(uuid(), clusterName, key, route_config[key], countIndex);
+        countIndex = countIndex + 1;
+      });
+    }
+ 	}).catch((err) => {
+    console.error("Error", err)
+  })
 }
 
 $("#add_route_form").on('submit', async (event) =>  {
@@ -199,8 +234,33 @@ $("#add_route_form").on('submit', async (event) =>  {
   }).catch((err) => {
     console.error("Error", err)
   });
-
 });
+
+function cleanAllMatchRewrites() {
+  $('.route-config:gt(2)').remove();
+  $('.route-config').find(".cp-input").val("");
+}
+
+function renderAndReInitValidate(id, clusterName, key, rewrite, countIndex) {
+  if (countIndex === 0) {
+    $('.route-config:first').find(".cp-input:first").val(clusterName);
+    $('.route-config:eq(1)').find(".cp-input:first").val(key)
+    $('.route-config:eq(2)').find(".cp-input:first").val(rewrite)
+
+    return
+  }
+
+  var htmlString = render(tmpl, { id: id, clusterName: clusterName, match: key, rewrite: rewrite });
+  var $dom = $(htmlString);
+
+  $('.route-config:last').after($dom);
+
+  add_route_cluster_name_validation(id)
+  add_route_from_validation(id);
+  add_route_to_validation(id);
+
+  window.initCharCounters(document);
+}
 
 $(function () {
   add_route_cluster_name_validation(0)
@@ -208,17 +268,7 @@ $(function () {
   add_route_to_validation(0);
 
   $('#add_route_form').on('click', '#add_route_span', function (e) {
-    var index = uuid();
-    var htmlString = render(tmpl, { id: index });
-    var $dom = $(htmlString);
-
-    $('.route-config:last').after($dom);
-
-    add_route_cluster_name_validation(index)
-    add_route_from_validation(index);
-    add_route_to_validation(index);
-
-    window.initCharCounters(document);
+    renderAndReInitValidate(uuid());
   });
 
 

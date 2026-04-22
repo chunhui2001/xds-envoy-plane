@@ -404,6 +404,9 @@
   .tw\:whitespace-nowrap {
     white-space: nowrap;
   }
+  .tw\:text-gray-500 {
+    color: var(--tw-color-gray-500);
+  }
   .tw\:text-gray-600 {
     color: var(--tw-color-gray-600);
   }
@@ -493,6 +496,40 @@
       }
     }
   }
+}
+@layer components {
+  .cp-label {
+    margin-left: calc(var(--tw-spacing) * 1);
+    display: block;
+    font-size: var(--tw-text-sm);
+    line-height: var(--tw-leading, var(--tw-text-sm--line-height));
+    color: var(--tw-color-gray-500);
+    font-stretch: 100%;
+  }
+  .cp-input {
+    width: 100%;
+    border-radius: var(--tw-radius-sm);
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+    border-color: var(--tw-color-gray-300);
+    padding-inline: calc(var(--tw-spacing) * 3);
+    padding-block: calc(var(--tw-spacing) * 1.5);
+    &::placeholder {
+      color: rgba(0,0,0,0.3);
+    }
+  }
+  .bi {
+    cursor: pointer;
+  }
+}
+input, input:hover, input:focus, a {
+  outline: 0 !important;
+}
+.choices {
+  margin-bottom: 0 !important;
+}
+.choices__input {
+  width: 100% !important;
 }
 @layer components {
   .cp-text-validate {
@@ -746,34 +783,6 @@ button:active, a.cp-button:active {
       }
     }
   }
-}
-@layer components {
-  .cp-label {
-    margin-left: calc(var(--tw-spacing) * 1);
-    display: block;
-    font-size: var(--tw-text-sm);
-    line-height: var(--tw-leading, var(--tw-text-sm--line-height));
-    color: var(--tw-color-gray-500);
-    font-stretch: 100%;
-  }
-  .cp-input {
-    width: 100%;
-    border-radius: var(--tw-radius-sm);
-    border-style: var(--tw-border-style);
-    border-width: 1px;
-    border-color: var(--tw-color-gray-300);
-    padding-inline: calc(var(--tw-spacing) * 3);
-    padding-block: calc(var(--tw-spacing) * 1.5);
-    &::placeholder {
-      color: rgba(0,0,0,0.3);
-    }
-  }
-  .bi {
-    cursor: pointer;
-  }
-}
-input, input:hover, input:focus, a {
-  outline: 0 !important;
 }
 @layer base {
   input:where([type='text']),input:where(:not([type])),input:where([type='email']),input:where([type='url']),input:where([type='password']),input:where([type='number']),input:where([type='date']),input:where([type='datetime-local']),input:where([type='month']),input:where([type='search']),input:where([type='tel']),input:where([type='time']),input:where([type='week']),select:where([multiple]),textarea,select {

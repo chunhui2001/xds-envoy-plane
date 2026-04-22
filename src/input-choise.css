@@ -1,0 +1,9 @@
+.choices {
+    margin-bottom: 0 !important;
+
+    /*@apply tw:space-y-1;*/
+}
+
+.choices__input {
+    width: 100% !important;
+}

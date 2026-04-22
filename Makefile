@@ -10,12 +10,26 @@ TIME 		?=$(shell date +%s)
 
 CGO_ENABLED ?=0
 GOPROXY 	?=go env -w GO111MODULE=on && go env -w GOPROXY=https://goproxy.cn,direct
+BS_VERSION  ?=5.3.8
 
 .PHONY: logs
 
+scss:
+	@#cp node_modules/bootstrap/scss/_reboot.scss src
+	@#https://choices-js.github.io/Choices/
+	@#cp ./node_modules/choices.js/public/assets/styles/choices.min.css ./RichMedias/choices.js/
+	@#cp ./node_modules/choices.js/public/assets/styles/choices.css.map ./RichMedias/choices.js/
+	@#cp ./node_modules/choices.js/public/assets/styles/choices.css ./RichMedias/choices.js/
+	@#cp ./node_modules/choices.js/public/assets/scripts/choices.min.js ./RichMedias/choices.js/
+	cp ./node_modules/bootstrap/dist/js/bootstrap.bundle.min.js ./RichMedias/bootstrap.bundle-$(BS_VERSION).min.js
+	cp ./node_modules/bootstrap/dist/js/bootstrap.bundle.min.js.map ./RichMedias/bootstrap.bundle-$(BS_VERSION).min.js.map
+	npx sass ./src/bootstrap.scss ./RichMedias/bootstrap-$(BS_VERSION).css --load-path=node_modules --load-path=src --quiet-deps --silence-deprecation import
+	ls -alh ./RichMedias/bootstrap*
+
 tw:
 	npx tailwindcss -i ./src/input-index.css -o ./RichMedias/output-index.css $(w)
-	@#npx tailwindcss -i ./src/input-als.css -o ./RichMedias/output-als.css $(w)
+	npx tailwindcss -i ./src/input-als.css -o ./RichMedias/output-als.css $(w)
+	npx tailwindcss -i ./src/input-add-route.css -o ./RichMedias/output-add-route.css $(w)
 
 update_deps:
 	@echo "✅ 1. 查看当前可升级依赖"

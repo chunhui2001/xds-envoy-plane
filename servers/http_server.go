@@ -68,6 +68,10 @@ func RunHTTPServer(port int, xds_server *xds_server.XdsServer) {
 		api.UpdateUpstreamWeight(c, xds_server)
 	})
 
+	r.GET("/get-routes/:tenantID", func(c *request.Context) {
+		api.SelectRoutesByRouteName(c)
+	})
+
 	r.GET("/AddListener/:tenantID", func(c *request.Context) {
 		controllers.AddListenerForm(c, xds_server)
 	})
@@ -85,7 +89,9 @@ func RunHTTPServer(port int, xds_server *xds_server.XdsServer) {
 	})
 
 	r.GET("/AddRoute/:tenantID", func(c *request.Context) {
-		controllers.AddRouteForm(c, xds_server)
+		envoys := xds_server.Callback.ListEnvoys()
+
+		controllers.AddRouteForm(c, xds_server, envoys)
 	})
 
 	r.POST("/AddRoute/:tenantID", func(c *request.Context) {

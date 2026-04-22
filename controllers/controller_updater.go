@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"xds-envoy/core/types"
+	"xds-envoy/entities"
 	"xds-envoy/pkg/request"
 	"xds-envoy/xds_server"
 
@@ -108,7 +109,7 @@ func AddClusterPost(c *request.Context, xds_server *xds_server.XdsServer) {
 	}
 }
 
-func AddRouteForm(c *request.Context, xds_server *xds_server.XdsServer) {
+func AddRouteForm(c *request.Context, xds_server *xds_server.XdsServer, envoys []entities.EnvoyInfo) {
 	tenantID := c.Param("tenantID")
 
 	if tenantID == "" {
@@ -117,11 +118,46 @@ func AddRouteForm(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
+	if len(envoys) == 0 {
+		c.Failc(400, "%s", "稍后在试试..")
+
+		return
+	}
+
+	var envoy *entities.EnvoyInfo = nil
+
+	for _, item := range envoys {
+		if item.NodeID == tenantID {
+			envoy = &item
+		}
+	}
+
+	if envoy == nil {
+		c.Failc(413, "%s", "invalid tenantID")
+
+		return
+	}
+
+	_, routers, err := service.QueryConfig(envoy.AdminAddr)
+
+	if err != nil {
+		c.Failc(500, "%s", "稍后在试试..")
+
+		return
+	}
+
+	var allRoutes = make([]string, 0)
+
+	for _, route := range routers {
+		allRoutes = append(allRoutes, route.Name)
+	}
+
 	c.Render(
 		200,
 		"add_route",
 		gin.H{
-			"tenantID": tenantID,
+			"tenantID":  tenantID,
+			"allRoutes": allRoutes,
 		},
 	)
 }

@@ -1,0 +1,9 @@
+{{ $CTX := $.CTX }}
+
+select
+    *
+from
+    t_routes
+where
+    f_route_name={{ sql_bind .route_name $CTX }}
+;

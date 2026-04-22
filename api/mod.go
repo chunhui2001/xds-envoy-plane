@@ -302,3 +302,31 @@ func UpdateUpstreamWeight(c *request.Context, xds_server *xds_server.XdsServer) 
 
 	c.OK(updated)
 }
+
+func SelectRoutesByRouteName(c *request.Context) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	routeName := c.Query("routeName")
+
+	if routeName == "" {
+		c.Failc(413, "%s", "routeName required")
+
+		return
+	}
+
+	rows, err := service.SelectRoutesByRouteName(tenantID, routeName)
+
+	if err != nil {
+		c.Failc(500, "%+v", err)
+
+		return
+	}
+
+	c.OK(rows)
+}

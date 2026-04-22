@@ -46,7 +46,22 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		}
 	}
 
+	// dns 为什么返回这么多 IP？
+	// stream.binance.com = Anycast + GeoDNS + ELB
+	// | 原因          | 说明
+	// | ------------ | -------------
+	// | GeoDNS       | 按客户端位置返回不同 IP
+	// | ELB          | 每个 region 多节点
+	// | HA           | 高可用
+	// | Load balance | 分散连接压力
+	// | Failover     | 故障自动切换
 	if strings.ToLower(spec.DiscoverType) == "dns" {
+		// | STRICT_DNS | LOGICAL_DNS |
+		// | ---------- | ----------- |
+		// | 缓存全部 IP   | 只用一个    |
+		// | 频繁 refresh | 稳定        |
+		// | 适合 HTTP    | 适合 WS     |
+		// | 可能连接抖动  | 长连接友好   |
 		cl.ClusterDiscoveryType = &clusterpb.Cluster_Type{
 			Type: clusterpb.Cluster_STRICT_DNS, // 定期重新解析 DNS, 支持多个 IP, 自动负载均衡
 			// Type: clusterpb.Cluster_LOGICAL_DNS, // 只取一个 IP, 每次连接时解析, 不适合多实例 upstream
@@ -65,17 +80,20 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		// 	TypedConfig: typedConfig,
 		// }
 
+		// 是否尊重权威DNS TTL
+		cl.IgnoreHealthOnHostRemoval = false
+		cl.CloseConnectionsOnHostHealthFailure = true
+
+		cl.RespectDnsTtl = true
+
 		// // DNS刷新周期
-		// cl.DnsRefreshRate = durationpb.New(3 * time.Second)
+		cl.DnsRefreshRate = durationpb.New(3 * time.Second)
 
-		// // 是否尊重权威DNS TTL
-		// cl.RespectDnsTtl = true
-
-		// // DNS失败刷新策略
-		// cl.DnsFailureRefreshRate = &clusterpb.Cluster_RefreshRate{
-		// 	BaseInterval: durationpb.New(1 * time.Second),
-		// 	MaxInterval:  durationpb.New(5 * time.Second),
-		// }
+		// DNS失败刷新策略
+		cl.DnsFailureRefreshRate = &clusterpb.Cluster_RefreshRate{
+			BaseInterval: durationpb.New(1 * time.Second),
+			MaxInterval:  durationpb.New(5 * time.Second),
+		}
 
 		if len(endpoints) > 0 {
 			cl.LoadAssignment = endpoint.NewEndpoint(spec.ClusterName, endpoints...)

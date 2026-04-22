@@ -1,6 +1,7 @@
 package route
 
 import (
+	"strings"
 	"time"
 
 	"google.golang.org/protobuf/proto"
@@ -60,7 +61,7 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 								StringMatch: &matcherv3.StringMatcher{
 									MatchPattern: &matcherv3.StringMatcher_SafeRegex{
 										SafeRegex: &matcherv3.RegexMatcher{
-											Regex: "^([\\s\\S]*|:::cosmos-mainnet-full)$",
+											Regex: "^([\\s\\S]*|:::" + strings.TrimPrefix(prefix, "/") + ")$",
 										},
 									},
 								},

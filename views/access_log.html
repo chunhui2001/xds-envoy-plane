@@ -18,8 +18,8 @@
         <thead class="cp-thead">
             <tr>
                 <th class="cp-th tw:text-center">No.</th>
-                <th class="cp-th">Day</th>
-                <th class="cp-th">RemoteIP</th>
+                <th class="cp-th" style="width: 100px;">Day</th>
+                <!--<th class="cp-th">RemoteIP</th>-->
                 <th class="cp-th">ServiceName</th>
                 <th class="cp-th">RouteName</th>
                 <th class="cp-th">ClusterName</th>
@@ -35,11 +35,25 @@
         <tbody class="cp-tbody">
             {{ range $index, $value := .accessLogList }}
             <tr class="cp-tr">
-                <td class="cp-td tw:text-center">{{ _add $index 1 }}</td>
-                <td class="cp-td">{{ $value.Day }}</td>
-                <td class="cp-td">{{ $value.RemoteIP }}</td>
-                <td class="cp-td">{{ $value.ServiceName }}</td>
-                <td class="cp-td">{{ $value.RouteName }}</td>
+                <td class="cp-td tw:text-gray-500 tw:text-center">{{ _add $index 1 }}</td>
+                <td class="cp-td tw:text-gray-500">{{ $value.Day }}</td>
+                <!--<td class="cp-td">{{ $value.RemoteIP }}</td>-->
+                <td class="cp-td">
+                    <input type="file"
+                        title="{{ $value.ClusterName }}"
+                        class="f-address"
+                        style="width: 80px;"
+                        disabled
+                        data-value='{{ _default $value.ServiceName "--" }}' />
+                </td>
+                <td class="cp-td">
+                    <input type="file"
+                        title="{{ $value.ClusterName }}"
+                        class="f-address"
+                        style="width: 80px;"
+                        disabled
+                        data-value='{{ _default $value.RouteName "--" }}' />
+                </td>
                 <td class="cp-td">
                     <input type="file"
                         title="{{ $value.ClusterName }}"
@@ -72,10 +86,10 @@
                         disabled
                         data-value='{{ _default $value.UpstreamPath "--" }}' />
                 </td>
-                <td class="cp-td tw:text-center">{{ $value.StatusCode }}</td>
-                <td class="cp-td tw:text-center">{{ $value.RQ }}</td>
-                <td class="cp-td tw:text-right">{{ $value.RX }}</td>
-                <td class="cp-td tw:text-right">{{ $value.TX }}</td>
+                <td class="cp-td tw:text-gray-500 tw:text-center">{{ $value.StatusCode }}</td>
+                <td class="cp-td tw:text-gray-500 tw:text-center">{{ $value.RQ }}</td>
+                <td class="cp-td tw:text-gray-500 tw:text-right">{{ $value.RX }}</td>
+                <td class="cp-td tw:text-gray-500 tw:text-right">{{ $value.TX }}</td>
             </tr>
             {{ end }}
         </tbody>

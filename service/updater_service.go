@@ -384,7 +384,7 @@ func SelectRoutes() (map[string][]types.RouteSpec, error) {
 	for _, r := range _routesRow {
 		var mapping map[string]string
 
-		if err := json.Unmarshal(r.RouteConfig, &mapping); err != nil {
+		if err := json.Unmarshal([]byte(r.RouteConfig), &mapping); err != nil {
 			continue
 		}
 
@@ -408,6 +408,23 @@ func SelectRoutes() (map[string][]types.RouteSpec, error) {
 	}
 
 	return routes, nil
+}
+
+func SelectRoutesByRouteName(tenantID string, routeName string) ([]records.RouteRecord, error) {
+	_routesRow, err := gsql.SelectRows[records.RouteRecord](
+		dbName,
+		"route_select_by_route_name.txt",
+		gin.H{
+			"tenant_id":  tenantID,
+			"route_name": routeName,
+		},
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return _routesRow, nil
 }
 
 func Int8ToBool(i int8) bool {

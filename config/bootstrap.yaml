@@ -16,8 +16,8 @@ server:
   health_server_port: 13689
 
 redis:
-  redis_mode: "disable"
-  #redis_mode: "standalone"
+  # redis_mode: "disable"
+  redis_mode: "standalone"
   redis_host: 127.0.0.1:6579
   # redis_url: redis://<user>:<pass>@localhost:6379/<db>
   #redis_password: cc
@@ -34,7 +34,7 @@ redis:
   redis_route_randomly: true
 
 click_house:
-  disable: true
+  disable: false
   server: "127.0.0.1:19000"
   database: "default"
   username: "default"

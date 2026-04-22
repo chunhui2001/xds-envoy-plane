@@ -43,7 +43,7 @@ type RouteRecord struct {
 	ServiceName      string `db:"f_service_name" json:"service_name"`             // 服务名称
 	Protocol         string `db:"f_protocol" json:"protocol"`                     // 协议
 	HostWriteLiteral string `db:"f_host_write_literal" json:"host_write_literal"` // 域名转发
-	RouteConfig      []byte `db:"f_route_config" json:"route_config"`             // match, rewrite
+	RouteConfig      string `db:"f_route_config" json:"route_config"`             // match, rewrite
 	CreatedAt        uint64 `db:"f_created_at" json:"created_at"`                 // 创建时间
 	LastUpdatedAt    uint64 `db:"f_last_updated_at" json:"last_updated_at"`       // 最后更新时间
 }

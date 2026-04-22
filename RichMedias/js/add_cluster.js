@@ -60,8 +60,8 @@ add_cluster_validation.addField("#cluster_name", [
   },
   {
     rule: 'maxLength',
-    value: 50,
-    errorMessage: '* 集群名称不能超过50个字符',
+    value: 65,
+    errorMessage: '* 集群名称不能超过65个字符',
   },
   {
     rule: 'customRegexp',
@@ -84,8 +84,8 @@ add_cluster_validation.addField("#service_name", [
   },
   {
     rule: 'maxLength',
-    value: 50,
-    errorMessage: '* 服务名称不能超过50个字符',
+    value: 65,
+    errorMessage: '* 服务名称不能超过65个字符',
   },
   {
     rule: 'customRegexp',
@@ -183,7 +183,7 @@ function add_ip_address_validation(index) {
     },
     {
       rule: 'customRegexp',
-      value: /^(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}|(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?))$/,
+      value: /^(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}|[a-zA-Z0-9_-]{2,}|(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?))$/,
       errorMessage: '* 请输入有效的域名或IP地址（如：example.com 或 192.168.1.1）',
     },
   ], { errorsContainer: "#ip_address-" + index + "_validate_container" });

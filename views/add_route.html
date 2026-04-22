@@ -1,9 +1,13 @@
 {{define "head"}}
 <title>xDS Control Plane</title>
-<link rel="stylesheet" href="/RichMedias/output-index.css?v={{ .now }}">
-{{end}} {{define "content"}}
+<link rel="stylesheet" href="/RichMedias/output-add-route.css?v={{ .now }}">
+<style type="text/css">
+
+</style>
+{{end}}
+{{define "content"}}
 <div class="tw:max-w-4xl tw:w-full tw:mx-auto">
-    <h1 class="tw:text-5xl tw:m-4 tw:ml-0 tw:mt-7 tw:mb-7">Add Route <b>{{ .tenantID }}</b></h1>
+    <h1 class="tw:text-5xl tw:ml-0 tw:mt-7 tw:mb-7">Add Route <b>{{ .tenantID }}</b></h1>
 
     <form
         class="tw:max-w-4xl tw:grid tw:grid-cols-3 tw:gap-4"
@@ -12,18 +16,18 @@
 		method="post"
 		enctype="form-data"
         action="/AddRoute/{{ .tenantID }}">
-
             <div class="tw:col-span-3 tw:space-y-1">
                 <label for="route_name" class="cp-label">Route Name</label>
-                <input id="route_name" name="route_name" type="text" class="cp-input"
-                    data-count="true"
-                    data-max="35"
-                    aria-describedby="route_name-counter"
-                    placeholder="请输入路由名字" />
-
+                <div>
+                    <select id="route_name" name="route_name">
+                      <option value="">请选择</option>
+                      {{ range $index, $value := .allRoutes }}
+                        <option value="{{$value}}">{{$value}}</option>
+                      {{ end }}
+                    </select>
+                </div>
                 <div class="cp-text-validate">
                     <div id="route_name_validate_container" class="cp-text-error"></div>
-                    <div id="route_name-counter" class="char-counter ok" aria-live="polite">0/35</div>
                 </div>
             </div>
 
@@ -31,13 +35,13 @@
               <label for="route_map-cluster_name-0" class="cp-label">Cluster Name</label>
               <input id="route_map-cluster_name-0" name="route_configs['0'][cluster_name]" type="text" class="cp-input"
                   data-count="true"
-                  data-max="50"
+                  data-max="65"
                   aria-describedby="route_map-cluster_name0-counter"
                   placeholder="请输入集群名字" />
 
               <div class="cp-text-validate">
                   <div id="route_map-cluster_name0_validate_container" class="cp-text-error"></div>
-                  <div id="route_map-cluster_name0-counter" class="char-counter ok" aria-live="polite">0/50</div>
+                  <div id="route_map-cluster_name0-counter" class="char-counter ok" aria-live="polite">0/65</div>
               </div>
             </div>
 
@@ -84,6 +88,16 @@
 {{define "scripts"}}
 <script type="text/javascript" src="/RichMedias/js/add_route.js?v={{ .now }}"></script>
 <script type="text/javascript">
+const choices = new Choices('#route_name', {
+  searchEnabled: true,
+});
 
+$(function() {
+  $("#route_name").on("change", function(e) {
+    const routeName = e.target.value;
+
+   get_routes_by_name("{{ .tenantID }}", routeName);
+  })
+})
 </script>
 {{end}}

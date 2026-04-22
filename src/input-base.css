@@ -1,0 +1,21 @@
+@layer components {
+    .cp-label {
+        @apply tw:block tw:text-sm tw:font-stretch-100% tw:ml-1 tw:text-gray-500;
+    }
+
+    .cp-input {
+        @apply tw:w-full tw:rounded-sm tw:px-3 tw:py-1.5 tw:border tw:border-gray-300 tw:placeholder-[rgba(0,0,0,0.3)];
+    }
+
+    .bi {
+        @apply tw:cursor-pointer;
+    }
+}
+
+/** customer: BUTTON; **/
+input, input:hover, input:focus, a {
+    outline:0 !important;
+    /*-webkit-box-shadow: 0px 0px 5px 0px rgba(0,0,0,0.35);*/
+    /*-moz-box-shadow: 0px 0px 5px 0px rgba(0,0,0,0.35);*/
+    /*box-shadow: 0px 0px 5px 0px rgba(0,0,0,0.35);*/
+}
