@@ -9,10 +9,11 @@ networks:
     external: true
 
 services:
-  xds-envoy:
-    container_name: xds-envoy
+  xds-envoy-plane:
+    container_name: xds-envoy-plane
+    platform: linux/amd64
     image: chunhui2001/ubuntu_25.10:golang_1.26
-    hostname: xds-envoy
+    hostname: xds-envoy-plane
     restart: always
     ports:
       - "18100:18100" # xds cluster 端口
@@ -21,15 +22,15 @@ services:
     environment:
       - TZ=UTC
       #- TZ=Asia/Shanghai
-      - WORK_ROOT=/app/xds-envoy
+      - WORK_ROOT=/app/xds-envoy-plane
     #entrypoint: ["/bin/sh", "-c", "while true; do echo 1 >/dev/null 2>/dev/null; sleep 1; done"]
-    entrypoint: ["/app/xds-envoy/xds-envoy-linux-amd64", "-c", "/app/xds-envoy/config/bootstrap-docker.yaml"]
+    entrypoint: ["/app/xds-envoy-plane/xds-envoy-plane-linux-amd64", "-c", "/app/xds-envoy-plane/config/bootstrap-docker.yaml"]
     volumes:
-      - ${PWD}/config/bootstrap-docker.yaml:/app/xds-envoy/config/bootstrap-docker.yaml:ro
-      - ${PWD}/views:/app/xds-envoy/views:ro
-      - ${PWD}/META-INF:/app/xds-envoy/META-INF:ro
-      - ${PWD}/RichMedias:/app/xds-envoy/RichMedias:ro
-      - ${PWD}/dist/xds-envoy-linux-amd64:/app/xds-envoy/xds-envoy-linux-amd64:ro
+      - ${PWD}/config/bootstrap-docker.yaml:/app/xds-envoy-plane/config/bootstrap-docker.yaml:ro
+      - ${PWD}/views:/app/xds-envoy-plane/views:ro
+      - ${PWD}/META-INF:/app/xds-envoy-plane/META-INF:ro
+      - ${PWD}/RichMedias:/app/xds-envoy-plane/RichMedias:ro
+      - ${PWD}/dist/xds-envoy-plane-linux-amd64:/app/xds-envoy-plane/xds-envoy-plane-linux-amd64:ro
     networks:
       br0:
         ipv4_address: 172.16.197.218

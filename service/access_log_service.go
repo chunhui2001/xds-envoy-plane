@@ -9,10 +9,10 @@ import (
 
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
 
-	"xds-envoy/entities"
-	"xds-envoy/pkg/glk"
-	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/entities"
+	"xds-envoy-plane/pkg/glk"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/utils"
 )
 
 // CREATE TABLE access_log_daily

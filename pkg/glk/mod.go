@@ -6,8 +6,8 @@ import (
 	"github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
 
-	"xds-envoy/pkg/conf"
-	"xds-envoy/pkg/logx"
+	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/pkg/logx"
 )
 
 var Client driver.Conn

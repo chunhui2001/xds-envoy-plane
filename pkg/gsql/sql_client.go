@@ -6,9 +6,9 @@ import (
 	"database/sql"
 	"text/template"
 
-	"xds-envoy/pkg/conf"
-	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/utils"
 )
 
 type MySQLClient struct {

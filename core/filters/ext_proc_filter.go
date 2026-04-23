@@ -1,7 +1,7 @@
 package filters
 
 import (
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/pkg/utils"
 
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	fextprocv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/ext_proc/v3"

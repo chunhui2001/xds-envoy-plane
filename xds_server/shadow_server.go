@@ -5,8 +5,8 @@ import (
 	"log"
 	"net/http"
 
-	"xds-envoy/pkg/logx"
-	// "xds-envoy/pkg/utils"
+	"xds-envoy-plane/pkg/logx"
+	// "xds-envoy-plane/pkg/utils"
 )
 
 func RunShadowServer(port int) {

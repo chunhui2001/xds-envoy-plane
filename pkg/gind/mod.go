@@ -9,8 +9,8 @@ import (
 	"github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
 
-	"xds-envoy/pkg/server"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/pkg/server"
+	"xds-envoy-plane/pkg/utils"
 )
 
 func init() {

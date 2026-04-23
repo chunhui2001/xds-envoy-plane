@@ -15,9 +15,9 @@ import (
 	ratelimitv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/common/ratelimit/v3"
 	rls "github.com/envoyproxy/go-control-plane/envoy/service/ratelimit/v3"
 
-	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/redix"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/redix"
+	"xds-envoy-plane/pkg/utils"
 )
 
 func NewRLsServer(port int) *RLsServer {

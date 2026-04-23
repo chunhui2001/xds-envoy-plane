@@ -3,7 +3,7 @@ package entities
 import (
 	"fmt"
 	"time"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/pkg/utils"
 )
 
 type UserInfo struct {

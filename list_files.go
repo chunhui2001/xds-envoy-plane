@@ -21,7 +21,7 @@ package main
 // 			return nil // 跳过目录
 // 		}
 
-// 		if strings.HasSuffix(path, "list_files.go") || strings.Contains(path, ".git") || strings.Contains(path, "Makefile") || strings.Contains(path, "out.txt") || strings.Contains(path, "go.mod") || strings.Contains(path, "go.sum") || strings.Contains(path, "xds-envoy-darwin-amd64") || strings.Contains(path, ".DS_Store") || strings.Contains(path, "RichMedias") || strings.Contains(path, "views") || strings.Contains(path, "src") || strings.Contains(path, "node_modules") {
+// 		if strings.HasSuffix(path, "list_files.go") || strings.Contains(path, ".git") || strings.Contains(path, "Makefile") || strings.Contains(path, "out.txt") || strings.Contains(path, "go.mod") || strings.Contains(path, "go.sum") || strings.Contains(path, "xds-envoy-plane-darwin-amd64") || strings.Contains(path, ".DS_Store") || strings.Contains(path, "RichMedias") || strings.Contains(path, "views") || strings.Contains(path, "src") || strings.Contains(path, "node_modules") {
 // 			return nil // 跳过目录
 // 		}
 

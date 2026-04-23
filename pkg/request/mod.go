@@ -3,7 +3,7 @@ package request
 import (
 	"fmt"
 	"time"
-	"xds-envoy/pkg/cli"
+	"xds-envoy-plane/pkg/cli"
 
 	"github.com/gin-gonic/gin"
 )

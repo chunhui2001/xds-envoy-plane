@@ -12,10 +12,10 @@ import (
 	clusterv3 "github.com/envoyproxy/go-control-plane/envoy/config/cluster/v3"
 	endpointv3 "github.com/envoyproxy/go-control-plane/envoy/config/endpoint/v3"
 
-	"xds-envoy/entities"
-	"xds-envoy/pkg/httpx"
-	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/entities"
+	"xds-envoy-plane/pkg/httpx"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/utils"
 )
 
 func QueryClusters(server string) ([]entities.ClusterStatus, error) {
@@ -324,7 +324,7 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 				for i := range item.RouteConfig.VirtualHosts {
 					for j := range item.RouteConfig.VirtualHosts[i].Routes {
 						if item.RouteConfig.VirtualHosts[i].Routes[j].Match != nil && item.RouteConfig.VirtualHosts[i].Routes[j].Match.Headers != nil {
-							if item.RouteConfig.VirtualHosts[i].Routes[j].Match.Prefix == "/" {
+							if item.RouteConfig.VirtualHosts[i].Routes[j].Match.Prefix == "/" || item.RouteConfig.VirtualHosts[i].Routes[j].Match.Prefix == "" {
 								_headers := item.RouteConfig.VirtualHosts[i].Routes[j].Match.Headers.([]any)
 
 								for k := range _headers {
@@ -344,10 +344,14 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 									}
 
 									if _name != "" && _match != "" && _name == "network" {
+										// if strings.Contains(_match, "|") && strings.Contains(_match, ")") {
 										_i := strings.Index(_match, "|") + 1
 										_j := strings.LastIndex(_match, ")")
 
 										item.RouteConfig.VirtualHosts[i].Routes[j].Match.Prefix = _match[_i:_j]
+										// } else {
+										// 	item.RouteConfig.VirtualHosts[i].Routes[j].Match.Prefix = _match
+										// }
 										// item.RouteConfig.VirtualHosts[i].Routes[j].Route.PrefixRewrite = "/"
 									}
 								}

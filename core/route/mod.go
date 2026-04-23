@@ -19,8 +19,8 @@ import (
 	// fextprocv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/ext_proc/v3"
 	// extauthzv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/ext_authz/v3"
 
-	"xds-envoy/core/types"
-	"xds-envoy/pkg/logx"
+	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/logx"
 )
 
 func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfiguration {
@@ -37,31 +37,22 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 				_match.Grpc = &routepb.RouteMatch_GrpcRouteMatchOptions{} // 只匹配 gRPC 请求
 				_match.PathSpecifier = &routepb.RouteMatch_Prefix{
 					Prefix: "/",
+					// Prefix: prefix,
 				}
 
-				if prefix != "" && prefix != "/" && spec.ServiceName == "infura_service" {
+				if prefix != "" && prefix != "/" {
 					_match.Headers = append(
 						_match.Headers,
 						&routepb.HeaderMatcher{
 							Name:                      "network",
 							TreatMissingHeaderAsEmpty: true,
-							// 旧版
-							// HeaderMatchSpecifier: &routepb.HeaderMatcher_ExactMatch{
-							// 	ExactMatch: prefix,
-							// },
-							// 新版
-							// HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
-							// 	StringMatch: &matcherv3.StringMatcher{
-							// 		MatchPattern: &matcherv3.StringMatcher_Exact{
-							// 			Exact: prefix,
-							// 		},
-							// 	},
-							// },
 							HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
 								StringMatch: &matcherv3.StringMatcher{
 									MatchPattern: &matcherv3.StringMatcher_SafeRegex{
 										SafeRegex: &matcherv3.RegexMatcher{
 											Regex: "^([\\s\\S]*|:::" + strings.TrimPrefix(prefix, "/") + ")$",
+											// Regex: "^([^:]*|:::" + strings.TrimPrefix(prefix, "/") + ")$",
+											// Regex: ":::" + strings.TrimPrefix(prefix, "/"),
 										},
 									},
 								},
@@ -124,11 +115,15 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 			}
 
 			if rewrite == "/" {
-				action.RegexRewrite = &matcherv3.RegexMatchAndSubstitute{
-					Pattern: &matcherv3.RegexMatcher{
-						Regex: "^" + prefix + "/?(.*)",
-					},
-					Substitution: "/\\1",
+				if spec.Protocol == types.ProtoGRPC {
+					action.PrefixRewrite = rewrite
+				} else {
+					action.RegexRewrite = &matcherv3.RegexMatchAndSubstitute{
+						Pattern: &matcherv3.RegexMatcher{
+							Regex: "^" + prefix + "/?(.*)",
+						},
+						Substitution: "/\\1",
+					}
 				}
 			} else {
 

@@ -1,9 +1,9 @@
 package main
 
 import (
-	"xds-envoy/pkg/conf"
-	"xds-envoy/servers"
-	"xds-envoy/xds_server"
+	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/servers"
+	"xds-envoy-plane/xds_server"
 )
 
 // Envoy config dependency 顺序：

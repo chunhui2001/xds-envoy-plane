@@ -7,10 +7,10 @@ import (
 
 	etcdv3 "go.etcd.io/etcd/client/v3"
 
-	"xds-envoy/core/types"
-	"xds-envoy/pkg/conf"
-	"xds-envoy/pkg/logx"
-	"xds-envoy/service"
+	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/service"
 )
 
 var etcdCli *etcdv3.Client

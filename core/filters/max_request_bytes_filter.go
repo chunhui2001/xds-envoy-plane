@@ -1,7 +1,7 @@
 package filters
 
 import (
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/pkg/utils"
 
 	bufferpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/buffer/v3"
 	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"

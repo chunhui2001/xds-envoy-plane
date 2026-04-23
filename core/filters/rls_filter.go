@@ -2,7 +2,7 @@ package filters
 
 import (
 	"time"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/pkg/utils"
 
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	ratelimitcfg "github.com/envoyproxy/go-control-plane/envoy/config/ratelimit/v3"

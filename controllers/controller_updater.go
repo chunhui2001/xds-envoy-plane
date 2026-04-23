@@ -5,13 +5,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"xds-envoy/core/types"
-	"xds-envoy/entities"
-	"xds-envoy/pkg/request"
-	"xds-envoy/xds_server"
+	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/entities"
+	"xds-envoy-plane/pkg/request"
+	"xds-envoy-plane/xds_server"
 
-	"xds-envoy/requester"
-	"xds-envoy/service"
+	"xds-envoy-plane/requester"
+	"xds-envoy-plane/service"
 )
 
 func AddListenerForm(c *request.Context, xds_server *xds_server.XdsServer) {

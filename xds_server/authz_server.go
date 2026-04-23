@@ -16,10 +16,10 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/structpb"
 
-	"xds-envoy/entities"
-	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/utils"
-	"xds-envoy/service"
+	"xds-envoy-plane/entities"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/utils"
+	"xds-envoy-plane/service"
 )
 
 func NewAuthorizationServer(port int) *AuthorizationServer {

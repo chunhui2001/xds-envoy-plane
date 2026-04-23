@@ -11,9 +11,9 @@ import (
 	"github.com/rs/zerolog"
 	"gopkg.in/natefinch/lumberjack.v2"
 
-	"xds-envoy/pkg/conf"
-	"xds-envoy/pkg/stdout"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/pkg/stdout"
+	"xds-envoy-plane/pkg/utils"
 )
 
 var SkipFieldsForConsole = []string{"@timestamp", "@version", "app", "build_git_hash", "build_git_version", "build_name", "build_timestamp", "captain_gen", "captain_seq", "env", "hostname", "logger_name", "thread_name"}

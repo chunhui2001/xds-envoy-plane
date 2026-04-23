@@ -1,4 +1,4 @@
-module xds-envoy
+module xds-envoy-plane
 
 go 1.25.5
 

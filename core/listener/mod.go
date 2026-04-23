@@ -10,11 +10,11 @@ import (
 	routerpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/router/v3"
 	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
 
-	"xds-envoy/core/filters"
-	"xds-envoy/core/hcm"
-	"xds-envoy/core/types"
-	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/core/filters"
+	"xds-envoy-plane/core/hcm"
+	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/utils"
 )
 
 func NewDirectListener(

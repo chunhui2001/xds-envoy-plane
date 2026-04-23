@@ -12,7 +12,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-	"xds-envoy/pkg/logx"
+	"xds-envoy-plane/pkg/logx"
 )
 
 type Backend struct {

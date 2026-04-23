@@ -10,14 +10,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"xds-envoy/core/types"
-	"xds-envoy/pkg/conf"
-	"xds-envoy/pkg/gsql"
-	_ "xds-envoy/pkg/gsql"
-	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/utils"
-	"xds-envoy/records"
-	"xds-envoy/requester"
+	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/pkg/gsql"
+	_ "xds-envoy-plane/pkg/gsql"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/utils"
+	"xds-envoy-plane/records"
+	"xds-envoy-plane/requester"
 )
 
 const dbName = "xds_envoy_db"
@@ -248,7 +248,18 @@ func AddRoute(req requester.AddRouteRequest) (string, []types.RouteSpec, error) 
 			return "", nil, err
 		}
 
-		return req.RouteName, payloads, nil
+		new1 := make([]types.RouteSpec, 0)
+		new2 := make([]types.RouteSpec, 0)
+
+		for _, ff := range payloads {
+			if ff.Protocol == types.ProtoGRPC {
+				new1 = append(new1, ff)
+			} else {
+				new2 = append(new2, ff)
+			}
+		}
+
+		return req.RouteName, append(new1, new2...), nil
 	} else {
 		logx.Infof("req.RouteConfigs=%s", utils.ToJsonString(req))
 	}
@@ -405,6 +416,22 @@ func SelectRoutes() (map[string][]types.RouteSpec, error) {
 				RouteMapping:  mapping,
 			},
 		)
+
+	}
+
+	for key, _ := range routes {
+		new1 := make([]types.RouteSpec, 0)
+		new2 := make([]types.RouteSpec, 0)
+
+		for _, ff := range routes[key] {
+			if ff.Protocol == types.ProtoGRPC {
+				new1 = append(new1, ff)
+			} else {
+				new2 = append(new2, ff)
+			}
+		}
+
+		routes[key] = append(new1, new2...)
 	}
 
 	return routes, nil

@@ -8,8 +8,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/request"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/request"
 )
 
 type Application struct {

@@ -6,12 +6,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"xds-envoy/api"
-	"xds-envoy/controllers"
-	"xds-envoy/xds_server"
+	"xds-envoy-plane/api"
+	"xds-envoy-plane/controllers"
+	"xds-envoy-plane/xds_server"
 
-	"xds-envoy/pkg/gind"
-	"xds-envoy/pkg/request"
+	"xds-envoy-plane/pkg/gind"
+	"xds-envoy-plane/pkg/request"
 )
 
 // runHTTPServer 提供控制面 HTTP API，用于动态推送 snapshot

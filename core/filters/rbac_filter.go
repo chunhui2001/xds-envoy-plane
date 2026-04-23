@@ -1,7 +1,7 @@
 package filters
 
 import (
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/pkg/utils"
 
 	rbacconfigv3 "github.com/envoyproxy/go-control-plane/envoy/config/rbac/v3"
 	rbacv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/rbac/v3"

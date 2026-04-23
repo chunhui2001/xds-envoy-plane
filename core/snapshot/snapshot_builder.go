@@ -11,12 +11,12 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
-	"xds-envoy/core/cluster"
-	"xds-envoy/core/endpoint"
-	"xds-envoy/core/listener"
-	"xds-envoy/core/route"
-	"xds-envoy/core/types"
-	"xds-envoy/pkg/logx"
+	"xds-envoy-plane/core/cluster"
+	"xds-envoy-plane/core/endpoint"
+	"xds-envoy-plane/core/listener"
+	"xds-envoy-plane/core/route"
+	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/logx"
 )
 
 type SnapshotBuilder struct {

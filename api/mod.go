@@ -3,11 +3,11 @@ package api
 import (
 	"context"
 	"strings"
-	"xds-envoy/core/types"
-	"xds-envoy/pkg/request"
-	"xds-envoy/requester"
-	"xds-envoy/service"
-	"xds-envoy/xds_server"
+	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/request"
+	"xds-envoy-plane/requester"
+	"xds-envoy-plane/service"
+	"xds-envoy-plane/xds_server"
 )
 
 func PushChanged(c *request.Context, xds_server *xds_server.XdsServer) {

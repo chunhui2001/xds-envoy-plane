@@ -5,10 +5,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"xds-envoy/entities"
-	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/request"
-	"xds-envoy/service"
+	"xds-envoy-plane/entities"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/request"
+	"xds-envoy-plane/service"
 )
 
 func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {

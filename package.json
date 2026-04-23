@@ -1,14 +1,14 @@
 {
-  "name": "xds-envoy",
+  "name": "xds-envoy-plane",
   "version": "1.0.0",
   "description": "",
-  "homepage": "https://github.com/chunhui2001/xds-envoy#readme",
+  "homepage": "https://github.com/chunhui2001/xds-envoy-plane#readme",
   "bugs": {
-    "url": "https://github.com/chunhui2001/xds-envoy/issues"
+    "url": "https://github.com/chunhui2001/xds-envoy-plane/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/chunhui2001/xds-envoy.git"
+    "url": "git+https://github.com/chunhui2001/xds-envoy-plane.git"
   },
   "license": "ISC",
   "author": "",

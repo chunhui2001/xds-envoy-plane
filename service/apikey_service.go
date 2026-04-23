@@ -6,9 +6,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"xds-envoy/entities"
-	"xds-envoy/pkg/gsql"
-	"xds-envoy/records"
+	"xds-envoy-plane/entities"
+	"xds-envoy-plane/pkg/gsql"
+	"xds-envoy-plane/records"
 )
 
 const nodeHubDbName = "nodehub_db"

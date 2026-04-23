@@ -12,7 +12,7 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
 
-	"xds-envoy/pkg/httpx"
+	"xds-envoy-plane/pkg/httpx"
 )
 
 // grpcurl -plaintext localhost:10011 list

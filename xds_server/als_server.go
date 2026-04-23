@@ -15,16 +15,16 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"xds-envoy/entities"
-	"xds-envoy/service"
+	"xds-envoy-plane/entities"
+	"xds-envoy-plane/service"
 
-	// "xds-envoy/pkg/glk"
-	"xds-envoy/pkg/glk"
-	_ "xds-envoy/pkg/glk"
-	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/redix"
-	"xds-envoy/pkg/utils"
-	// "xds-envoy/service"
+	// "xds-envoy-plane/pkg/glk"
+	"xds-envoy-plane/pkg/glk"
+	_ "xds-envoy-plane/pkg/glk"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/redix"
+	"xds-envoy-plane/pkg/utils"
+	// "xds-envoy-plane/service"
 )
 
 func NewAccessLogServer(port int) *AccessLogServer {

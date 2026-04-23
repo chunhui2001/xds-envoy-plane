@@ -5,9 +5,9 @@ import (
 	endpointpb "github.com/envoyproxy/go-control-plane/envoy/config/endpoint/v3"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
-	"xds-envoy/core/types"
-	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/utils"
 )
 
 func NewEndpoint(clusterName string, endpoints ...types.EndpointSpec) *endpointpb.ClusterLoadAssignment {

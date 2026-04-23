@@ -2,7 +2,7 @@ package logx
 
 import (
 	"log"
-	"xds-envoy/pkg/conf"
+	"xds-envoy-plane/pkg/conf"
 )
 
 var Log Logger

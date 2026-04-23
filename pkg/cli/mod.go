@@ -17,12 +17,12 @@ import (
 	"github.com/shirou/gopsutil/v3/host"
 	"github.com/shirou/gopsutil/v3/mem"
 
-	"xds-envoy/pkg/conf"
-	"xds-envoy/pkg/logx"
+	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/pkg/logx"
 
-	// "xds-envoy/x"
+	// "xds-envoy-plane/x"
 
-	_ "xds-envoy/pkg/stdout"
+	_ "xds-envoy-plane/pkg/stdout"
 )
 
 var (

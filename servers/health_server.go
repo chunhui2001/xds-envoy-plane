@@ -7,9 +7,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"xds-envoy/pkg/request"
-	"xds-envoy/pkg/server"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/pkg/request"
+	"xds-envoy-plane/pkg/server"
+	"xds-envoy-plane/pkg/utils"
 )
 
 func RunHealthServer(port int) {

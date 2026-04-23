@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sync"
 	"time"
-	"xds-envoy/entities"
-	"xds-envoy/pkg/logx"
+	"xds-envoy-plane/entities"
+	"xds-envoy-plane/pkg/logx"
 
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	discoveryv3 "github.com/envoyproxy/go-control-plane/envoy/service/discovery/v3"

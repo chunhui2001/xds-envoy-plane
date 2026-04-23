@@ -10,8 +10,8 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
-	"xds-envoy/core/filters"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/core/filters"
+	"xds-envoy-plane/pkg/utils"
 )
 
 func NewDirectHcm(name string, routeName string, routes map[string]string) *hcmpb.HttpConnectionManager {

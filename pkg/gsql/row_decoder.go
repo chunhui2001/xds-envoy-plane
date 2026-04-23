@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"strings"
 
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/pkg/utils"
 )
 
 type RowDecoder[T any] struct {

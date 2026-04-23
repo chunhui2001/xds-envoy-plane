@@ -1,7 +1,7 @@
 ### 当前 Makefile 文件物理路径
 ROOT_DIR:=$(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 
-APP_NAME 	?=xds-envoy
+APP_NAME 	?=xds-envoy-plane
 zone 		?=UTC
 #zone 		?=Asia/Shanghai
 GIT_HASH 	?=$(shell git rev-parse HEAD)
@@ -55,10 +55,10 @@ run: fmt
 	TZ=$(zone) go run -trimpath . -c ./config/bootstrap.yaml
 
 Built1:
-	env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy/pkg/cli.Name=$(APP_NAME) -X xds-envoy/pkg/cli.Author=$(COMMITER) -X xds-envoy/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-darwin-amd64 ./main.go
+	env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-darwin-amd64 ./main.go
 
 Built2:
-	env GOOS=linux  GOARCH=amd64 CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy/pkg/cli.Name=$(APP_NAME) -X xds-envoy/pkg/cli.Author=$(COMMITER) -X xds-envoy/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-linux-amd64 ./main.go
+	env GOOS=linux  GOARCH=amd64 CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-linux-amd64 ./main.go
 
 Build:
 	docker run --platform linux/amd64 --rm -it -v $(PWD):/app:rw --name build_$(APP_NAME) chunhui2001/ubuntu_25.10:golang_1.26 /bin/bash -c 'cd /app && make -f Makefile Built2' -m 4g

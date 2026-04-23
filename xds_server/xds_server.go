@@ -15,11 +15,11 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 
-	_ "xds-envoy/pkg/cli"
+	_ "xds-envoy-plane/pkg/cli"
 
-	"xds-envoy/core/callbacks"
-	"xds-envoy/core/snapshot"
-	"xds-envoy/pkg/logx"
+	"xds-envoy-plane/core/callbacks"
+	"xds-envoy-plane/core/snapshot"
+	"xds-envoy-plane/pkg/logx"
 )
 
 const tenant0Name = "tenant-0"

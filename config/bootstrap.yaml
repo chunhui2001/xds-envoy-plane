@@ -135,9 +135,27 @@ listeners:
     listener_port: 18989
     route_name: binance_stream_route
     enable: true
+  - listener_name: listener_zero4go
+    listener_port: 18110
+    route_name: zero4go_route
+    enable: true
+  - listener_name: listener_zero4go_grpc
+    listener_port: 18210
+    route_name: zero4go_grpc_route
+    enable: true
+  - listener_name: listener_zero4rs
+    listener_port: 19201
+    route_name: zero4rs_route
+    enable: true
   - listener_name: listener_blog2013
-    listener_port: 16600
+    listener_port: 16601
     route_name: blog2013_route
+    enable: true
+  # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17601 rpc.Greeter/SayInfo
+  # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17601 greeting.Greeter/SayInfo
+  - listener_name: listener_grpc
+    listener_port: 17601
+    route_name: grpc_route
     enable: true
   - listener_name: listener_http
     listener_port: 10010
@@ -229,6 +247,7 @@ listeners:
             weight: 100
   # grpcurl -plaintext localhost:10012 list
   # grpcurl -plaintext localhost:10012 list
+  # grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10012 zero4go/rpc.Greeter/SayHello
   # grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10012 rpc.Greeter/SayHello
   - listener_name: listener_zero4go_grpc
     listener_port: 10012

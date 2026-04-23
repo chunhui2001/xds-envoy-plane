@@ -3,8 +3,8 @@ package redix
 import (
 	"github.com/redis/go-redis/v9"
 
-	"xds-envoy/pkg/conf"
-	"xds-envoy/pkg/logx"
+	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/pkg/logx"
 )
 
 var Client *redis.Client

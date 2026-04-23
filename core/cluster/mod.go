@@ -18,10 +18,10 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
-	"xds-envoy/core/endpoint"
-	"xds-envoy/core/types"
-	"xds-envoy/pkg/logx"
-	"xds-envoy/pkg/utils"
+	"xds-envoy-plane/core/endpoint"
+	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/utils"
 )
 
 func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *clusterpb.Cluster {
@@ -164,60 +164,64 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 			},
 		}
 
-		if spec.HealthCheck.URi != "" {
-			check := &corev3.HealthCheck_HttpHealthCheck{
-				// Host:            host,
-				Path:            spec.HealthCheck.URi,
-				CodecClientType: typev3.CodecClientType_HTTP1,
-				// CodecClientType: typev3.CodecClientType_HTTP2,
-				ExpectedStatuses: []*typev3.Int64Range{
-					{
-						Start: 200,
-						End:   300,
+		if spec.HealthCheck.Enable {
+			if spec.HealthCheck.URi != "" {
+				check := &corev3.HealthCheck_HttpHealthCheck{
+					// Host:            host,
+					Path:            spec.HealthCheck.URi,
+					CodecClientType: typev3.CodecClientType_HTTP1,
+					// CodecClientType: typev3.CodecClientType_HTTP2,
+					ExpectedStatuses: []*typev3.Int64Range{
+						{
+							Start: 200,
+							End:   300,
+						},
 					},
-				},
-			}
+				}
 
-			// healchCheck.HealthChecker = &corev3.HealthCheck_CustomHealthCheck_{}
+				// healchCheck.HealthChecker = &corev3.HealthCheck_CustomHealthCheck_{}
 
-			// if spec.HealthCheck.Host != "" {
-			// 	// 调用外部服务
-			// 	// http://localhost:13689/health_check
-			// 	// check.Host = spec.HealthCheck.Host
-			// 	check.Path = "/health_check"
-			// 	check.Host = "health-check-service"
-			// 	check.RequestHeadersToAdd = []*corev3.HeaderValueOption{
-			// 		{
-			// 			Header: &corev3.HeaderValue{
-			// 				Key:   "x-target-endpoint",
-			// 				Value: "%UPSTREAM_REMOTE_ADDRESS%",
-			// 			},
-			// 		},
-			// 		{
-			// 			Header: &corev3.HeaderValue{
-			// 				Key:   "x-target-cluster",
-			// 				Value: "%UPSTREAM_CLUSTER%",
-			// 			},
-			// 		},
-			// 	}
-			// }
+				// if spec.HealthCheck.Host != "" {
+				// 	// 调用外部服务
+				// 	// http://localhost:13689/health_check
+				// 	// check.Host = spec.HealthCheck.Host
+				// 	check.Path = "/health_check"
+				// 	check.Host = "health-check-service"
+				// 	check.RequestHeadersToAdd = []*corev3.HeaderValueOption{
+				// 		{
+				// 			Header: &corev3.HeaderValue{
+				// 				Key:   "x-target-endpoint",
+				// 				Value: "%UPSTREAM_REMOTE_ADDRESS%",
+				// 			},
+				// 		},
+				// 		{
+				// 			Header: &corev3.HeaderValue{
+				// 				Key:   "x-target-cluster",
+				// 				Value: "%UPSTREAM_CLUSTER%",
+				// 			},
+				// 		},
+				// 	}
+				// }
 
-			// http
-			healchCheck.HealthChecker = &corev3.HealthCheck_HttpHealthCheck_{
-				HttpHealthCheck: check,
-			}
-		} else {
-			if spec.Protocol == types.ProtoGRPC {
-				// grpc
-				healchCheck.HealthChecker = &corev3.HealthCheck_GrpcHealthCheck_{}
+				// http
+				healchCheck.HealthChecker = &corev3.HealthCheck_HttpHealthCheck_{
+					HttpHealthCheck: check,
+				}
 			} else {
+				// if spec.Protocol == types.ProtoGRPC {
+				// 	// grpc
+				// 	healchCheck.HealthChecker = &corev3.HealthCheck_GrpcHealthCheck_{}
+				// } else {
+				// 	// tcp
+				// 	healchCheck.HealthChecker = &corev3.HealthCheck_TcpHealthCheck_{}
+				// }
 				// tcp
 				healchCheck.HealthChecker = &corev3.HealthCheck_TcpHealthCheck_{}
 			}
-		}
 
-		cl.HealthChecks = []*corev3.HealthCheck{
-			healchCheck,
+			cl.HealthChecks = []*corev3.HealthCheck{
+				healchCheck,
+			}
 		}
 
 		// 如果 cluster 只有 1 个 host：当 healthy = 0

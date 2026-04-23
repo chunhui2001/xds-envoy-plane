@@ -67,7 +67,7 @@ clusters:
     protocol: gRPC
     insecure_skip_verify: true
     endpoints:
-      - host: xds-envoy
+      - host: xds-envoy-plane
         port: 18100
         weight: 100
   - cluster_name: rls-cluster
@@ -76,7 +76,7 @@ clusters:
     protocol: gRPC
     insecure_skip_verify: true
     endpoints:
-      - host: xds-envoy
+      - host: xds-envoy-plane
         port: 18100
         weight: 100
   - cluster_name: ext-authz-cluster
@@ -85,7 +85,7 @@ clusters:
     protocol: gRPC
     insecure_skip_verify: true
     endpoints:
-      - host: xds-envoy
+      - host: xds-envoy-plane
         port: 18100
         weight: 100
   - cluster_name: shadow-service
@@ -94,7 +94,7 @@ clusters:
     protocol: HTTP
     insecure_skip_verify: true
     endpoints:
-      - host: xds-envoy
+      - host: xds-envoy-plane
         port: 16374
         weight: 100
   - cluster_name: ext-proc-cluster
@@ -103,7 +103,7 @@ clusters:
     protocol: gRPC
     insecure_skip_verify: true
     endpoints:
-      - host: xds-envoy
+      - host: xds-envoy-plane
         port: 18100
         weight: 100
 
@@ -115,6 +115,14 @@ listeners:
   - listener_name: listener_binance_stream
     listener_port: 18990
     route_name: binance_stream_route
+    enable: true
+  - listener_name: listener_zero4go
+    listener_port: 18111
+    route_name: zero4go_route
+    enable: true
+  - listener_name: listener_zero4rs
+    listener_port: 19200
+    route_name: zero4rs_route
     enable: true
   - listener_name: listener_blog2013
     listener_port: 16600
