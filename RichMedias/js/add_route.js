@@ -1,13 +1,14 @@
 const tmpl = `
-<div class="tw:space-y-1 route-config">
+<div class="tw:space-y-1 route-config" id="{{ id }}">
   <label for="route_map-cluster_name-{{ id }}" class="cp-label">Cluster Name</label>
-  <input id="route_map-cluster_name-{{ id }}" name="route_configs['{{ id }}'][cluster_name]" type="text" class="cp-input"
-      data-count="true"
-      data-max="50"
-      aria-describedby="route_map-cluster_name{{ id }}-counter"
-      value="{{ clusterName }}"
-      placeholder="请输入集群名字" />
-
+  <div>
+      <select id="route_map-cluster_name-{{ id }}" name="route_configs['{{ id }}'][cluster_name]" class="clusterNameSelect">
+        <option value="">请选择</option>
+        {{#each clusterNames}}
+          <option value="{{this}}">{{this}}</option>
+        {{/each}}
+      </select>
+  </div>
   <div class="cp-text-validate">
       <div id="route_map-cluster_name{{ id }}_validate_container" class="cp-text-error"></div>
       <div id="route_map-cluster_name{{ id }}-counter" class="char-counter ok" aria-live="polite">0/50</div>
@@ -38,12 +39,13 @@ const tmpl = `
             aria-describedby="route_map_rewrite{{ id }}-counter"
             value="{{ rewrite }}"
             placeholder="/" />
+        <i id="add_route_span" class="bi bi-plus-circle-fill tw:text-2xl" data-index='{{ id }}'></i>
         <i class="remove_route_span bi bi-dash-circle-dotted tw:text-2xl" data-index='{{ id }}'></i>
     </div>
 
     <div class="cp-text-validate">
         <div id="route_map_rewrite{{ id }}_validate_container" class="cp-text-error"></div>
-        <div id="route_map_rewrite{{ id }}-counter" class="char-counter ok" aria-live="polite" style="margin-right: 32px;">0/25</div>
+        <div id="route_map_rewrite{{ id }}-counter" class="char-counter ok" aria-live="polite" style="margin-right: 65px;">0/25</div>
     </div>
 </div>
 `
@@ -144,7 +146,7 @@ function add_route_to_validation(index) {
   ], { errorsContainer: "#route_map_rewrite" + index + "_validate_container" });
 }
 
-function get_routes_by_name(tenantID, routeName) {
+function get_routes_by_name(tenantID, clusterNames, routeName) {
   cleanAllMatchRewrites();
 
   // 根据 routeName 查询 match rewrite
@@ -157,19 +159,24 @@ function get_routes_by_name(tenantID, routeName) {
   }).then((res) => {
     if (res.data.code != 200) {
       alert("失败: " + res.data.msg)
+
       return;
     }
 
     var countIndex = 0;
 
-    for (var i=0; i<res.data.data.length; i++) {
-      var clusterName = res.data.data[i].cluster_name
-      var route_config = JSON.parse(res.data.data[i].route_config)
+    if (res.data.data.length == 0) {
+      renderAndReInitValidate(uuid(), clusterNames);
+    } else {
+      for (var i=0; i<res.data.data.length; i++) {
+        var clusterName = res.data.data[i].cluster_name
+        var route_config = JSON.parse(res.data.data[i].route_config)
 
-      Object.keys(route_config).forEach(key => {
-        renderAndReInitValidate(uuid(), clusterName, key, route_config[key], countIndex);
-        countIndex = countIndex + 1;
-      });
+        Object.keys(route_config).forEach(key => {
+          renderAndReInitValidate(uuid(), clusterNames, clusterName, key, route_config[key], countIndex);
+          countIndex = countIndex + 1;
+        });
+      }
     }
  	}).catch((err) => {
     console.error("Error", err)
@@ -193,9 +200,7 @@ $("#add_route_form").on('submit', async (event) =>  {
       }
 
       const $element = $(element);
-
-      // 获取 IP 地址和端口
-      const cluster_name = $element.find('input[type="text"]').val();
+      const cluster_name = $element.find('select').val();
       const match_prefix = $($element).next().find('input[type="text"]').val();
       const rewrite_to = $($element).next().next().find('input[type="text"]').val();
 
@@ -237,24 +242,37 @@ $("#add_route_form").on('submit', async (event) =>  {
 });
 
 function cleanAllMatchRewrites() {
-  $('.route-config:gt(2)').remove();
-  $('.route-config').find(".cp-input").val("");
+  $('.route-config').each(function (index, el) {
+    if ($(el).attr('id') !== undefined) {
+      clearValidation($(el).attr('id'))
+    }
+  });
+
+  $('.route-config').remove()
 }
 
-function renderAndReInitValidate(id, clusterName, key, rewrite, countIndex) {
-  if (countIndex === 0) {
-    $('.route-config:first').find(".cp-input:first").val(clusterName);
-    $('.route-config:eq(1)').find(".cp-input:first").val(key)
-    $('.route-config:eq(2)').find(".cp-input:first").val(rewrite)
+function renderAndReInitValidate(id, clusterNames, clusterName, key, rewrite, countIndex) {
+  var htmlString = render(tmpl,
+    {
+      id: id,
+      clusterNames: clusterNames,
+      match: key,
+      rewrite: rewrite
+    }
+  );
 
-    return
-  }
-
-  var htmlString = render(tmpl, { id: id, clusterName: clusterName, match: key, rewrite: rewrite });
   var $dom = $(htmlString);
 
-  $('.route-config:last').after($dom);
+  if ($('.route-config:last').length) {
+    $('.route-config:last').after($dom);
+  } else {
+    $('.route_name-wapper').after($dom);
+  }
 
+  // 美化 select
+  initChoices($dom, '#route_map-cluster_name-' + id, clusterName);
+
+  // 增加表单字段验证
   add_route_cluster_name_validation(id)
   add_route_from_validation(id);
   add_route_to_validation(id);
@@ -262,28 +280,35 @@ function renderAndReInitValidate(id, clusterName, key, rewrite, countIndex) {
   window.initCharCounters(document);
 }
 
-$(function () {
-  add_route_cluster_name_validation(0)
-  add_route_from_validation(0);
-  add_route_to_validation(0);
+function clearValidation(id) {
+  add_route_validation.removeField("#route_map-cluster_name-" + id);
+  add_route_validation.removeField("#route_map-match_prefix-" + id);
+  add_route_validation.removeField("#route_map-rewrite-" + id);
+}
 
+$(function () {
   $('#add_route_form').on('click', '#add_route_span', function (e) {
-    renderAndReInitValidate(uuid());
+    renderAndReInitValidate(uuid(), clusterNames);
   });
 
-
   $('#add_route_form').on('click', '.remove_route_span', function (e) {
+    if (($('.route-config').length / 3) > 1) {
+
+    } else {
+
+      return
+    }
+
     const index = $(this).data("index");
 
     var c1 = $(this).parents(".route-config")[0];
     var c2 = $(c1).prev(".route-config");
     var c3 = $(c1).prev(".route-config").prev(".route-config");
 
-    // 移除字段
-    add_route_validation.removeField("#route_map-cluster_name-" + index);
-    add_route_validation.removeField("#route_map-match_prefix-" + index);
-    add_route_validation.removeField("#route_map-rewrite-" + index);
+    // 清除验证
+    clearValidation(index)
 
+    // 删除元素
     $(c1).remove();
     $(c2).remove();
     $(c3).remove();

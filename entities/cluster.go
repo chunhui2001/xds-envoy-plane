@@ -22,6 +22,7 @@ type HostStatus struct {
 	Weight       int          `json:"weight"`
 	Hostname     string       `json:"hostname,omitempty"`
 	Locality     Locality     `json:"locality"`
+	Protocal     string
 }
 
 type Address struct {

@@ -154,7 +154,7 @@ listeners:
   # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17601 rpc.Greeter/SayInfo
   # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17601 greeting.Greeter/SayInfo
   - listener_name: listener_grpc
-    listener_port: 17601
+    listener_port: 17600
     route_name: grpc_route
     enable: true
   - listener_name: listener_http

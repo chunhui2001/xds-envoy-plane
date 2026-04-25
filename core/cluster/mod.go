@@ -80,10 +80,10 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		// 	TypedConfig: typedConfig,
 		// }
 
-		// 是否尊重权威DNS TTL
 		cl.IgnoreHealthOnHostRemoval = false
 		cl.CloseConnectionsOnHostHealthFailure = true
 
+		// 是否尊重权威DNS TTL
 		cl.RespectDnsTtl = true
 
 		// // DNS刷新周期
@@ -96,10 +96,11 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		}
 
 		if len(endpoints) > 0 {
-			cl.LoadAssignment = endpoint.NewEndpoint(spec.ClusterName, endpoints...)
+			cl.LoadAssignment = endpoint.NewEndpoint(spec.ClusterName, string(spec.Protocol), endpoints...)
 		} else {
 			cl.LoadAssignment = endpoint.NewEndpoint(
 				spec.ClusterName,
+				string(spec.Protocol),
 				types.EndpointSpec{
 					Address:   spec.Host,
 					PortValue: spec.Port,

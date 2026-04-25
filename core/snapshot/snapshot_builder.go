@@ -51,7 +51,7 @@ func (b *SnapshotBuilder) AddCluster(spec types.ClusterSpec, endpoints ...types.
 
 	if strings.ToLower(spec.DiscoverType) == "eds" {
 		if len(endpoints) > 0 {
-			b.AddEndpoint(spec.ClusterName, endpoints...)
+			b.AddEndpoint(spec.ClusterName, string(spec.Protocol), endpoints...)
 		}
 	}
 }
@@ -68,8 +68,8 @@ func (b *SnapshotBuilder) RemoveRoute(routeName string) {
 	b.store.RemoveResource(resource.RouteType, routeName)
 }
 
-func (b *SnapshotBuilder) AddEndpoint(clusterName string, spec ...types.EndpointSpec) {
-	b.store.AddResource(resource.EndpointType, clusterName, endpoint.NewEndpoint(clusterName, spec...))
+func (b *SnapshotBuilder) AddEndpoint(clusterName string, protocol string, spec ...types.EndpointSpec) {
+	b.store.AddResource(resource.EndpointType, clusterName, endpoint.NewEndpoint(clusterName, protocol, spec...))
 }
 
 func (b *SnapshotBuilder) RemoveEndpoint(clusterName string) {

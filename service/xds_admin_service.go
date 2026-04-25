@@ -65,7 +65,7 @@ func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 		panic("type error")
 	}
 
-	healthStatusMap := make(map[string]bool, 0)
+	// healthStatusMap := make(map[string]bool, 0)
 
 	for _, c := range raw {
 		configsMap, ok := c.(map[string]any)
@@ -182,40 +182,76 @@ func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 			}
 
 			for _, item := range endpointDump.StaticEndpointConfigs {
-				cla := new(endpointv3.ClusterLoadAssignment)
-				err := item.EndpointConfig.UnmarshalTo(cla)
-				clusterName := cla.ClusterName
+				edpt := new(endpointv3.ClusterLoadAssignment)
+				err := item.EndpointConfig.UnmarshalTo(edpt)
+				clusterName := edpt.ClusterName
 
 				if err != nil {
 					continue
 				}
 
-				for _, locality := range cla.Endpoints {
+				for _, locality := range edpt.Endpoints {
 					for _, lbEndpoint := range locality.LbEndpoints {
-						healthStatus := lbEndpoint.HealthStatus.Enum().String()
+						address := lbEndpoint.GetEndpoint().GetAddress().GetSocketAddress().GetAddress()
+						port := lbEndpoint.GetEndpoint().GetAddress().GetSocketAddress().GetPortValue()
 
-						if healthStatus == "HEALTHY" {
-							healthStatusMap[clusterName] = true
+						logx.Info(clusterName)
+
+						if lbEndpoint.Metadata != nil {
+							if md, ok := lbEndpoint.Metadata.FilterMetadata["edpt.envoy.lb"]; ok {
+								if v, ok := md.Fields["protocol"]; ok {
+									for _, item := range clusterStatsResponse.ClusterStatuses {
+										if item.Name == clusterName {
+											for _index := range item.HostStatuses {
+												address2 := item.HostStatuses[_index].Address.SocketAddress.Address
+												port2 := item.HostStatuses[_index].Address.SocketAddress.PortValue
+
+												if address == address2 && port == uint32(port2) {
+													protocol := v.GetStringValue()
+													item.HostStatuses[_index].Protocal = protocol
+												}
+											}
+										}
+									}
+								}
+							}
 						}
 					}
 				}
 			}
 
 			for _, item := range endpointDump.DynamicEndpointConfigs {
-				cla := new(endpointv3.ClusterLoadAssignment)
-				err := item.EndpointConfig.UnmarshalTo(cla)
-				clusterName := cla.ClusterName
+				edpt := new(endpointv3.ClusterLoadAssignment)
+				err := item.EndpointConfig.UnmarshalTo(edpt)
+				clusterName := edpt.ClusterName
 
 				if err != nil {
 					continue
 				}
 
-				for _, locality := range cla.Endpoints {
+				for _, locality := range edpt.Endpoints {
 					for _, lbEndpoint := range locality.LbEndpoints {
-						healthStatus := lbEndpoint.HealthStatus.Enum().String()
+						address := lbEndpoint.GetEndpoint().GetAddress().GetSocketAddress().GetAddress()
+						port := lbEndpoint.GetEndpoint().GetAddress().GetSocketAddress().GetPortValue()
 
-						if healthStatus == "HEALTHY" {
-							healthStatusMap[clusterName] = true
+						if lbEndpoint.Metadata != nil {
+							if md, ok := lbEndpoint.Metadata.FilterMetadata["edpt.envoy.lb"]; ok {
+								if v, ok := md.Fields["protocol"]; ok {
+									for _, item := range clusterStatsResponse.ClusterStatuses {
+										if item.Name == clusterName {
+											for _index := range item.HostStatuses {
+												address2 := item.HostStatuses[_index].Address.SocketAddress.Address
+												port2 := item.HostStatuses[_index].Address.SocketAddress.PortValue
+
+												if address == address2 && port == uint32(port2) {
+													protocol := v.GetStringValue()
+													item.HostStatuses[_index].Protocal = protocol
+												}
+											}
+										}
+									}
+								}
+							}
 						}
 					}
 				}

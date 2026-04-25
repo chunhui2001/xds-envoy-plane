@@ -73,7 +73,9 @@
         <h4 class="tw:text-2xl tw:px-2">Clusters</h4>
         {{ if .nodeId }}
         <div class="tw:flex tw:items-center tw:gap-1">
-            <a href="/AddCluster/{{ .nodeId }}" class="cp-button primary tw:font-light">Add Cluster</a>
+            <a href="/AddCluster/{{ .nodeId }}" class="cp-button primary tw:font-light"><i class="bi bi-cloud-plus">&nbsp;</i>Add Cluster</a>
+            <a href="/upstream-list/{{ .nodeId }}" class="cp-button primary tw:font-light"><i class="bi bi-view-list">&nbsp;</i>Upstreams</a>
+
         </div>
         {{ end }}
     </div>
@@ -97,40 +99,47 @@
                 <td class="cp-td">
                     <span class="tw:flex tw:flex-col tw:gap-1">
                         {{ range $index, $val := $value.HostStatuses }}
-                        <span class="tw:inline-flex tw:items-stretch tw:w-fit tw:rounded-sm tw:overflow-hidden">
-                            {{- $hs := $val.HealthStatus -}}
+                            {{ if eq $index 0 }}
+                            <span class="tw:inline-flex tw:items-stretch tw:w-fit tw:rounded-sm tw:overflow-hidden">
+                                {{- $hs := $val.HealthStatus -}}
 
-                            <span class="tw:leading-none tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:whitespace-nowrap tw:font-mono tw:inline-flex tw:items-center">
-                              {{ printf "%03d" (_add $index 1) }}
-                            </span>
-                            {{ if or (eq $value.ClusterType "STRICT_DNS") (eq $value.ClusterType "LOGICAL_DNS") }}
-                                <span class="tw:leading-none tw:bg-fuchsia-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:whitespace-nowrap">
-                                    {{ _default (index $value.HostStatuses $index).Hostname "--" }}
+                                <span class="tw:leading-none tw:bg-fuchsia-800 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:whitespace-nowrap">
+                                    {{ (index $value.HostStatuses $index).Protocal -}}://
                                 </span>
+                                {{ if or (eq $value.ClusterType "STRICT_DNS") (eq $value.ClusterType "LOGICAL_DNS") }}
+                                    <span class="tw:leading-none tw:bg-fuchsia-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:whitespace-nowrap">
+                                        {{- _default (index $value.HostStatuses $index).Hostname "--" }}
+                                    </span>
+                                {{ end }}
+                                <span class="tw:leading-none tw:bg-sky-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:whitespace-nowrap">
+
+                                    {{- (index $value.HostStatuses $index).Address.SocketAddress.Address -}}
+                                    :
+                                    {{- (index $value.HostStatuses $index).Address.SocketAddress.PortValue }}
+                                </span>
+                                {{- if $hs.FailedActiveHealthCheck -}}
+                                    <span class="tw:leading-none tw:bg-rose-700 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                        FAILED
+                                    </span>
+                                {{- else if eq $hs.EdsHealthStatus "UNHEALTHY" -}}
+                                    <span class="tw:leading-none tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                        UNHEALTHY
+                                    </span>
+                                {{- else if eq $hs.EdsHealthStatus "HEALTHY" -}}
+                                    <span class="tw:leading-none tw:bg-emerald-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                        HEALTHY
+                                    </span>
+                                {{- else -}}
+                                    <span class="tw:leading-none tw:bg-gray-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                        UNKNOWN
+                                    </span>
+                                {{- end -}}
+
+                                <span class="tw:leading-none tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:whitespace-nowrap tw:font-mono tw:inline-flex tw:items-center">
+                                {{ printf "%d" (len $value.HostStatuses) }}
+                                </span>
+                            </span>
                             {{ end }}
-                            <span class="tw:leading-none tw:bg-sky-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:whitespace-nowrap">
-                                {{ (index $value.HostStatuses $index).Address.SocketAddress.Address -}}
-                                :
-                                {{- (index $value.HostStatuses $index).Address.SocketAddress.PortValue }}
-                            </span>
-                            {{- if $hs.FailedActiveHealthCheck -}}
-                                <span class="tw:leading-none tw:bg-rose-700 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
-                                    FAILED
-                                </span>
-                            {{- else if eq $hs.EdsHealthStatus "UNHEALTHY" -}}
-                                <span class="tw:leading-none tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
-                                    UNHEALTHY
-                                </span>
-                            {{- else if eq $hs.EdsHealthStatus "HEALTHY" -}}
-                                <span class="tw:leading-none tw:bg-emerald-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
-                                    HEALTHY
-                                </span>
-                            {{- else -}}
-                                <span class="tw:leading-none tw:bg-gray-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
-                                    UNKNOWN
-                                </span>
-                            {{- end -}}
-                        </span>
                         {{ end }}
                     </span>
                 </td>

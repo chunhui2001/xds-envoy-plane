@@ -93,7 +93,7 @@ func AddCluster(c *request.Context, xds_server *xds_server.XdsServer) {
 		xds_server.Builder.AddCluster(*payload, spec...)
 
 		if strings.ToLower(req.DiscoverType) == "eds" {
-			xds_server.Builder.AddEndpoint(payload.ClusterName, spec...)
+			xds_server.Builder.AddEndpoint(payload.ClusterName, string(payload.Protocol), spec...)
 		}
 
 		c.OK(true)
@@ -150,6 +150,20 @@ func AddEndpoint(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
+	clss, err := service.SelectClusterByName(clusterName)
+
+	if err != nil {
+		c.Failc(400, "Error=%+v", err)
+
+		return
+	}
+
+	if clss == nil {
+		c.Failc(413, "%s", "clusterName not exists")
+
+		return
+	}
+
 	if err := service.SaveEndpoints(
 		context.Background(),
 		nil,
@@ -160,7 +174,7 @@ func AddEndpoint(c *request.Context, xds_server *xds_server.XdsServer) {
 			Weight:    int(payload.Weight),
 		},
 	); err == nil {
-		xds_server.Builder.AddEndpoint(clusterName, payload)
+		xds_server.Builder.AddEndpoint(clusterName, clss.Protocol, payload)
 
 		c.OK(true)
 	} else {

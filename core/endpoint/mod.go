@@ -1,8 +1,11 @@
 package endpoint
 
 import (
+	"strings"
+
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	endpointpb "github.com/envoyproxy/go-control-plane/envoy/config/endpoint/v3"
+	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"xds-envoy-plane/core/types"
@@ -10,7 +13,7 @@ import (
 	"xds-envoy-plane/pkg/utils"
 )
 
-func NewEndpoint(clusterName string, endpoints ...types.EndpointSpec) *endpointpb.ClusterLoadAssignment {
+func NewEndpoint(clusterName string, protocol string, endpoints ...types.EndpointSpec) *endpointpb.ClusterLoadAssignment {
 	lbEndpoints := []*endpointpb.LbEndpoint{}
 
 	for _, item := range endpoints {
@@ -26,6 +29,15 @@ func NewEndpoint(clusterName string, endpoints ...types.EndpointSpec) *endpointp
 									PortValue: item.PortValue,
 								},
 							},
+						},
+					},
+				},
+			},
+			Metadata: &corev3.Metadata{
+				FilterMetadata: map[string]*structpb.Struct{
+					"edpt.envoy.lb": {
+						Fields: map[string]*structpb.Value{
+							"protocol": {Kind: &structpb.Value_StringValue{StringValue: strings.ToLower(protocol)}},
 						},
 					},
 				},

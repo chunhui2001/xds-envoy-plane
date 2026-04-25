@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/samber/lo"
 
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/entities"
@@ -98,7 +99,7 @@ func AddClusterPost(c *request.Context, xds_server *xds_server.XdsServer) {
 		xds_server.Builder.AddCluster(*payload, spec...)
 
 		if strings.ToLower(req.DiscoverType) == "eds" {
-			xds_server.Builder.AddEndpoint(payload.ClusterName, spec...)
+			xds_server.Builder.AddEndpoint(payload.ClusterName, string(payload.Protocol), spec...)
 		}
 
 		xds_server.Builder.PushSnapshot(tenantID)
@@ -152,12 +153,21 @@ func AddRouteForm(c *request.Context, xds_server *xds_server.XdsServer, envoys [
 		allRoutes = append(allRoutes, route.Name)
 	}
 
+	clusterNames := make([]string, 0)
+
+	if cl, err := service.QueryClusters(envoy.AdminAddr); err == nil {
+		clusterNames = lo.Uniq(lo.Map(cl, func(v entities.ClusterStatus, _ int) string {
+			return v.Name
+		}))
+	}
+
 	c.Render(
 		200,
 		"add_route",
 		gin.H{
-			"tenantID":  tenantID,
-			"allRoutes": allRoutes,
+			"tenantID":     tenantID,
+			"allRoutes":    allRoutes,
+			"clusterNames": clusterNames,
 		},
 	)
 }

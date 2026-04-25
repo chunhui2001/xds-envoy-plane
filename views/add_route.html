@@ -2,7 +2,10 @@
 <title>xDS Control Plane</title>
 <link rel="stylesheet" href="/RichMedias/output-add-route.css?v={{ .now }}">
 <style type="text/css">
-
+.route-config .choices__inner{
+    min-height: unset;
+    padding: 4px !important;
+}
 </style>
 {{end}}
 {{define "content"}}
@@ -16,7 +19,7 @@
 		method="post"
 		enctype="form-data"
         action="/AddRoute/{{ .tenantID }}">
-            <div class="tw:col-span-3 tw:space-y-1">
+            <div class="tw:col-span-3 tw:space-y-1 route_name-wapper">
                 <label for="route_name" class="cp-label">Route Name</label>
                 <div>
                     <select id="route_name" name="route_name">
@@ -31,52 +34,6 @@
                 </div>
             </div>
 
-            <div class="tw:space-y-1 route-config">
-              <label for="route_map-cluster_name-0" class="cp-label">Cluster Name</label>
-              <input id="route_map-cluster_name-0" name="route_configs['0'][cluster_name]" type="text" class="cp-input"
-                  data-count="true"
-                  data-max="65"
-                  aria-describedby="route_map-cluster_name0-counter"
-                  placeholder="请输入集群名字" />
-
-              <div class="cp-text-validate">
-                  <div id="route_map-cluster_name0_validate_container" class="cp-text-error"></div>
-                  <div id="route_map-cluster_name0-counter" class="char-counter ok" aria-live="polite">0/65</div>
-              </div>
-            </div>
-
-            <div class="tw:space-y-1 route-config">
-              <label for="route_map-match_prefix-0" class="cp-label">Match Prefix</label>
-              <input id="route_map-match_prefix-0" name="route_configs['0'][match_prefix]" type="text" class="cp-input"
-                  data-count="true"
-                  data-max="25"
-                  aria-describedby="route_map_match_prefix0-counter"
-                  placeholder="/match_prefix" />
-
-              <div class="cp-text-validate">
-                  <div id="route_map_match_prefix0_validate_container" class="cp-text-error"></div>
-                  <div id="route_map_match_prefix0-counter" class="char-counter ok" aria-live="polite">0/25</div>
-              </div>
-            </div>
-
-            <div class="tw:space-y-1 route-config">
-                <label for="route_map-rewrite-0" class="cp-label">Rewrite</label>
-                <div class="tw:flex tw:justify-around tw:items-center tw:space-x-2">
-                    <input id="route_map-rewrite-0" name="route_configs['0'][rewrite]" type="text" class="cp-input"
-                        data-count="true"
-                        data-max="25"
-                        aria-describedby="route_map_rewrite0-counter"
-                        placeholder="/" />
-                    <i id="add_route_span" class="bi bi-plus-circle-fill tw:text-2xl"></i>
-                </div>
-
-                <div class="cp-text-validate">
-                    <div id="route_map_rewrite0_validate_container" class="cp-text-error"></div>
-                    <div id="route_map_rewrite0-counter" class="char-counter ok" aria-live="polite" style="margin-right: 32px;">0/25</div>
-                </div>
-            </div>
-
-
             <div class="tw:col-span-3 tw:flex tw:justify-end tw:space-x-1">
                 <a href="/" class="cp-button secondary">返回</a>
                 <button type="submit" class="cp-button primary">提交</button>
@@ -88,15 +45,25 @@
 {{define "scripts"}}
 <script type="text/javascript" src="/RichMedias/js/add_route.js?v={{ .now }}"></script>
 <script type="text/javascript">
-const choices = new Choices('#route_name', {
-  searchEnabled: true,
-});
+const clusterNames = [
+  {{- $len := len .clusterNames -}}
+
+  {{- range $i, $v := .clusterNames }}
+  '{{ $v }}'
+  {{- if not (eq (_add $i 1) $len) -}}
+      ,
+  {{- end -}}
+  {{- end }}
+];
 
 $(function() {
+  // select 美化
+  initChoices(".route_name-wapper", "#route_name")
+
   $("#route_name").on("change", function(e) {
     const routeName = e.target.value;
 
-   get_routes_by_name("{{ .tenantID }}", routeName);
+    get_routes_by_name("{{ .tenantID }}", clusterNames, routeName);
   })
 })
 </script>
