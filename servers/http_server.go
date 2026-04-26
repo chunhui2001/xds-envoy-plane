@@ -98,6 +98,10 @@ func RunHTTPServer(port int, xds_server *xds_server.XdsServer) {
 		controllers.AddRoutePost(c, xds_server)
 	})
 
+	r.GET("/upstream-list/:tenantID", func(c *request.Context) {
+		controllers.Upstreams(c)
+	})
+
 	r.Use(gin.Recovery())
 
 	_port := fmt.Sprintf("0.0.0.0:%d", port)

@@ -26,35 +26,39 @@ func NewGin() *server.Application {
 	r.RedirectTrailingSlash = true
 	r.RemoveExtraSlash = true
 
-	r.HTMLRender = ginview.New(goview.Config{
-		Root:      utils.Join(utils.RootDir(), "views"),
-		Extension: ".html",
-		Master:    "layouts/master",
-		// Partials:  []string{"partials/ad"},
-		Funcs: template.FuncMap{
-			"_time_string": func(b uint32) string {
-				return time.Unix(int64(b), 0).Format("2006-01-02T15:04:05Z07:00")
-			},
-			"_add": func(a, b int) int {
-				return a + b
-			},
-			"_format_date": func(tm time.Time) string {
-				return utils.ToDateTimeUTCString(tm)
-			},
-			"_default": func(val any, def any) any {
-				if val == nil {
-					return def
-				}
+	r.HTMLRender = ginview.New(
+		goview.Config{
+			Root:         utils.Join(utils.RootDir(), "views"),
+			Extension:    ".html",
+			Master:       "layouts/master",
+			DisableCache: true,
+			// Delims:       goview.Delims{Left: "{{", Right: "}}"},
+			Delims: goview.Delims{Left: "{%", Right: "%}"},
+			// Partials:  []string{"partials/ad"},
+			Funcs: template.FuncMap{
+				"_time_string": func(b uint32) string {
+					return time.Unix(int64(b), 0).Format("2006-01-02T15:04:05Z07:00")
+				},
+				"_add": func(a, b int) int {
+					return a + b
+				},
+				"_format_date": func(tm time.Time) string {
+					return utils.ToDateTimeUTCString(tm)
+				},
+				"_default": func(val any, def any) any {
+					if val == nil {
+						return def
+					}
 
-				if s, ok := val.(string); ok && s == "" {
-					return def
-				}
+					if s, ok := val.(string); ok && s == "" {
+						return def
+					}
 
-				return val
+					return val
+				},
 			},
 		},
-		DisableCache: true,
-	})
+	)
 
 	r.StaticFile("/favicon.ico", utils.Join(utils.RootDir(), "./RichMedias", "favicon.svg"))
 

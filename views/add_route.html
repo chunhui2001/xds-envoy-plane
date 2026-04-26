@@ -1,16 +1,16 @@
-{{define "head"}}
+{%define "head"%}
 <title>xDS Control Plane</title>
-<link rel="stylesheet" href="/RichMedias/output-add-route.css?v={{ .now }}">
+<link rel="stylesheet" href="/RichMedias/output-add-route.css?v={% .now %}">
 <style type="text/css">
 .route-config .choices__inner{
     min-height: unset;
     padding: 4px !important;
 }
 </style>
-{{end}}
-{{define "content"}}
+{%end%}
+{%define "content"%}
 <div class="tw:max-w-4xl tw:w-full tw:mx-auto">
-    <h1 class="tw:text-5xl tw:ml-0 tw:mt-7 tw:mb-7">Add Route <b>{{ .tenantID }}</b></h1>
+    <h1 class="tw:text-5xl tw:ml-0 tw:mt-7 tw:mb-7">Add Route <b>{% .tenantID %}</b></h1>
 
     <form
         class="tw:max-w-4xl tw:grid tw:grid-cols-3 tw:gap-4"
@@ -18,15 +18,15 @@
 		name="add_route_form"
 		method="post"
 		enctype="form-data"
-        action="/AddRoute/{{ .tenantID }}">
+        action="/AddRoute/{% .tenantID %}">
             <div class="tw:col-span-3 tw:space-y-1 route_name-wapper">
                 <label for="route_name" class="cp-label">Route Name</label>
                 <div>
                     <select id="route_name" name="route_name">
                       <option value="">请选择</option>
-                      {{ range $index, $value := .allRoutes }}
-                        <option value="{{$value}}">{{$value}}</option>
-                      {{ end }}
+                      {% range $index, $value := .allRoutes %}
+                        <option value="{%$value%}">{%$value%}</option>
+                      {% end %}
                     </select>
                 </div>
                 <div class="cp-text-validate">
@@ -41,19 +41,19 @@
     </form>
 </div>
 
-{{end}}
-{{define "scripts"}}
-<script type="text/javascript" src="/RichMedias/js/add_route.js?v={{ .now }}"></script>
+{%end%}
+{%define "scripts"%}
+<script type="text/javascript" src="/RichMedias/js/add_route.js?v={% .now %}"></script>
 <script type="text/javascript">
 const clusterNames = [
-  {{- $len := len .clusterNames -}}
+  {%- $len := len .clusterNames -%}
 
-  {{- range $i, $v := .clusterNames }}
-  '{{ $v }}'
-  {{- if not (eq (_add $i 1) $len) -}}
+  {%- range $i, $v := .clusterNames %}
+  '{% $v %}'
+  {%- if not (eq (_add $i 1) $len) -%}
       ,
-  {{- end -}}
-  {{- end }}
+  {%- end -%}
+  {%- end %}
 ];
 
 $(function() {
@@ -63,8 +63,8 @@ $(function() {
   $("#route_name").on("change", function(e) {
     const routeName = e.target.value;
 
-    get_routes_by_name("{{ .tenantID }}", clusterNames, routeName);
+    get_routes_by_name("{% .tenantID %}", clusterNames, routeName);
   })
 })
 </script>
-{{end}}
+{%end%}

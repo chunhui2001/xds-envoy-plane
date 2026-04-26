@@ -1,9 +1,9 @@
-{{define "head"}}
+{%define "head"%}
 <title>xDS Control Plane</title>
-<link rel="stylesheet" href="/RichMedias/output-index.css?v={{ .now }}">
-{{end}} {{define "content"}}
+<link rel="stylesheet" href="/RichMedias/output-index.css?v={% .now %}">
+{%end%} {%define "content"%}
 <div class="tw:max-w-4xl tw:w-full tw:mx-auto">
-    <h1 class="tw:text-5xl tw:m-4 tw:ml-0 tw:mt-7 tw:mb-7">Add Cluster <b>{{ .tenantID }}</b></h1>
+    <h1 class="tw:text-5xl tw:m-4 tw:ml-0 tw:mt-7 tw:mb-7">Add Cluster <b>{% .tenantID %}</b></h1>
 
     <form
         class="tw:max-w-4xl tw:grid tw:grid-cols-2 tw:gap-4"
@@ -11,7 +11,7 @@
 		name="add_cluster_form"
 		method="post"
 		enctype="form-data"
-        action="/AddCluster/{{ .tenantID }}">
+        action="/AddCluster/{% .tenantID %}">
         <div class="tw:space-y-1">
           <label for="cluster_name" class="cp-label">Cluster Name</label>
           <input id="cluster_name" name="cluster_name" type="text" class="cp-input"
@@ -151,10 +151,10 @@
     </form>
 </div>
 
-{{end}}
-{{define "scripts"}}
-<script type="text/javascript" src="/RichMedias/js/add_cluster.js?v={{ .now }}"></script>
+{%end%}
+{%define "scripts"%}
+<script type="text/javascript" src="/RichMedias/js/add_cluster.js?v={% .now %}"></script>
 <script type="text/javascript">
 
 </script>
-{{end}}
+{%end%}

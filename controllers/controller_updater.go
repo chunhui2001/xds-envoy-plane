@@ -201,3 +201,21 @@ func AddRoutePost(c *request.Context, xds_server *xds_server.XdsServer) {
 
 	c.OK(true)
 }
+
+func Upstreams(c *request.Context) {
+	tenantID := c.Param("tenantID")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	c.Render(
+		200,
+		"up_streams",
+		gin.H{
+			"tenantID": tenantID,
+		},
+	)
+}
