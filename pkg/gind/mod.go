@@ -42,6 +42,9 @@ func NewGin() *server.Application {
 				"_add": func(a, b int) int {
 					return a + b
 				},
+				"_mul": func(a, b int) int {
+					return a * b
+				},
 				"_format_date": func(tm time.Time) string {
 					return utils.ToDateTimeUTCString(tm)
 				},

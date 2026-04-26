@@ -70,6 +70,8 @@ func cliResolver() {
 
 	if c != nil {
 		logx.Init(&c.Logger)
+
+		os.Setenv("TZ", c.Server.ServerTimeZone)
 	}
 
 	log.Printf("Config: File=%s", Cli.ConfigFile)

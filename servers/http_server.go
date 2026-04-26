@@ -99,7 +99,7 @@ func RunHTTPServer(port int, xds_server *xds_server.XdsServer) {
 	})
 
 	r.GET("/upstream-list/:tenantID", func(c *request.Context) {
-		controllers.Upstreams(c)
+		controllers.Upstreams(c, xds_server.Callback.ListEnvoys())
 	})
 
 	r.Use(gin.Recovery())

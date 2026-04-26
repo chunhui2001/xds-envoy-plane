@@ -165,7 +165,7 @@
                 <th class="cp-th">Listener Address</th>
                 <th class="cp-th">Cluster</th>
                 <th class="cp-th">Route Name</th>
-                <th class="cp-th">Routes</th>
+                <th class="cp-th">Match</th>
                 <th class="cp-th">Rewrite</th>
             </tr>
         </thead>
@@ -190,7 +190,13 @@
                 <td class="cp-td">
                     {% range $index, $value := $value.VirtualHosts %}
                         {% range $index, $value := $value.Routes %}
-                        <span>{% $value.Match.Prefix %}</span><br />
+                            {% if $value.Match.Prefix %}
+                                <span>{% $value.Match.Prefix %}</span><br />
+                            {% else if $value.Match.Path %}
+                                <span>{% $value.Match.Path %}</span><br />
+                            {% else %}
+                                <span>--</span><br />
+                            {% end %}
                         {% end %}
                     {% end %}
                 </td>

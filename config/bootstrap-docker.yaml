@@ -128,6 +128,18 @@ listeners:
     listener_port: 16600
     route_name: blog2013_route
     enable: true
+  - listener_name: listener_verify_contract
+    listener_port: 13111
+    route_name: verify_contract_route
+    enable: true
+  - listener_name: listener_microee_cdn
+    listener_port: 19001
+    route_name: microee_cdn_route
+    enable: true
+  - listener_name: listener_minio
+    listener_port: 19011
+    route_name: minio_route
+    enable: true
   - listener_name: listener_http
     listener_port: 10010
     route_name: main_route

@@ -40,11 +40,12 @@ type Config struct {
 }
 
 type ServerConf struct {
-	XdsServerPort    int `yaml:"xds_server_port"`
-	XdsPlanePort     int `yaml:"xds_plane_port"`
-	ShadowServerPort int `yaml:"shadow_server_port"`
-	InfuraProxyPort  int `yaml:"infura_proxy_port"`
-	HealthServerPort int `yaml:"health_server_port"`
+	ServerTimeZone   string `yaml:"server_time_zone"`
+	XdsServerPort    int    `yaml:"xds_server_port"`
+	XdsPlanePort     int    `yaml:"xds_plane_port"`
+	ShadowServerPort int    `yaml:"shadow_server_port"`
+	InfuraProxyPort  int    `yaml:"infura_proxy_port"`
+	HealthServerPort int    `yaml:"health_server_port"`
 }
 
 type LoggerConf struct {

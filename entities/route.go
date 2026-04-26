@@ -40,6 +40,7 @@ type Route struct {
 }
 
 type RouteMatch struct {
+	Path            string           `json:"path,omitempty"`
 	Prefix          string           `json:"prefix,omitempty"`
 	Headers         any              `json:"headers,omitempty"`
 	Grpc            any              `json:"grpc,omitempty"`

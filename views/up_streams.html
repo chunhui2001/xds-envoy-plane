@@ -1,13 +1,100 @@
 {%define "head"%}
 <title>Up Streams</title>
-<link rel="stylesheet" href="/RichMedias/output-index.css?v={% .now %}">
+<link rel="stylesheet" href="/RichMedias/output-upstream.css?v={% .now %}">
 <style type="text/css">
 
 </style>
 {%end%}
 {%define "content"%}
-<div class="tw:max-w-4xl tw:w-full tw:mx-auto">
-    <h1 class="tw:text-5xl tw:ml-0 tw:mt-7 tw:mb-7">Up Streams <b>{% .tenantID %}</b></h1>
+<div class="tw:max-w-7xl tw:w-full tw:mx-auto">
+    <h1 class="tw:text-5xl tw:ml-0 tw:mt-7 tw:mb-4">Up Streams <b>{% .tenantID %}</b></h1>
+
+    <!--<div class="tw:flex tw:gap-2 tw:text-sm tw:text-white tw:font-light">
+        <dl class="tw:flex tw:items-center tw:rounded-sm tw:overflow-hidden">
+            <dd class="tw:bg-linear-to-b tw:from-[#444D56] tw:via-[#3a424a] tw:to-[#24292E] tw:px-2 tw:py-1">very_good_cli</dd>
+            <dd class="tw:bg-linear-to-b tw:from-[#D73A49] tw:via-[#c53030] tw:to-[#CB2431] tw:px-2 tw:py-1">failing</dd>
+        </dl>
+        <dl class="tw:flex tw:items-center tw:rounded-sm tw:overflow-hidden">
+            <dd class="tw:bg-linear-to-b tw:from-[#6b737c] tw:via-[#5a636d] tw:to-[#505a63] tw:px-2 tw:py-1">coverage</dd>
+            <dd class="tw:bg-linear-to-b tw:from-[#3fb950] tw:via-[#2ea043] tw:to-[#238636] tw:px-2 tw:py-1">100%</dd>
+        </dl>
+        <dl class="tw:flex tw:items-center tw:rounded-sm tw:overflow-hidden">
+            <dd class="tw:bg-linear-to-b tw:from-[#6b737c] tw:via-[#5a636d] tw:to-[#505a63] tw:px-2 tw:py-1">pub</dd>
+            <dd class="tw:bg-linear-to-b tw:from-[#1f6feb] tw:to-[#0969da] tw:px-2 tw:py-1">v1.1.1</dd>
+        </dl>
+        <dl class="tw:flex tw:items-center tw:rounded-sm tw:overflow-hidden">
+            <dd class="tw:bg-linear-to-b tw:from-[#6b737c] tw:via-[#5a636d] tw:to-[#505a63] tw:px-2 tw:py-1">style</dd>
+            <dd class="tw:bg-linear-to-b tw:from-[rgb(178,44,137)] tw:to-[#8e24aa] tw:px-2 tw:py-1">very good analysis</dd>
+        </dl>
+        <dl class="tw:flex tw:items-center tw:rounded-sm tw:overflow-hidden">
+            <dd class="tw:bg-linear-to-b tw:from-[#6b737c] tw:via-[#5a636d] tw:to-[#505a63] tw:px-2 tw:py-1">license</dd>
+            <dd class="tw:bg-linear-to-b tw:from-[#1f6feb] tw:to-[#0969da] tw:px-2 tw:py-1">MIT</dd>
+        </dl>
+    </div>-->
+
+
+    <table class="cp-table">
+        <thead class="cp-thead">
+            <tr>
+                <th class="cp-th tw:w-8 tw:text-center">NO.</th>
+                <th class="cp-th">Cluster Name</th>
+                <th class="cp-th">Type</th>
+                <th class="cp-th">Up Streams</th>
+            </tr>
+        </thead>
+        <tbody class="cp-tbody">
+            {%- $no := 0 -%}
+
+            {% range $idx1, $cl := .clusters %}
+                {% range $idx2, $hs := $cl.HostStatuses %}
+                {%- $no = _add $no 1 -%}
+
+                <tr class="cp-tr">
+                    <td class="cp-td tw:text-center" style="vertical-align: top;">{% printf "%d" $no %}</td>
+                    <td class="cp-td" style="vertical-align: top;">{% $cl.Name %}</td>
+                    <td class="cp-td" style="vertical-align: top;">{% _default $cl.ClusterType "--" %}</td>
+                    <td>
+                        <span class="tw:inline-flex tw:items-stretch tw:w-fit tw:rounded-sm tw:overflow-hidden">
+                            <span class="tw:leading-none tw:bg-linear-to-b tw:from-[#444D56] tw:via-[#3a424a] tw:to-[#24292E] tw:px-1 tw:py-1 tw:text-gray-200 tw:text-sm tw:font-light tw:whitespace-nowrap">
+                                {% $hs.Protocal -%}://
+                            </span>
+
+                            {% if or (eq $cl.ClusterType "STRICT_DNS") (eq $cl.ClusterType "LOGICAL_DNS") %}
+                                <span class="tw:leading-none tw:bg-linear-to-b tw:from-[rgb(178,44,137)] tw:to-[#8e24aa] tw:px-1 tw:py-1 tw:text-gray-200 tw:text-sm tw:font-light tw:whitespace-nowrap">
+                                    {%- _default $hs.Hostname "--" %}
+                                </span>
+                            {% end %}
+
+                            <span class="tw:leading-none tw:bg-linear-to-b tw:from-[#1f6feb] tw:to-[#0969da] tw:px-1 tw:py-1 tw:text-gray-200 tw:text-sm tw:font-light tw:whitespace-nowrap">
+                                {%- $hs.Address.SocketAddress.Address -%}
+                                :
+                                {%- $hs.Address.SocketAddress.PortValue %}
+                            </span>
+
+                            {%- if $hs.HealthStatus.FailedActiveHealthCheck -%}
+                                <span class="tw:leading-none tw:bg-rose-700 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                    FAILED
+                                </span>
+                            {%- else if eq $hs.HealthStatus.EdsHealthStatus "UNHEALTHY" -%}
+                                <span class="tw:leading-none tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                    UNHEALTHY
+                                </span>
+                            {%- else if eq $hs.HealthStatus.EdsHealthStatus "HEALTHY" -%}
+                                <span class="tw:leading-none tw:bg-linear-to-b tw:from-[#3fb950] tw:via-[#2ea043] tw:to-[#238636] tw:px-1 tw:py-1 tw:text-gray-200 tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                    HEALTHY
+                                </span>
+                            {%- else -%}
+                                <span class="tw:leading-none tw:bg-gray-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                    UNKNOWN
+                                </span>
+                            {%- end -%}
+                        </span>
+                    </td>
+                </tr>
+                {% end %}
+            {% end %}
+        </tbody>
+    </table>
 </div>
 
 {%end%}

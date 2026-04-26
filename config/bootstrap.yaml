@@ -9,6 +9,8 @@ logger:
   log_file_max_age: 30 # day
 
 server:
+  server_time_zone: UTC
+  # server_time_zone: Asia/Shanghai
   xds_server_port: 18000
   xds_plane_port: 8120
   shadow_server_port: 16370

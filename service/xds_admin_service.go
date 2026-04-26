@@ -195,8 +195,6 @@ func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 						address := lbEndpoint.GetEndpoint().GetAddress().GetSocketAddress().GetAddress()
 						port := lbEndpoint.GetEndpoint().GetAddress().GetSocketAddress().GetPortValue()
 
-						logx.Info(clusterName)
-
 						if lbEndpoint.Metadata != nil {
 							if md, ok := lbEndpoint.Metadata.FilterMetadata["edpt.envoy.lb"]; ok {
 								if v, ok := md.Fields["protocol"]; ok {
@@ -304,7 +302,7 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 								ListererType:  "static",
 								ListenerName:  l["name"].(string),
 								SocketAddress: getListenerAddress(l),
-								RouteNames:    getListenerRouteConfig(l),
+								RouteNames:    getListenerRouteConfig(l["name"].(string), l),
 							}
 
 							listeners = append(listeners, e)
@@ -322,7 +320,7 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 									ListererType:  "dynamic",
 									ListenerName:  l["name"].(string),
 									SocketAddress: getListenerAddress(l),
-									RouteNames:    getListenerRouteConfig(l),
+									RouteNames:    getListenerRouteConfig(l["name"].(string), l),
 								}
 
 								listeners = append(listeners, e)
@@ -395,6 +393,7 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 						}
 					}
 				}
+
 				routes = append(routes, item.RouteConfig)
 			}
 		}
@@ -422,7 +421,7 @@ func getListenerAddress(l map[string]any) string {
 	return fmt.Sprintf("%s:%.0f", addressAny["address"], addressAny["port_value"])
 }
 
-func getListenerRouteConfig(l map[string]any) string {
+func getListenerRouteConfig(listenerName string, l map[string]any) string {
 	filterChainsAny := l["filter_chains"].([]any)
 	routeName := ""
 	var filterMap map[string]any = nil

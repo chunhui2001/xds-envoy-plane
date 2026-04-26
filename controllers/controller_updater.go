@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"sort"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -202,7 +203,7 @@ func AddRoutePost(c *request.Context, xds_server *xds_server.XdsServer) {
 	c.OK(true)
 }
 
-func Upstreams(c *request.Context) {
+func Upstreams(c *request.Context, envoys []entities.EnvoyInfo) {
 	tenantID := c.Param("tenantID")
 
 	if tenantID == "" {
@@ -211,11 +212,44 @@ func Upstreams(c *request.Context) {
 		return
 	}
 
+	clusters := make([]entities.ClusterStatus, 0)
+
+	var envoy *entities.EnvoyInfo = nil
+
+	for _, node := range envoys {
+		if node.NodeID == tenantID {
+			envoy = &node
+
+			break
+		}
+	}
+
+	if envoy == nil {
+		c.Failc(413, "%s", "invalid tenantID")
+
+		return
+	}
+
+	if cl, err := service.QueryClusters(envoy.AdminAddr); err == nil {
+		clusters = cl
+	}
+
+	sort.Slice(
+		clusters,
+		func(i, j int) bool {
+			vi := clusters[i].Name
+			vj := clusters[j].Name
+
+			return vi < vj
+		},
+	)
+
 	c.Render(
 		200,
 		"up_streams",
 		gin.H{
 			"tenantID": tenantID,
+			"clusters": clusters,
 		},
 	)
 }
