@@ -5,10 +5,12 @@ import (
 	"time"
 	"xds-envoy-plane/pkg/cli"
 
+	"github.com/CloudyKit/jet/v6"
 	"github.com/gin-gonic/gin"
 )
 
 type Context struct {
+	Views *jet.Set
 	*gin.Context
 }
 
@@ -59,4 +61,34 @@ func (c *Context) Render(code int, name string, data map[string]any) {
 	}
 
 	c.HTML(code, name, data)
+}
+
+func (c *Context) Jet(code int, name string, data map[string]any) {
+	view, err := c.Views.GetTemplate(name)
+
+	if err != nil {
+		c.String(500, err.Error())
+
+		return
+	}
+
+	vars := make(jet.VarMap)
+
+	for k, v := range data {
+		vars.Set(k, v)
+	}
+
+	if cli.Time == "" {
+		vars.Set("now", time.Now().UnixNano())
+	} else {
+		vars.Set("now", cli.Time)
+	}
+
+	c.Status(code)
+
+	err = view.Execute(c.Writer, vars, nil)
+
+	if err != nil {
+		c.String(500, err.Error())
+	}
 }

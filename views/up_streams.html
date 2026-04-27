@@ -1,13 +1,16 @@
-{%define "head"%}
-<title>Up Streams</title>
-<link rel="stylesheet" href="/RichMedias/output-upstream.css?v={% .now %}">
-<style type="text/css">
+{%extends "layouts/layout.html"%}
 
-</style>
-{%end%}
-{%define "content"%}
+{% block title() %}
+<title>Up Streams</title>
+{% end %}
+
+{%- block headBlock() -%}
+<link rel="stylesheet" href="/RichMedias/output-upstream.css?v={% now %}">
+{% end %}
+
+{%- block documentBody() %}
 <div class="tw:max-w-7xl tw:w-full tw:mx-auto">
-    <h1 class="tw:text-5xl tw:ml-0 tw:mt-7 tw:mb-4">Up Streams <b>{% .tenantID %}</b></h1>
+    <h1 class="tw:text-5xl tw:ml-0 tw:mt-7 tw:mb-4">Up Streams <b>{% tenantID %}</b></h1>
 
     <!--<div class="tw:flex tw:gap-2 tw:text-sm tw:text-white tw:font-light">
         <dl class="tw:flex tw:items-center tw:rounded-sm tw:overflow-hidden">
@@ -43,43 +46,44 @@
             </tr>
         </thead>
         <tbody class="cp-tbody">
-            {%- $no := 0 -%}
+            {%- no := 0 -%}
 
-            {% range $idx1, $cl := .clusters %}
-                {% range $idx2, $hs := $cl.HostStatuses %}
-                {%- $no = _add $no 1 -%}
+            {% range idx1, cl := clusters %}
+                {% range idx2, hs := cl.HostStatuses %}
+
+                {%- no = no + 1 -%}
 
                 <tr class="cp-tr">
-                    <td class="cp-td tw:text-center" style="vertical-align: top;">{% printf "%d" $no %}</td>
-                    <td class="cp-td" style="vertical-align: top;">{% $cl.Name %}</td>
-                    <td class="cp-td" style="vertical-align: top;">{% _default $cl.ClusterType "--" %}</td>
+                    <td class="cp-td tw:text-center" style="vertical-align: top;">{% printf("%.0f", no) %}</td>
+                    <td class="cp-td" style="vertical-align: top;">{% cl.Name %}</td>
+                    <td class="cp-td" style="vertical-align: top;">{% _default(cl.ClusterType, "--") %}</td>
                     <td>
                         <span class="tw:inline-flex tw:items-stretch tw:w-fit tw:rounded-sm tw:overflow-hidden">
                             <span class="tw:leading-none tw:bg-linear-to-b tw:from-[#444D56] tw:via-[#3a424a] tw:to-[#24292E] tw:px-1 tw:py-1 tw:text-gray-200 tw:text-sm tw:font-light tw:whitespace-nowrap">
-                                {% $hs.Protocal -%}://
+                                {% hs.Protocal -%}://
                             </span>
 
-                            {% if or (eq $cl.ClusterType "STRICT_DNS") (eq $cl.ClusterType "LOGICAL_DNS") %}
+                            {% if (cl.ClusterType == "STRICT_DNS") || (cl.ClusterType == "LOGICAL_DNS") %}
                                 <span class="tw:leading-none tw:bg-linear-to-b tw:from-[rgb(178,44,137)] tw:to-[#8e24aa] tw:px-1 tw:py-1 tw:text-gray-200 tw:text-sm tw:font-light tw:whitespace-nowrap">
-                                    {%- _default $hs.Hostname "--" %}
+                                    {%- _default(hs.Hostname, "--") %}
                                 </span>
                             {% end %}
 
                             <span class="tw:leading-none tw:bg-linear-to-b tw:from-[#1f6feb] tw:to-[#0969da] tw:px-1 tw:py-1 tw:text-gray-200 tw:text-sm tw:font-light tw:whitespace-nowrap">
-                                {%- $hs.Address.SocketAddress.Address -%}
+                                {%- hs.Address.SocketAddress.Address -%}
                                 :
-                                {%- $hs.Address.SocketAddress.PortValue %}
+                                {%- hs.Address.SocketAddress.PortValue %}
                             </span>
 
-                            {%- if $hs.HealthStatus.FailedActiveHealthCheck -%}
+                            {%- if hs.HealthStatus.FailedActiveHealthCheck -%}
                                 <span class="tw:leading-none tw:bg-rose-700 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
                                     FAILED
                                 </span>
-                            {%- else if eq $hs.HealthStatus.EdsHealthStatus "UNHEALTHY" -%}
+                            {%- else if hs.HealthStatus.EdsHealthStatus == "UNHEALTHY" -%}
                                 <span class="tw:leading-none tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
                                     UNHEALTHY
                                 </span>
-                            {%- else if eq $hs.HealthStatus.EdsHealthStatus "HEALTHY" -%}
+                            {%- else if hs.HealthStatus.EdsHealthStatus == "HEALTHY" -%}
                                 <span class="tw:leading-none tw:bg-linear-to-b tw:from-[#3fb950] tw:via-[#2ea043] tw:to-[#238636] tw:px-1 tw:py-1 tw:text-gray-200 tw:text-xs tw:font-light tw:inline-flex tw:items-center">
                                     HEALTHY
                                 </span>
@@ -97,9 +101,10 @@
     </table>
 </div>
 
-{%end%}
-{%define "scripts"%}
+{% end %}
+
+{% block scriptBlock() %}
 <script type="text/javascript">
 
 </script>
-{%end%}
+{%end %}

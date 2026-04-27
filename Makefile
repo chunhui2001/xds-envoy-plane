@@ -81,7 +81,7 @@ serve:
 	TZ=$(zone) ./dist/$(APP_NAME)-darwin-amd64 -c ./config/bootstrap.yaml
 
 envoy_run:
-	envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.2/envoy-xds.yaml --log-level info
+	envoy --concurrency 4 -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.2/envoy-xds.yaml --log-level info
 	@#envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.0/envoy-xds-docker.yaml --log-level info
 
 ngrok_run:

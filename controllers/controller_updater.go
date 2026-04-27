@@ -25,9 +25,9 @@ func AddListenerForm(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
-	c.Render(
+	c.Jet(
 		200,
-		"add_listener",
+		"add_listener.html",
 		gin.H{
 			"tenantID": tenantID,
 		},
@@ -70,9 +70,9 @@ func AddClusterForm(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
-	c.Render(
+	c.Jet(
 		200,
-		"add_cluster",
+		"add_cluster.html",
 		gin.H{
 			"tenantID": tenantID,
 		},
@@ -162,9 +162,9 @@ func AddRouteForm(c *request.Context, xds_server *xds_server.XdsServer, envoys [
 		}))
 	}
 
-	c.Render(
+	c.Jet(
 		200,
-		"add_route",
+		"add_route.html",
 		gin.H{
 			"tenantID":     tenantID,
 			"allRoutes":    allRoutes,
@@ -244,9 +244,9 @@ func Upstreams(c *request.Context, envoys []entities.EnvoyInfo) {
 		},
 	)
 
-	c.Render(
+	c.Jet(
 		200,
-		"up_streams",
+		"up_streams.html",
 		gin.H{
 			"tenantID": tenantID,
 			"clusters": clusters,

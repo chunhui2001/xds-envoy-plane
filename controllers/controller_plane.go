@@ -89,9 +89,9 @@ func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
 		},
 	)
 
-	c.Render(
+	c.Jet(
 		200,
-		"index",
+		"index.html",
 		gin.H{
 			"envoys":    envoys,
 			"nodeId":    nodeId,
@@ -107,9 +107,9 @@ func AalsList(c *request.Context) {
 
 	list := service.AccessLogList(keyword)
 
-	c.Render(
+	c.Jet(
 		200,
-		"access_log",
+		"access_log.html",
 		gin.H{
 			"accessLogList": list,
 			"keyword":       keyword,

@@ -50,9 +50,9 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 								StringMatch: &matcherv3.StringMatcher{
 									MatchPattern: &matcherv3.StringMatcher_SafeRegex{
 										SafeRegex: &matcherv3.RegexMatcher{
-											Regex: "^([\\s\\S]*|:::" + strings.TrimPrefix(prefix, "/") + ")$",
+											// Regex: "^([\\s\\S]*|:::" + strings.TrimPrefix(prefix, "/") + ")$",
 											// Regex: "^([^:]*|:::" + strings.TrimPrefix(prefix, "/") + ")$",
-											// Regex: ":::" + strings.TrimPrefix(prefix, "/"),
+											Regex: ":::" + strings.TrimPrefix(prefix, "/"),
 										},
 									},
 								},

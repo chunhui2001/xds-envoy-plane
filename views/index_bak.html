@@ -1,0 +1,226 @@
+{%define "head"%}
+<title>xDS Control Plane</title>
+<link rel="stylesheet" href="/RichMedias/output-index.css?v={% .now %}">
+{%end%} {%define "content"%}
+<div class="tw:max-w-7xl tw:w-full tw:mx-auto">
+    <h1 class="tw:text-5xl tw:m-4 tw:ml-0 tw:mt-7 tw:mb-7">xDS Control Plane</h1>
+    <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
+        <h4 class="tw:text-2xl tw:px-2">Tenants</h4>
+    </div>
+    <table class="cp-table">
+        <thead class="cp-thead">
+            <tr>
+                <th class="cp-th tw:w-8 tw:text-center">NO.</th>
+                <th class="cp-th">NodeID</th>
+                <th class="cp-th">ServerAddr</th>
+                <th class="cp-th">BuildVersion</th>
+                <th class="cp-th">Region</th>
+                <th class="cp-th">Zone</th>
+                <th class="cp-th">SubZone</th>
+                <th class="cp-th">AdminAddr</th>
+                <th class="cp-th">Connected</th>
+                <th class="cp-th">LastSeen</th>
+            </tr>
+        </thead>
+        <tbody class="cp-tbody">
+            {% range $index, $value := .envoys %}
+            <tr class="cp-tr">
+                <td class="cp-td tw:text-center">{% _add $index 1 %}</td>
+                <td class="cp-td">{% $value.NodeID %}</td>
+                <td class="cp-td">{% $value.ServerAddr %}</td>
+                <td class="cp-td">{% $value.BuildVersion %}</td>
+                <td class="cp-td">{% $value.Region %}</td>
+                <td class="cp-td">{% $value.Zone %}</td>
+                <td class="cp-td">{% $value.SubZone %}</td>
+                <td class="cp-td">{% $value.AdminAddr %}</td>
+                <td class="cp-td">{% $value.Connected %}</td>
+                <td class="cp-td">{% _format_date $value.LastSeen %}</td>
+            </tr>
+            {% end %}
+        </tbody>
+    </table>
+
+    <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
+        <h4 class="tw:text-2xl tw:px-2">Listeners</h4>
+        <div class="tw:flex tw:items-center tw:gap-1">
+            <a href="/AddListener/{% .nodeId %}" class="cp-button primary tw:font-light">Add Listener</a>
+        </div>
+    </div>
+    <table class="cp-table">
+        <thead class="cp-thead">
+            <tr>
+                <th class="cp-th tw:w-8 tw:text-center">NO.</th>
+                <th class="cp-th">Listener Name</th>
+                <th class="cp-th">Socket Address</th>
+                <th class="cp-th">Listerer Type</th>
+                <th class="cp-th">Route Config</th>
+            </tr>
+        </thead>
+        <tbody class="cp-tbody">
+            {% range $index, $value := .listeners %}
+            <tr class="cp-tr">
+                <td class="cp-td tw:text-center">{% _add $index 1 %}</td>
+                <td class="cp-td">{% $value.ListenerName %}</td>
+                <td class="cp-td">{% $value.SocketAddress %}</td>
+                <td class="cp-td">{% $value.ListererType %}</td>
+                <td class="cp-td">{% $value.RouteNames %}</td>
+            </tr>
+            {% end %}
+        </tbody>
+    </table>
+
+    <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
+        <h4 class="tw:text-2xl tw:px-2">Clusters</h4>
+        {% if .nodeId %}
+        <div class="tw:flex tw:items-center tw:gap-1">
+            <a href="/AddCluster/{% .nodeId %}" class="cp-button primary tw:font-light"><i class="bi bi-cloud-plus">&nbsp;</i>Add Cluster</a>
+            <a href="/upstream-list/{% .nodeId %}" class="cp-button primary tw:font-light"><i class="bi bi-view-list">&nbsp;</i>Upstreams</a>
+
+        </div>
+        {% end %}
+    </div>
+    <table class="cp-table">
+        <thead class="cp-thead">
+            <tr>
+                <th class="cp-th tw:w-8 tw:text-center">NO.</th>
+                <th class="cp-th">Cluster Name</th>
+                <th class="cp-th">Service Name</th>
+                <th class="cp-th">Type</th>
+                <th class="cp-th">Up Streams</th>
+            </tr>
+        </thead>
+        <tbody class="cp-tbody">
+            {% range $index, $value := .clusters %}
+            <tr class="cp-tr">
+                <td class="cp-td tw:text-center" style="vertical-align: top;">{% _add $index 1 %}</td>
+                <td class="cp-td" style="vertical-align: top;">{% $value.Name %}</td>
+                <td class="cp-td" style="vertical-align: top;">{% _default $value.ServiceName "--" %}</td>
+                <td class="cp-td" style="vertical-align: top;">{% _default $value.ClusterType "--" %}</td>
+                <td class="cp-td">
+                    <span class="tw:flex tw:flex-col tw:gap-1">
+                        {% range $index, $val := $value.HostStatuses %}
+                            {% if eq $index 0 %}
+                            <span class="tw:inline-flex tw:items-stretch tw:w-fit tw:rounded-sm tw:overflow-hidden">
+                                {%- $hs := $val.HealthStatus -%}
+
+                                <span class="tw:leading-none tw:bg-fuchsia-800 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:whitespace-nowrap">
+                                    {% (index $value.HostStatuses $index).Protocal -%}://
+                                </span>
+                                {% if or (eq $value.ClusterType "STRICT_DNS") (eq $value.ClusterType "LOGICAL_DNS") %}
+                                    <span class="tw:leading-none tw:bg-fuchsia-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:whitespace-nowrap">
+                                        {%- _default (index $value.HostStatuses $index).Hostname "--" %}
+                                    </span>
+                                {% end %}
+                                <span class="tw:leading-none tw:bg-sky-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:whitespace-nowrap">
+
+                                    {%- (index $value.HostStatuses $index).Address.SocketAddress.Address -%}
+                                    :
+                                    {%- (index $value.HostStatuses $index).Address.SocketAddress.PortValue %}
+                                </span>
+                                {%- if $hs.FailedActiveHealthCheck -%}
+                                    <span class="tw:leading-none tw:bg-rose-700 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                        FAILED
+                                    </span>
+                                {%- else if eq $hs.EdsHealthStatus "UNHEALTHY" -%}
+                                    <span class="tw:leading-none tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                        UNHEALTHY
+                                    </span>
+                                {%- else if eq $hs.EdsHealthStatus "HEALTHY" -%}
+                                    <span class="tw:leading-none tw:bg-emerald-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                        HEALTHY
+                                    </span>
+                                {%- else -%}
+                                    <span class="tw:leading-none tw:bg-gray-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:inline-flex tw:items-center">
+                                        UNKNOWN
+                                    </span>
+                                {%- end -%}
+
+                                <span class="tw:leading-none tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-light tw:whitespace-nowrap tw:font-mono tw:inline-flex tw:items-center">
+                                {% printf "%d" (len $value.HostStatuses) %}
+                                </span>
+                            </span>
+                            {% end %}
+                        {% end %}
+                    </span>
+                </td>
+            </tr>
+            {% end %}
+        </tbody>
+    </table>
+
+    <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
+        <h4 class="tw:text-2xl tw:px-2">Routes</h4>
+        {% if .nodeId %}
+        <div class="tw:flex tw:items-center tw:gap-1">
+            <a href="/AddRoute/{% .nodeId %}" class="cp-button primary tw:font-light">Add Route</a>
+        </div>
+        {% end %}
+    </div>
+
+    <table class="cp-table">
+        <thead class="cp-thead">
+            <tr>
+                <th class="cp-th tw:w-8 tw:text-center">NO.</th>
+                <th class="cp-th">Listener Name</th>
+                <th class="cp-th">Listener Address</th>
+                <th class="cp-th">Cluster</th>
+                <th class="cp-th">Route Name</th>
+                <th class="cp-th">Match</th>
+                <th class="cp-th">Rewrite</th>
+            </tr>
+        </thead>
+        <tbody class="cp-tbody">
+            {% range $index, $value := .routers %}
+            <tr class="cp-tr">
+                <td class="cp-td tw:text-center" style="vertical-align: top;">{% _add $index 1 %}</td>
+                <td class="cp-td" style="vertical-align: top;">{% $value.ListenerName %}</td>
+                <td class="cp-td" style="vertical-align: top;">{% $value.ListenerAddress %}</td>
+                <td class="cp-td">
+                    {% range $index, $value := $value.VirtualHosts %}
+                        {% range $index, $value := $value.Routes %}
+                            {% if and $value.Route $value.Route.Cluster %}
+                            <span>{% $value.Route.Cluster %}</span><br />
+                            {% else %}
+                            <span>--</span><br />
+                            {% end %}
+                        {% end %}
+                    {% end %}
+                </td>
+                <td class="cp-td" style="vertical-align: top;">{% $value.Name %}</td>
+                <td class="cp-td">
+                    {% range $index, $value := $value.VirtualHosts %}
+                        {% range $index, $value := $value.Routes %}
+                            {% if $value.Match.Prefix %}
+                                <span>{% $value.Match.Prefix %}</span><br />
+                            {% else if $value.Match.Path %}
+                                <span>{% $value.Match.Path %}</span><br />
+                            {% else %}
+                                <span>--</span><br />
+                            {% end %}
+                        {% end %}
+                    {% end %}
+                </td>
+                <td class="cp-td">
+                    {% range $index, $value := $value.VirtualHosts %}
+                        {% range $index, $value := $value.Routes %}
+                            {% if and $value.Route $value.Route.PrefixRewrite %}
+                            <span>{% $value.Route.PrefixRewrite %}</span><br />
+                            {% else if and $value.Route $value.Route.RegexRewrite %}
+                            <span>{% $value.Route.RegexRewrite.Pattern.Regex %}</span>
+                            <br />
+                            {% else %}
+                            <span>--</span><br />
+                            {% end %}
+                        {% end %}
+                    {% end %}
+                </td>
+            </tr>
+            {% end %}
+        </tbody>
+    </table>
+</div>
+
+
+{%end%}
+{%define "scripts"%}
+{%end%}

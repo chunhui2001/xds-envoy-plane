@@ -4,13 +4,84 @@ import (
 	"fmt"
 	"reflect"
 	"runtime"
+	"strconv"
 	"strings"
+	"time"
 
+	"github.com/CloudyKit/jet/v6"
 	"github.com/gin-gonic/gin"
 
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/request"
+	"xds-envoy-plane/pkg/utils"
 )
+
+var views *jet.Set
+
+func init() {
+	views = jet.NewSet(
+		jet.NewOSFileSystemLoader(utils.Join(utils.RootDir(), "views")),
+		jet.InDevelopmentMode(),
+		jet.WithDelims("{%", "%}"),
+	)
+
+	views.AddGlobal("formatDate", func(value any) string {
+		var t time.Time
+
+		switch v := value.(type) {
+		case int64: // UnixNano
+			t = time.Unix(0, v)
+		case time.Time:
+			t = v
+		case string:
+			if i, err := strconv.ParseInt(v, 10, 64); err == nil {
+				t = time.Unix(0, i)
+			} else {
+				return v
+			}
+		default:
+			return fmt.Sprintf("%v", value)
+		}
+
+		return t.Format("2006-01-02T15:04:05.000Z07:00")
+	})
+
+	views.AddGlobal("_default", func(s any, d any) any {
+		if s == nil {
+			return d
+		}
+
+		switch v := s.(type) {
+		case string:
+			if v == "" {
+				return d
+			}
+		case int:
+			if v == 0 {
+				return d
+			}
+		case int64:
+			if v == 0 {
+				return d
+			}
+		case float64:
+			if v == 0 {
+				return d
+			}
+		case bool:
+			if !v {
+				return d
+			}
+		}
+
+		return s
+	})
+
+	views.AddGlobal("printf", func(format string, d ...any) string {
+
+		return fmt.Sprintf(format, d...)
+	})
+}
 
 type Application struct {
 	*gin.Engine
@@ -54,7 +125,7 @@ func Wrap(handlers ...any) []gin.HandlerFunc {
 		case func(*request.Context):
 			// 用户自定义 handler
 			wrapped = append(wrapped, func(c *gin.Context) {
-				handler(&request.Context{Context: c})
+				handler(&request.Context{Context: c, Views: views})
 			})
 		case func(*gin.Context):
 			wrapped = append(wrapped, handler)

@@ -9,8 +9,8 @@ logger:
   log_file_max_age: 30 # day
 
 server:
-  server_time_zone: UTC
-  # server_time_zone: Asia/Shanghai
+  #server_time_zone: UTC
+  server_time_zone: Asia/Shanghai
   xds_server_port: 18000
   xds_plane_port: 8120
   shadow_server_port: 16370
@@ -153,8 +153,8 @@ listeners:
     listener_port: 16601
     route_name: blog2013_route
     enable: true
-  # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17601 rpc.Greeter/SayInfo
-  # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17601 greeting.Greeter/SayInfo
+  # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17600 rpc.Greeter/SayInfo
+  # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17600 greeting.Greeter/SayInfo
   - listener_name: listener_grpc
     listener_port: 17600
     route_name: grpc_route
