@@ -12,8 +12,9 @@ server:
   xds_server_port: 18100
   xds_plane_port: 8000
   shadow_server_port: 16374
-  infura_proxy_port: 19873
   health_server_port: 13689
+  infura_proxy_port_internal: 19873
+  infura_proxy_port_external: 19883
 
 redis:
   #redis_mode: "disable"
@@ -143,6 +144,7 @@ listeners:
     listener_port: 19011
     route_name: minio_route
     enable: true
+  # grpcurl -plaintext -import-path . -proto your.proto 127.0.0.1:55051 rpc.Greeter/SayInfo2
   # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17601 rpc.Greeter/SayInfo
   # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:51051 rpc.Greeter/SayInfo
   # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17601 greeting.Greeter/SayInfo

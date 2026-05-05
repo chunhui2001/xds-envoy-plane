@@ -38,6 +38,7 @@ type EndpointSpec struct {
 	Address   string `json:"socket_address"`
 	PortValue uint32 `json:"port_value"`
 	Weight    uint32 `json:"load_balancing_weight"`
+	LbRole    string `json:"lb_role"` // 对内集群或对外集群, 对内集群 lb_role 为 "internal", 对外集群 lb_role 为 "external"
 	// Priority  *uint32 `json:"route_name"`
 }
 

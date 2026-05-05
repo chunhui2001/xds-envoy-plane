@@ -84,6 +84,7 @@ func loadClusters(clusters []conf.ClusterConf, x *XdsServer) {
 				types.EndpointSpec{
 					Address:   edpt.Host,
 					PortValue: uint32(edpt.Port),
+					LbRole:    edpt.LbRole,
 					Weight:    uint32(edpt.Weight),
 				},
 			)

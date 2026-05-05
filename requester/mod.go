@@ -4,6 +4,7 @@ type IpConfig struct {
 	IpAddress string `json:"ip_address" form:"ip_address" binding:"required,ip" comment:"IP地址"`
 	PortValue int    `json:"port_value" form:"port_value" binding:"required,min=1,max=65535" comment:"端口号"`
 	Weight    int    `json:"weight" form:"weight" comment:"权重"`
+	LbRole    string `json:"lb_role" form:"lb_role" comment:"lb_role"`
 }
 
 // AddClusterRequest 添加集群请求参数

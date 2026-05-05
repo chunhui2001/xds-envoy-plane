@@ -14,8 +14,9 @@ server:
   xds_server_port: 18000
   xds_plane_port: 8120
   shadow_server_port: 16370
-  infura_proxy_port: 19870
   health_server_port: 13689
+  infura_proxy_port_internal: 19870
+  infura_proxy_port_external: 19880
 
 redis:
   # redis_mode: "disable"
@@ -153,10 +154,10 @@ listeners:
     listener_port: 16601
     route_name: blog2013_route
     enable: true
-  # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17600 rpc.Greeter/SayInfo
-  # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17600 greeting.Greeter/SayInfo
+  # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17611 rpc.Greeter/SayInfo
+  # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17611 greeting.Greeter/SayInfo
   - listener_name: listener_grpc
-    listener_port: 17600
+    listener_port: 17611
     route_name: grpc_route
     enable: true
   - listener_name: listener_http

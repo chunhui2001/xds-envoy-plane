@@ -55,6 +55,7 @@ CREATE TABLE `t_endpoints` (
   `f_cluster_name` varchar(64) NOT NULL default '' COMMENT 'f_cluster_name',
   `f_socket_address` varchar(64) NOT NULL default '' COMMENT 'ip 地址或域名',
   `f_socket_port_value` int unsigned NOT NULL default '0' COMMENT '端口',
+  `f_lb_role` varchar(64) NOT NULL default '' COMMENT 'lb_role 用于区别对内或对外',
   `f_weight` int unsigned NOT NULL default '0' COMMENT 'f_weight',
   `f_created_at` bigint unsigned NOT NULL default '0' COMMENT '创建时间',
   `f_last_updated_at` bigint unsigned NOT NULL default '0' COMMENT '最后更新时间',
@@ -75,3 +76,7 @@ CREATE TABLE `t_routes` (
   PRIMARY KEY (`f_id`),
   UNIQUE KEY `uniq_listener_name` (`f_route_name`, `f_cluster_name`)
 ) ENGINE=InnoDB default CHARSET=utf8mb3 COMMENT='RDS';
+
+
+alter table t_endpoints
+add column `f_lb_role` varchar(64) NOT NULL default '' COMMENT 'lb_role 用于区别对内或对外' after `f_socket_port_value`;

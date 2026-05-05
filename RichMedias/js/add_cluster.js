@@ -1,11 +1,23 @@
 temp = `
 <div class="tw:space-y-1 ip-config">
-  <label for="ip_address-{{ id }}" class="cp-label">IP Address OR 域名</label>
-  <input id="ip_address-{{ id }}" name="ip_configs['{{ id }}'][ip_address]" type="text" class="cp-input"
-  data-count="true"
-  maxlength="50"
-  aria-describedby="ip_address{{ id }}-counter"
-  placeholder="请输入IP地址" />
+  <div class="tw:flex">
+      <div>
+          <label for="envoy_lb_role-{{ id }}" class="cp-label" style="margin-bottom: 4px;">Envoy LB Role</label>
+          <select id="envoy_lb_role-{{ id }}" name="envoy_lb_role-{{ id }}" class="cp-input">
+            <option value="normal">NORMAL(默认)</option>
+            <option value="internal">INTERNAL(对内)</option>
+            <option value="external">EXTERNAL(对外)</option>
+          </select>
+      </div>
+      <div class=" tw:flex-1">
+          <label for="ip_address-{{ id }}" class="cp-label" style="margin-bottom: 4px;">IP Address OR 域名</label>
+          <input id="ip_address-{{ id }}" name="ip_configs['{{ id }}'][ip_address]" type="text" class="cp-input tw:flex-1 ip_address"
+              data-count="true"
+              data-max="50"
+              aria-describedby="ip_address{{ id }}-counter"
+              placeholder="请输入IP地址" />
+      </div>
+  </div>
 
   <div class="cp-text-validate">
       <div id="ip_address-{{ id }}_validate_container" class="cp-text-error"></div>
@@ -189,17 +201,6 @@ function add_ip_address_validation(index) {
   ], { errorsContainer: "#ip_address-" + index + "_validate_container" });
 }
 
-function discover_type_change(e) {
-  // if (e.value == "EDS") {
-  //   // $("#port_value-0").after(render(`<i id="add_endpoint_span" class="bi bi-plus-square-dotted"></i>`, { }));
-  //   $("#add_endpoint_span").show();
-  //   $("#port_value0-counter").css('margin-right', '24px');
-  // } else if (e.value == "DNS") {
-  //   $("#add_endpoint_span").hide();
-  //   $("#port_value0-counter").css('margin-right', '0px');
-  // }
-}
-
 $("#add_cluster_form").on('submit', async (event) =>  {
   event.preventDefault();
 
@@ -209,7 +210,6 @@ $("#add_cluster_form").on('submit', async (event) =>  {
   }
 
   var _action=$(event.currentTarget).attr("action");
-  // var _form_data = new FormData(event.currentTarget);
   var ipConfigs = []
 
   $(".ip-config").each((index, element) => {
@@ -220,15 +220,19 @@ $("#add_cluster_form").on('submit', async (event) =>  {
       const $element = $(element);
 
       // 获取 IP 地址和端口
+      const lb_role = $element.find('select').val();
       const ipAddress = $element.find('input[type="text"]').val();
       const portValue = $($element).next().find('input[type="text"]').val();
 
       // 验证数据
       if (ipAddress && portValue) {
-        ipConfigs.push({
+        ipConfigs.push(
+          {
             ip_address: ipAddress,
-            port_value: parseInt(portValue)
-        })
+            port_value: parseInt(portValue),
+            lb_role: lb_role,
+          }
+        )
       }
   });
 
@@ -245,10 +249,10 @@ $("#add_cluster_form").on('submit', async (event) =>  {
   };
 
   axios({
-   	method: "POST",
-   	url: _action,
-   	data: _form_data,
-   	// headers: { "Content-Type": "form-data"},
+    method: "POST",
+    url: _action,
+    data: _form_data,
+    // headers: { "Content-Type": "form-data"},
     headers: { "Content-Type": "application/json" },
   }).then((res) => {
     if (res.data.code != 200) {
@@ -257,9 +261,9 @@ $("#add_cluster_form").on('submit', async (event) =>  {
     }
 
     alert("成功")
- 	}).catch((err) => {
+  }).catch((err) => {
     console.error("Error", err)
-  })
+  });
 });
 
 $(function () {
@@ -272,6 +276,8 @@ $(function () {
 
     add_ip_address_validation(index);
     add_port_value_validation(index);
+
+    initChoices("#add_cluster_form", "#envoy_lb_role-" + index);
 
     window.initCharCounters(document);
   });

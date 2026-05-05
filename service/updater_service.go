@@ -81,6 +81,7 @@ func AddCluster(req requester.AddClusterRequest) (*types.ClusterSpec, []types.En
 		spec = append(
 			spec,
 			types.EndpointSpec{
+				LbRole:    item.LbRole,
 				Address:   item.IpAddress,
 				PortValue: uint32(item.PortValue),
 				Weight: func() uint32 {
@@ -157,6 +158,7 @@ func SaveEndpoints(ctx context.Context, tx *sql.Tx, clusterName string, ipConfig
 				"cluster_name":      clusterName,
 				"socket_address":    item.IpAddress,
 				"socket_port_value": item.PortValue,
+				"lb_role":           item.LbRole,
 				"weight": func() int {
 					if item.Weight == 0 {
 						return 100
@@ -339,6 +341,7 @@ func SelectClusters() ([]conf.ClusterConf, error) {
 					conf.EndpointConf{
 						Host:   edpt.SocketAddress,
 						Port:   int(edpt.SocketPortValue),
+						LbRole: edpt.LbRole,
 						Weight: int(edpt.Weight),
 					},
 				)
@@ -353,11 +356,11 @@ func SelectClusters() ([]conf.ClusterConf, error) {
 				HostWriteLiteral: cls.HostWriteLiteral,
 				DiscoverType:     cls.DiscoverType,
 				Protocol:         cls.Protocol,
+				Endpoints:        endpointSpecs,
 				HealthCheck: &conf.HealthCheckConf{
 					Path:   cls.HealthCheckURI,
 					Enable: Int8ToBool(cls.HealthCheckEnable),
 				},
-				Endpoints: endpointSpecs,
 			},
 		)
 

@@ -27,13 +27,14 @@ type APIKeyRecord struct {
 }
 
 type EndpointRecord struct {
-	ID              uint64 `db:"f_id" json:"f_id" comment:"主键"`
-	ClusterName     string `db:"f_cluster_name" json:"f_cluster_name" comment:"f_cluster_name"`
-	SocketAddress   string `db:"f_socket_address" json:"f_socket_address" comment:"ip 地址或域名"`
-	SocketPortValue uint32 `db:"f_socket_port_value" json:"f_socket_port_value" comment:"端口"`
-	Weight          uint32 `db:"f_weight" json:"f_weight" comment:"f_weight"`
-	CreatedAt       uint64 `db:"f_created_at" json:"f_created_at" comment:"创建时间"`
-	LastUpdatedAt   uint64 `db:"f_last_updated_at" json:"f_last_updated_at" comment:"最后更新时间"`
+	ID              uint64 `db:"f_id" json:"id" comment:"主键"`
+	ClusterName     string `db:"f_cluster_name" json:"cluster_name" comment:"f_cluster_name"`
+	SocketAddress   string `db:"f_socket_address" json:"socket_address" comment:"ip 地址或域名"`
+	SocketPortValue uint32 `db:"f_socket_port_value" json:"socket_port_value" comment:"端口"`
+	LbRole          string `db:"f_lb_role" json:"lb_role" comment:"lb_role"`
+	Weight          uint32 `db:"f_weight" json:"weight" comment:"f_weight"`
+	CreatedAt       uint64 `db:"f_created_at" json:"created_at" comment:"创建时间"`
+	LastUpdatedAt   uint64 `db:"f_last_updated_at" json:"last_updated_at" comment:"最后更新时间"`
 }
 
 type RouteRecord struct {

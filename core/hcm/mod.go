@@ -4,10 +4,13 @@ import (
 	accesslogv3 "github.com/envoyproxy/go-control-plane/envoy/config/accesslog/v3"
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	routepb "github.com/envoyproxy/go-control-plane/envoy/config/route/v3"
+	filelog "github.com/envoyproxy/go-control-plane/envoy/extensions/access_loggers/file/v3"
+	streamv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/access_loggers/stream/v3"
 	routerpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/router/v3"
 	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
 
 	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"xds-envoy-plane/core/filters"
@@ -82,7 +85,6 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 		NormalizePath:              wrapperspb.Bool(true), // /a/../b > /b
 		MergeSlashes:               true,                  // /a//b > /a/b, /eth-mainnet-full// > /eth-mainnet-full/
 		StatPrefix:                 "ingress_" + name,
-		AccessLog:                  []*accesslogv3.AccessLog{filters.AccessLogALS()},
 		UseRemoteAddress:           wrapperspb.Bool(true),
 		XffNumTrustedHops:          1,
 		StreamIdleTimeout:          durationpb.New(0), // 禁用空闲超时
@@ -104,6 +106,53 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 				RouteConfigName: routeName,
 				ConfigSource: &corev3.ConfigSource{
 					ConfigSourceSpecifier: &corev3.ConfigSource_Ads{},
+				},
+			},
+		},
+		AccessLog: []*accesslogv3.AccessLog{
+			filters.AccessLogALS(),
+			{
+				Name: "envoy.access_loggers.stdout",
+				ConfigType: &accesslogv3.AccessLog_TypedConfig{
+					TypedConfig: utils.MustAny(
+						&streamv3.StdoutAccessLog{
+							AccessLogFormat: &streamv3.StdoutAccessLog_LogFormat{
+								LogFormat: &corev3.SubstitutionFormatString{
+									Format: &corev3.SubstitutionFormatString_TextFormat{
+										// TextFormat: `[%START_TIME%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% %BYTES_RECEIVED% %BYTES_SENT% %DURATION% %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(USER-AGENT)%" "%REQ(X-REQUEST-ID)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
+										TextFormat: `[%START_TIME%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% TX:%BYTES_RECEIVED% RX:%BYTES_SENT% %DURATION%ms %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
+									},
+								},
+							},
+						},
+					),
+				},
+			},
+			{
+				Name: "envoy.access_loggers.file",
+				ConfigType: &accesslogv3.AccessLog_TypedConfig{
+					TypedConfig: utils.MustAny(
+						&filelog.FileAccessLog{
+							Path: "/tmp/envoy_" + name + "_access.log",
+							AccessLogFormat: &filelog.FileAccessLog_LogFormat{
+								LogFormat: &corev3.SubstitutionFormatString{
+									Format: &corev3.SubstitutionFormatString_JsonFormat{
+										JsonFormat: &structpb.Struct{
+											Fields: map[string]*structpb.Value{
+												"method":        structpb.NewStringValue("%REQ(:METHOD)%"),
+												"path":          structpb.NewStringValue("%REQ(:PATH)%"),
+												"protocol":      structpb.NewStringValue("%PROTOCOL%"),
+												"response_code": structpb.NewStringValue("%RESPONSE_CODE%"),
+												"duration_ms":   structpb.NewStringValue("%DURATION%"),
+												"upstream_host": structpb.NewStringValue("%UPSTREAM_HOST%"),
+												// "grpc_status":   structpb.NewStringValue("%GRPC_STATUS%"),
+											},
+										},
+									},
+								},
+							},
+						},
+					),
 				},
 			},
 		},

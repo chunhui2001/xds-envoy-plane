@@ -31,6 +31,7 @@ scss:
 tw:
 	npx tailwindcss -i ./src/input-index.css -o ./RichMedias/output-index.css $(w)
 	npx tailwindcss -i ./src/input-als.css -o ./RichMedias/output-als.css $(w)
+	npx tailwindcss -i ./src/input-add-cluster.css -o ./RichMedias/output-add-cluster.css $(w)
 	npx tailwindcss -i ./src/input-add-route.css -o ./RichMedias/output-add-route.css $(w)
 	npx tailwindcss -i ./src/input-upstream.css -o ./RichMedias/output-upstream.css $(w)
 
@@ -80,8 +81,13 @@ logs:
 serve:
 	TZ=$(zone) ./dist/$(APP_NAME)-darwin-amd64 -c ./config/bootstrap.yaml
 
+lsof:
+	@#netstat -anv | grep $(p)
+	lsof -i tcp:$(p)
+
 envoy_run:
-	envoy --concurrency 4 -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.2/envoy-xds.yaml --log-level info
+	# envoy --concurrency 4 -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.2/envoy-xds.yaml --log-level info
+	envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.2/envoy-xds.yaml --log-level info
 	@#envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.0/envoy-xds-docker.yaml --log-level info
 
 ngrok_run:

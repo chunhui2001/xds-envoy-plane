@@ -5,7 +5,10 @@
 {% end %}
 
 {%- block headBlock() -%}
-<link rel="stylesheet" href="/RichMedias/output-index.css?v={% now %}">
+<link rel="stylesheet" href="/RichMedias/output-add-cluster.css?v={% now %}">
+<style type="text/css">
+
+</style>
 {%end%}
 
 {%- block documentBody()%}
@@ -58,7 +61,7 @@
 
         <div class="tw:space-y-1">
           <label for="discover_type" class="cp-label">Discover Type</label>
-          <select id="discover_type" onchange="discover_type_change(this)" name="discover_type" class="cp-input">
+          <select id="discover_type" name="discover_type" class="cp-input">
             <option>DNS</option>
             <option>EDS</option>
           </select>
@@ -78,12 +81,24 @@
         </div>
 
         <div class="tw:space-y-1 ip-config">
-          <label for="ip_address-0" class="cp-label">IP Address OR 域名</label>
-          <input id="ip_address-0" name="ip_configs['0'][ip_address]" type="text" class="cp-input"
-              data-count="true"
-              data-max="50"
-              aria-describedby="ip_address0-counter"
-              placeholder="请输入IP地址" />
+          <div class="tw:flex">
+              <div>
+                  <label for="ip_address-0" class="cp-label" style="margin-bottom: 4px;">Envoy LB Role</label>
+                  <select id="envoy_lb_role-0" name="envoy_lb_role-0" class="cp-input">
+                    <option value="normal">NORMAL(默认)</option>
+                    <option value="internal">INTERNAL(对内)</option>
+                    <option value="external">EXTERNAL(对外)</option>
+                  </select>
+              </div>
+              <div class=" tw:flex-1">
+                  <label for="ip_address-0" class="cp-label" style="margin-bottom: 4px;">IP Address OR 域名</label>
+                  <input id="ip_address-0" name="ip_configs['0'][ip_address]" type="text" class="cp-input tw:flex-1 ip_address"
+                      data-count="true"
+                      data-max="50"
+                      aria-describedby="ip_address0-counter"
+                      placeholder="请输入IP地址" />
+              </div>
+          </div>
 
           <div class="cp-text-validate">
               <div id="ip_address-0_validate_container" class="cp-text-error"></div>
@@ -162,6 +177,9 @@
 {% block scriptBlock() %}
 <script type="text/javascript" src="/RichMedias/js/add_cluster.js?v={% now %}"></script>
 <script type="text/javascript">
+  initChoices("#add_cluster_form", "#protocol");
+  initChoices("#add_cluster_form", "#discover_type");
+  initChoices("#add_cluster_form", "#envoy_lb_role-0");
 
 </script>
 {%end%}

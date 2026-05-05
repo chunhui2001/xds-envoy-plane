@@ -378,15 +378,15 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 									}
 
 									if _name != "" && _match != "" && _name == "network" {
-										// if strings.Contains(_match, "|") && strings.Contains(_match, ")") {
-										_i := strings.Index(_match, "|") + 1
-										_j := strings.LastIndex(_match, ")")
+										if strings.Contains(_match, "|") && strings.Contains(_match, ")") {
+											_i := strings.Index(_match, "|") + 1
+											_j := strings.LastIndex(_match, ")")
 
-										item.RouteConfig.VirtualHosts[i].Routes[j].Match.Prefix = _match[_i:_j]
-										// } else {
-										// 	item.RouteConfig.VirtualHosts[i].Routes[j].Match.Prefix = _match
-										// }
-										// item.RouteConfig.VirtualHosts[i].Routes[j].Route.PrefixRewrite = "/"
+											item.RouteConfig.VirtualHosts[i].Routes[j].Match.Prefix = _match[_i:_j]
+										} else {
+											item.RouteConfig.VirtualHosts[i].Routes[j].Match.Prefix = _match
+										}
+										item.RouteConfig.VirtualHosts[i].Routes[j].Route.PrefixRewrite = "/"
 									}
 								}
 							}

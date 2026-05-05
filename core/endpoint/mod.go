@@ -57,6 +57,32 @@ func NewEndpoint(clusterName string, protocol string, endpoints ...types.Endpoin
 			_endpoint.LoadBalancingWeight = wrapperspb.UInt32(item.Weight)
 		}
 
+		// subset metadata, 必须：envoy.lb
+		// route metadata_match, 也必须：envoy.lb
+		// 处理对内集群或对外集群
+		if item.LbRole != "" {
+			switch item.LbRole {
+			case "internal":
+				_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
+					Fields: map[string]*structpb.Value{
+						"role": {Kind: &structpb.Value_StringValue{StringValue: "internal"}},
+					},
+				}
+			case "external":
+				_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
+					Fields: map[string]*structpb.Value{
+						"role": {Kind: &structpb.Value_StringValue{StringValue: "external"}},
+					},
+				}
+			default:
+				_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
+					Fields: map[string]*structpb.Value{
+						"role": {Kind: &structpb.Value_StringValue{StringValue: "normal"}},
+					},
+				}
+			}
+		}
+
 		lbEndpoints = append(lbEndpoints, _endpoint)
 	}
 

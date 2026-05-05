@@ -10,6 +10,8 @@
     --tw-color-red-700: oklch(50.5% 0.213 27.518);
     --tw-color-amber-600: oklch(66.6% 0.179 58.318);
     --tw-color-emerald-500: oklch(69.6% 0.17 162.48);
+    --tw-color-sky-50: oklch(97.7% 0.013 236.62);
+    --tw-color-sky-100: oklch(95.1% 0.026 236.824);
     --tw-color-sky-600: oklch(58.8% 0.158 241.966);
     --tw-color-blue-400: oklch(70.7% 0.165 254.624);
     --tw-color-fuchsia-600: oklch(59.1% 0.293 322.896);
@@ -258,6 +260,9 @@
   }
   .tw\:max-w-7xl {
     max-width: var(--tw-container-7xl);
+  }
+  .tw\:flex-1 {
+    flex: 1;
   }
   .tw\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -870,6 +875,12 @@ button:active, a.cp-button:active {
         text-decoration-line: underline;
       }
     }
+  }
+}
+@layer components {
+  input:where([type="text"]):focus, input:where(:not([type])):focus, input:where([type="email"]):focus, input:where([type="url"]):focus, input:where([type="password"]):focus, input:where([type="number"]):focus, input:where([type="date"]):focus, input:where([type="datetime-local"]):focus, input:where([type="month"]):focus, input:where([type="search"]):focus, input:where([type="tel"]):focus, input:where([type="time"]):focus, input:where([type="week"]):focus, select:where([multiple]):focus, textarea:focus, select:focus {
+    box-shadow: none;
+    background-color: var(--tw-color-sky-50);
   }
 }
 @layer components {

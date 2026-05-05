@@ -25,19 +25,35 @@ import (
 
 func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfiguration {
 	routes := make([]*routepb.Route, 0)
-
-	// BuildGrpcRoute("zero4go_grpc_cluster"),
-	// BuildJsonRoute("jsonrpc_cluster"),
+	isGrpc := false
 
 	for _, spec := range specs {
 		for prefix, rewrite := range spec.RouteMapping {
 			_match := &routepb.RouteMatch{}
 
+			if spec.Cluster == "zero4rs_cluster" {
+				_match.Headers = append(
+					_match.Headers,
+					&routepb.HeaderMatcher{
+						Name:                      "lb-user-role",
+						TreatMissingHeaderAsEmpty: true,
+						HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
+							StringMatch: &matcherv3.StringMatcher{
+								MatchPattern: &matcherv3.StringMatcher_Prefix{
+									Prefix: "normal",
+								},
+							},
+						},
+					},
+				)
+			}
+
 			if spec.Protocol == types.ProtoGRPC {
+				isGrpc = true
+
 				_match.Grpc = &routepb.RouteMatch_GrpcRouteMatchOptions{} // 只匹配 gRPC 请求
 				_match.PathSpecifier = &routepb.RouteMatch_Prefix{
 					Prefix: "/",
-					// Prefix: prefix,
 				}
 
 				if prefix != "" && prefix != "/" {
@@ -98,6 +114,19 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 					Cluster: spec.Cluster,
 				},
 				Timeout: durationpb.New(0),
+			}
+
+			// 对内集群需要设置 metadata_match, 以便 subset 筛选
+			if spec.Cluster == "zero4rs_cluster" {
+				action.MetadataMatch = &corev3.Metadata{
+					FilterMetadata: map[string]*structpb.Struct{
+						"envoy.lb": {
+							Fields: map[string]*structpb.Value{
+								"role": structpb.NewStringValue("internal"),
+							},
+						},
+					},
+				}
 			}
 
 			switch spec.Protocol {
@@ -212,6 +241,10 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 		}
 	}
 
+	if isGrpc && false {
+		routes = append(routes, NotExistsRoute(routeName))
+	}
+
 	route := &routepb.RouteConfiguration{
 		Name: routeName,
 		VirtualHosts: []*routepb.VirtualHost{
@@ -223,9 +256,56 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 		},
 	}
 
-	logx.Infof("📡 Added Route: Name=%s, Size=%d", routeName, len(specs))
+	logx.Infof("📡 Added Route: Name=%s, Size=%d, routes=%d", routeName, len(specs), len(routes))
 
 	return route
+}
+
+func NotExistsRoute(routeName string) *routepb.Route {
+	_match := &routepb.RouteMatch{}
+
+	_match.Grpc = &routepb.RouteMatch_GrpcRouteMatchOptions{} // 只匹配 gRPC 请求
+	_match.PathSpecifier = &routepb.RouteMatch_Prefix{
+		Prefix: "/grpc.reflection.v1alpha.ServerReflection/ServerReflectionInfo",
+	}
+
+	_match.Headers = append(
+		_match.Headers,
+		&routepb.HeaderMatcher{
+			Name:                      "network2",
+			TreatMissingHeaderAsEmpty: true,
+			HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
+				StringMatch: &matcherv3.StringMatcher{
+					MatchPattern: &matcherv3.StringMatcher_SafeRegex{
+						SafeRegex: &matcherv3.RegexMatcher{
+							Regex: "^([\\s\\S]*)$",
+						},
+					},
+				},
+			},
+		},
+	)
+
+	action := &routepb.Route_DirectResponse{
+		DirectResponse: &routepb.DirectResponseAction{
+			Status: 404,
+			Body: &corev3.DataSource{
+				Specifier: &corev3.DataSource_InlineString{
+					InlineString: `{"code":"METHOD_NOT_FOUND","message":"接口不存在"}`,
+				},
+			},
+		},
+	}
+
+	_route := &routepb.Route{
+		Name:   routeName,
+		Match:  _match,
+		Action: action,
+	}
+
+	logx.Infof("📡 Added Grpc Route: Name=%s, Size=%d", routeName, 1)
+
+	return _route
 }
 
 func NewPb(src proto.Message) *anypb.Any {
