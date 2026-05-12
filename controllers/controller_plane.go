@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"sort"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -12,29 +13,58 @@ import (
 )
 
 func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
+	adminAddr := c.Query("admin-addr")
 	clusters := make([]entities.ClusterStatus, 0)
-
 	nodeId := ""
 
-	if len(envoys) == 0 || !envoys[0].Connected {
-		c.Render(200, "index", gin.H{"envoys": envoys, "nodeId": nodeId, "clusters": clusters})
-
-		return
-	}
-
-	nodeId = envoys[0].NodeID
 	var envoy *entities.EnvoyInfo = nil
 
-	for _, node := range envoys {
-		if node.NodeID == nodeId {
-			envoy = &node
+	if adminAddr != "" {
+		var err error
+		envoy, err = service.QueryMetadata(adminAddr)
 
-			break
+		if err != nil {
+			logx.Errorf("Error: %+v", err)
+		} else {
+			envoys = []entities.EnvoyInfo{*envoy}
+			nodeId = envoy.NodeID
+		}
+	} else {
+		if len(envoys) == 0 || !envoys[0].Connected {
+			c.Jet(
+				200,
+				"index.html",
+				gin.H{
+					"adminAddr": strings.TrimSpace(adminAddr),
+					"envoys":    envoys,
+					"nodeId":    nodeId,
+				},
+			)
+
+			return
+		}
+
+		nodeId = envoys[0].NodeID
+
+		for _, node := range envoys {
+			if node.NodeID == nodeId {
+				envoy = &node
+
+				break
+			}
 		}
 	}
 
 	if envoy == nil {
-		c.Render(200, "index", gin.H{"envoys": envoys, "nodeId": nodeId, "clusters": clusters})
+		c.Jet(
+			200,
+			"index.html",
+			gin.H{
+				"adminAddr": strings.TrimSpace(adminAddr),
+				"envoys":    envoys,
+				"nodeId":    nodeId,
+			},
+		)
 
 		return
 	}
@@ -43,7 +73,16 @@ func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
 
 	if err != nil {
 		logx.Infof("Error: %+v", err)
-		c.Render(200, "index", gin.H{"envoys": envoys, "nodeId": nodeId, "clusters": clusters})
+
+		c.Jet(
+			200,
+			"index.html",
+			gin.H{
+				"adminAddr": strings.TrimSpace(adminAddr),
+				"envoys":    envoys,
+				"nodeId":    nodeId,
+			},
+		)
 
 		return
 	}
@@ -52,7 +91,17 @@ func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
 
 	if err != nil {
 		logx.Infof("Error: %+v", err)
-		c.Render(200, "index", gin.H{"envoys": envoys, "nodeId": nodeId, "clusters": clusters})
+
+		c.Jet(
+			200,
+			"index.html",
+			gin.H{
+				"adminAddr": strings.TrimSpace(adminAddr),
+				"envoys":    envoys,
+				"nodeId":    nodeId,
+				"clusters":  clusters,
+			},
+		)
 
 		return
 	}
@@ -93,6 +142,7 @@ func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
 		200,
 		"index.html",
 		gin.H{
+			"adminAddr": strings.TrimSpace(adminAddr),
 			"envoys":    envoys,
 			"nodeId":    nodeId,
 			"clusters":  clusters,

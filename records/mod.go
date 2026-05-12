@@ -1,7 +1,19 @@
 package records
 
+type ListenerRecord struct {
+	ID            uint64 `db:"f_id" json:"id"`
+	TenantID      string `db:"f_tenant_id" json:"tenant_id"`
+	ListenerName  string `db:"f_listener_name" json:"listener_name"`
+	ListenerPort  uint32 `db:"f_listener_port" json:"listener_port"`
+	RouteName     string `db:"f_route_name" json:"route_name"`
+	Description   string `db:"f_description" json:"description"`
+	CreatedAt     uint64 `db:"f_created_at" json:"created_at"`
+	LastUpdatedAt uint64 `db:"f_last_updated_at" json:"last_updated_at"`
+}
+
 type ClusterRecord struct {
 	ID                uint64 `db:"f_id" json:"id"`
+	TenantID          string `db:"f_tenant_id" json:"tenant_id"`
 	ClusterName       string `db:"f_cluster_name" json:"cluster_name"`
 	ServiceName       string `db:"f_service_name" json:"service_name"`
 	Protocol          string `db:"f_protocol" json:"protocol"`
@@ -28,6 +40,7 @@ type APIKeyRecord struct {
 
 type EndpointRecord struct {
 	ID              uint64 `db:"f_id" json:"id" comment:"主键"`
+	TenantID        string `db:"f_tenant_id" json:"tenant_id"`
 	ClusterName     string `db:"f_cluster_name" json:"cluster_name" comment:"f_cluster_name"`
 	SocketAddress   string `db:"f_socket_address" json:"socket_address" comment:"ip 地址或域名"`
 	SocketPortValue uint32 `db:"f_socket_port_value" json:"socket_port_value" comment:"端口"`
@@ -38,7 +51,8 @@ type EndpointRecord struct {
 }
 
 type RouteRecord struct {
-	ID               uint64 `db:"f_id" json:"id"`                                 // 主键
+	ID               uint64 `db:"f_id" json:"id"` // 主键
+	TenantID         string `db:"f_tenant_id" json:"tenant_id"`
 	RouteName        string `db:"f_route_name" json:"route_name"`                 // 路由名称
 	ClusterName      string `db:"f_cluster_name" json:"cluster_name"`             // 集群名称
 	ServiceName      string `db:"f_service_name" json:"service_name"`             // 服务名称

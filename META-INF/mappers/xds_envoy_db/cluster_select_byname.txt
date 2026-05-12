@@ -5,4 +5,5 @@ select
 from
     t_clusters
 where
+    f_tenant_id={{ sql_bind .tenant_id $CTX }} and
     f_cluster_name={{ sql_bind .cluster_name $CTX }};

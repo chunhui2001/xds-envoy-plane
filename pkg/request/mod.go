@@ -1,22 +1,48 @@
 package request
 
 import (
+	// "bytes"
 	"fmt"
 	"time"
 	"xds-envoy-plane/pkg/cli"
+	"xds-envoy-plane/pkg/jetx"
 
 	"github.com/CloudyKit/jet/v6"
+	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
+	// "github.com/yosssi/gohtml"
+	// "github.com/tdewolff/minify/v2"
+	// "github.com/tdewolff/minify/v2/html"
 )
 
 type Context struct {
-	Views *jet.Set
 	*gin.Context
 }
 
 func (c *Context) UserID() string {
 
 	return c.GetString("user_id")
+}
+
+func (c *Context) FlashMessage(msg string) {
+	session := sessions.Default(c.Context)
+	session.Set("__FLASH_MESSAGE", msg)
+	session.Save()
+}
+
+func (c *Context) GetFlashMessage() string {
+	session := sessions.Default(c.Context)
+
+	v := session.Get("__FLASH_MESSAGE")
+
+	if v == nil {
+		return ""
+	}
+
+	session.Delete("__FLASH_MESSAGE")
+	session.Save()
+
+	return v.(string)
 }
 
 func (c *Context) OK(data any) {
@@ -64,7 +90,7 @@ func (c *Context) Render(code int, name string, data map[string]any) {
 }
 
 func (c *Context) Jet(code int, name string, data map[string]any) {
-	view, err := c.Views.GetTemplate(name)
+	view, err := jetx.Views.GetTemplate(name)
 
 	if err != nil {
 		c.String(500, err.Error())
@@ -84,11 +110,37 @@ func (c *Context) Jet(code int, name string, data map[string]any) {
 		vars.Set("now", cli.Time)
 	}
 
+	if msg := c.GetFlashMessage(); msg != "" {
+		vars.Set("__FLASH_MESSAGE", msg)
+	}
+
 	c.Status(code)
 
-	err = view.Execute(c.Writer, vars, nil)
-
-	if err != nil {
+	if err := view.Execute(c.Writer, vars, nil); err != nil {
 		c.String(500, err.Error())
+
+		return
 	}
+
+	// pretty html output
+	// var buf bytes.Buffer
+
+	// if err := view.Execute(&buf, vars, nil); err != nil {
+	// 	c.String(500, err.Error())
+
+	// 	return
+	// }
+
+	// gohtml
+	// c.Header("Content-Type", "text/html; charset=utf-8")
+	// c.Writer.WriteString(gohtml.Format(buf.String()))
+
+	// minify
+	// m := minify.New()
+	// m.AddFunc("text/html", html.Minify)
+
+	// pretty, _ := m.String("text/html", buf.String())
+
+	// c.Header("Content-Type", "text/html; charset=utf-8")
+	// c.Writer.WriteString(pretty)
 }

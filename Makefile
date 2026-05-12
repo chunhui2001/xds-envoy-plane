@@ -41,6 +41,10 @@ update_deps:
 
 	@echo "✅ 2. 更新所有依赖到最新兼容版本"
 	go get -u ./...
+	@#go get -u -d ./...
+
+	# 一次性清除所有上述缓存, 一个绝对纯净的环境
+	@#go clean -cache -modcache -testcache -fuzzcache
 
 	@echo "✅ 3. 清理未使用的依赖"
 	go mod tidy
@@ -56,10 +60,10 @@ fmt:
 	go fmt ./...
 
 run: fmt
-	TZ=$(zone) go run -trimpath . -c ./config/bootstrap.yaml
+	HTTPS_PROXY=http://127.0.0.1:7897 HTTP_PROXY=http://127.0.0.1:7897 TZ=$(zone) go run -trimpath . -c ./config/bootstrap.yaml
 
 Built1:
-	env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-darwin-amd64 ./main.go
+	HTTPS_PROXY=http://127.0.0.1:7897 HTTP_PROXY=http://127.0.0.1:7897 env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-darwin-amd64 ./main.go
 
 Built2:
 	env GOOS=linux  GOARCH=amd64 CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-linux-amd64 ./main.go
@@ -87,7 +91,7 @@ lsof:
 
 envoy_run:
 	# envoy --concurrency 4 -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.2/envoy-xds.yaml --log-level info
-	envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.2/envoy-xds.yaml --log-level info
+	envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.38.0/envoy-xds.yaml --log-level info
 	@#envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.0/envoy-xds-docker.yaml --log-level info
 
 ngrok_run:
@@ -126,3 +130,6 @@ diff2:
 
 diff3:
 	git diff $(c1) $(c2) | diff2html -i stdin -s side -F diff.html
+
+amend:
+	git commit --amend -m "$(msg)"

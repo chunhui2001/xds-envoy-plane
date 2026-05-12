@@ -3,6 +3,8 @@ package service
 import (
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"strings"
 
 	"github.com/samber/lo"
@@ -17,6 +19,45 @@ import (
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/utils"
 )
+
+func QueryMetadata(server string) (*entities.EnvoyInfo, error) {
+	aprUrl := fmt.Sprintf("http://%s", server)
+	resp, err := http.Get(aprUrl + "/server_info")
+
+	if err != nil {
+
+		return nil, err
+	}
+
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+
+	if err != nil {
+		return nil, err
+	}
+
+	_info := &entities.ServerInfo{}
+
+	if err := json.Unmarshal(body, _info); err != nil {
+		return nil, err
+	}
+
+	_version := _info.Node.UserAgentBuildVersion.Version
+
+	info := &entities.EnvoyInfo{
+		NodeID:     _info.Node.ID,
+		AdminAddr:  server,
+		ServerAddr: fmt.Sprintf("%s:%.0f", _info.Node.Metadata["server_host"], _info.Node.Metadata["server_port"]),
+		// AdminAddr:    fmt.Sprintf("%s:%.0f", _info.Node.Metadata["admin_host"], _info.Node.Metadata["admin_port"]),
+		BuildVersion: fmt.Sprintf("%d.%d.%d", _version.MajorNumber, _version.MinorNumber, _version.Patch),
+		Region:       _info.Node.Locality.Region,
+		Zone:         _info.Node.Locality.Zone,
+		SubZone:      _info.Node.Locality.SubZone,
+	}
+
+	return info, nil
+}
 
 func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 	aprUrl1 := fmt.Sprintf("http://%s/clusters?format=json", server)

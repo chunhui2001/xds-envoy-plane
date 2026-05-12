@@ -2,6 +2,7 @@
 
 INSERT INTO t_routes
 (
+    f_tenant_id,
     f_route_name,
     f_cluster_name,
     f_service_name,
@@ -14,6 +15,7 @@ INSERT INTO t_routes
 VALUES
 {{ range .routes }}
 (
+    {{ sql_bind .tenant_id $CTX }},
     {{ sql_bind .route_name $CTX }},
     {{ sql_bind .cluster_name $CTX }},
     {{ sql_bind .service_name $CTX }},
@@ -27,6 +29,7 @@ VALUES
 {{- TrimComma "," }}
 
 ON DUPLICATE KEY UPDATE
+    f_tenant_id             = VALUES(f_tenant_id),
     f_service_name          = VALUES(f_service_name),
     f_protocol              = VALUES(f_protocol),
     f_route_config          = VALUES(f_route_config),

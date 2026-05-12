@@ -51,7 +51,7 @@ func (b *SnapshotBuilder) AddCluster(spec types.ClusterSpec, endpoints ...types.
 
 	if strings.ToLower(spec.DiscoverType) == "eds" {
 		if len(endpoints) > 0 {
-			b.AddEndpoint(spec.ClusterName, string(spec.Protocol), endpoints...)
+			b.AddEndpoint(spec.TenantID, spec.ClusterName, spec.DiscoverType, string(spec.Protocol), endpoints...)
 		}
 	}
 }
@@ -60,7 +60,7 @@ func (b *SnapshotBuilder) RemoveCluster(clusterName string) {
 	b.store.RemoveResource(resource.ClusterType, clusterName)
 }
 
-func (b *SnapshotBuilder) AddRoute(routeName string, spec ...types.RouteSpec) {
+func (b *SnapshotBuilder) AddRoute(routeName string, tenantID string, spec ...types.RouteSpec) {
 	b.store.AddResource(resource.RouteType, routeName, route.NewRoute(routeName, spec...))
 }
 
@@ -68,11 +68,12 @@ func (b *SnapshotBuilder) RemoveRoute(routeName string) {
 	b.store.RemoveResource(resource.RouteType, routeName)
 }
 
-func (b *SnapshotBuilder) AddEndpoint(clusterName string, protocol string, spec ...types.EndpointSpec) {
-	b.store.AddResource(resource.EndpointType, clusterName, endpoint.NewEndpoint(clusterName, protocol, spec...))
+func (b *SnapshotBuilder) AddEndpoint(tenantID, clusterName string, discoverType string, protocol string, spec ...types.EndpointSpec) {
+	b.store.AddResource(resource.EndpointType, clusterName, endpoint.NewEndpoint(clusterName, discoverType, protocol, spec...))
 }
 
 func (b *SnapshotBuilder) RemoveEndpoint(clusterName string) {
+
 	b.store.RemoveResource(resource.EndpointType, clusterName)
 }
 
@@ -201,7 +202,6 @@ func (b *SnapshotBuilder) PushSnapshot(nodeID string) error {
 	}
 
 	if endpoints, ok := resources[resource.EndpointType]; ok {
-
 		nodeCache.Endpoint.SetResources(endpoints)
 	}
 

@@ -52,29 +52,30 @@ func WatchChange(nodeID string) {
 	}(nodeID)
 }
 
-func Bootstrap(nodeID string, x *XdsServer) {
-	loadClusters(conf.Conf.Clusters, x)
-	loadListener(conf.Conf.Listeners, x)
+func Bootstrap(nodeID string, srv ServerInterface) {
+	loadClusters(conf.Conf.Clusters, srv)
+	loadListener(conf.Conf.Listeners, srv)
 
 	// 从数据库加载
-	if clusters, _ := service.SelectClusters(); clusters != nil {
-		loadClusters(clusters, x)
+	if clusters, _ := service.SelectClusters(nodeID, nil); clusters != nil {
+		loadClusters(clusters, srv)
 	}
 
 	// 从数据库加载
 	if routes, _ := service.SelectRoutes(); routes != nil {
-		for lisName, route := range routes {
-			x.Builder.AddRoute(
-				lisName,
+		for routeName, route := range routes {
+			srv.AddRoute(
+				routeName,
+				nodeID,
 				route...,
 			)
 		}
 	}
 
-	x.Builder.PushSnapshot(nodeID)
+	srv.PushSnapshot(nodeID)
 }
 
-func loadClusters(clusters []conf.ClusterConf, x *XdsServer) {
+func loadClusters(clusters []conf.ClusterConf, srv ServerInterface) {
 	for _, cls := range clusters {
 		endpoints := make([]types.EndpointSpec, 0)
 
@@ -82,6 +83,7 @@ func loadClusters(clusters []conf.ClusterConf, x *XdsServer) {
 			endpoints = append(
 				endpoints,
 				types.EndpointSpec{
+					TenantID:  edpt.TenantID,
 					Address:   edpt.Host,
 					PortValue: uint32(edpt.Port),
 					LbRole:    edpt.LbRole,
@@ -100,8 +102,9 @@ func loadClusters(clusters []conf.ClusterConf, x *XdsServer) {
 			}
 		}
 
-		x.Builder.AddCluster(
+		srv.AddCluster(
 			types.ClusterSpec{
+				TenantID:     cls.TenantID,
 				ClusterName:  cls.ClusterName,
 				ServiceName:  cls.ServiceName,
 				Host:         cls.HostName,
@@ -116,7 +119,7 @@ func loadClusters(clusters []conf.ClusterConf, x *XdsServer) {
 	}
 }
 
-func loadListener(listeners []conf.ListenerConf, x *XdsServer) {
+func loadListener(listeners []conf.ListenerConf, srv ServerInterface) {
 	// x.Builder.AddDirectListener(
 	// 	types.ListenerSpec{
 	// 		Name: "direct_listener", RouteName: "direct_route", Port: 10090,
@@ -131,9 +134,10 @@ func loadListener(listeners []conf.ListenerConf, x *XdsServer) {
 			continue
 		}
 
-		x.Builder.AddRDsListener(
+		srv.AddRDsListener(
 			types.ListenerSpec{
-				Name: lis.ListenerName, RouteName: lis.RouteName, Port: uint32(lis.ListenerPort),
+				TenantID: lis.TenantID,
+				Name:     lis.ListenerName, RouteName: lis.RouteName, Port: uint32(lis.ListenerPort),
 			},
 		)
 
@@ -146,6 +150,7 @@ func loadListener(listeners []conf.ListenerConf, x *XdsServer) {
 				endpoints = append(
 					endpoints,
 					types.EndpointSpec{
+						TenantID:  edpt.TenantID,
 						Address:   edpt.Host,
 						PortValue: uint32(edpt.Port),
 						Weight:    uint32(edpt.Weight),
@@ -163,8 +168,9 @@ func loadListener(listeners []conf.ListenerConf, x *XdsServer) {
 				}
 			}
 
-			x.Builder.AddCluster(
+			srv.AddCluster(
 				types.ClusterSpec{
+					TenantID:     cls.TenantID,
 					ClusterName:  cls.ClusterName,
 					ServiceName:  cls.ServiceName,
 					DiscoverType: cls.DiscoverType,
@@ -186,6 +192,7 @@ func loadListener(listeners []conf.ListenerConf, x *XdsServer) {
 			routes = append(
 				routes,
 				types.RouteSpec{
+					TenantID:      cls.TenantID,
 					Cluster:       cls.ClusterName,
 					ServiceName:   cls.ServiceName,
 					Protocol:      types.Protocol(cls.Protocol),
@@ -198,8 +205,9 @@ func loadListener(listeners []conf.ListenerConf, x *XdsServer) {
 			)
 		}
 
-		x.Builder.AddRoute(
+		srv.AddRoute(
 			lis.RouteName,
+			lis.TenantID,
 			routes...,
 		)
 	}

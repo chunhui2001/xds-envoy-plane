@@ -16,12 +16,14 @@ func (p Protocol) IsTLS() bool {
 }
 
 type ListenerSpec struct {
+	TenantID  string `json:"tenant_id"`
 	Name      string `json:"listener_name"`
 	Port      uint32 `json:"listener_port"`
 	RouteName string `json:"route_name"`
 }
 
 type ClusterSpec struct {
+	TenantID     string           `json:"tenant_id"`
 	ClusterName  string           `json:"cluster_name"`
 	ServiceName  string           `json:"service_name"`
 	Host         string           `json:"address_host"`
@@ -35,6 +37,7 @@ type ClusterSpec struct {
 }
 
 type EndpointSpec struct {
+	TenantID  string `json:"tenant_id"`
 	Address   string `json:"socket_address"`
 	PortValue uint32 `json:"port_value"`
 	Weight    uint32 `json:"load_balancing_weight"`
@@ -43,6 +46,7 @@ type EndpointSpec struct {
 }
 
 type RouteSpec struct {
+	TenantID string `json:"tenant_id"`
 	// Name          string            `json:"route_name"`
 	Cluster       string            `json:"cluster_name"`
 	ServiceName   string            `json:"service_name"`

@@ -4,4 +4,11 @@ select
     *
 from
     t_clusters
+where
+    f_tenant_id={{ sql_bind .tenantID $CTX }}
+
+    {{ if .clusterName }}
+    and f_cluster_name={{ sql_bind .clusterName $CTX }}
+    limit 1
+    {{ end }}
 ;

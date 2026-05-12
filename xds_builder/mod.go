@@ -1,0 +1,246 @@
+package xds_builder
+
+import (
+	"strings"
+
+	clusterpb "github.com/envoyproxy/go-control-plane/envoy/config/cluster/v3"
+	endpointpb "github.com/envoyproxy/go-control-plane/envoy/config/endpoint/v3"
+	listenerpb "github.com/envoyproxy/go-control-plane/envoy/config/listener/v3"
+	routepb "github.com/envoyproxy/go-control-plane/envoy/config/route/v3"
+
+	"xds-envoy-plane/core/cluster"
+	"xds-envoy-plane/core/endpoint"
+	"xds-envoy-plane/core/listener"
+	"xds-envoy-plane/core/resource"
+	"xds-envoy-plane/core/route"
+	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/service"
+)
+
+// LDS
+// CDS
+// EDS
+// RDS
+// SDS
+// ECDS
+// VHDS
+// RTDS
+func ReBuild(nodeID string) *resource.Resources {
+	return buildFromConf(nodeID).Merge(buildFromDB(nodeID))
+}
+
+func buildFromDB(nodeID string) *resource.Resources {
+	_resources := resource.NewResources(nodeID)
+
+	// 从数据库加载 listeners
+	if listeners, _ := service.SelectListeners(nodeID, nil); listeners != nil {
+		_resources = _resources.Merge(getListener(nodeID, listeners))
+	}
+
+	// 从数据库加载 clusters
+	if clusters, _ := service.SelectClusters(nodeID, nil); clusters != nil {
+		_resources = _resources.Merge(getClusters(nodeID, clusters))
+	}
+
+	_routes := make(map[string]*routepb.RouteConfiguration, 0)
+
+	// 从数据库加载 routes
+	if routes, _ := service.SelectRoutes(); routes != nil {
+		for routeName, r := range routes {
+			_r := route.NewRoute(routeName, r...)
+
+			_routes[routeName] = _r
+		}
+	}
+
+	_resources.Routes = _routes
+
+	return _resources
+}
+
+func buildFromConf(nodeID string) *resource.Resources {
+	listeners := conf.Conf.Listeners
+	clusters := conf.Conf.Clusters
+
+	r1 := getListener(nodeID, listeners)
+	r2 := getClusters(nodeID, clusters)
+
+	r := r1.Merge(r2)
+
+	return r
+}
+
+func getClusters(nodeID string, clusters []conf.ClusterConf) *resource.Resources {
+	_clusters := make(map[string]*clusterpb.Cluster, 0)
+	_edpts := make(map[string]*endpointpb.ClusterLoadAssignment, 0)
+
+	for _, cls := range clusters {
+		endpoints := make([]types.EndpointSpec, 0)
+
+		for _, edpt := range cls.Endpoints {
+			endpoints = append(
+				endpoints,
+				types.EndpointSpec{
+					TenantID:  edpt.TenantID,
+					Address:   edpt.Host,
+					PortValue: uint32(edpt.Port),
+					LbRole:    edpt.LbRole,
+					Weight:    uint32(edpt.Weight),
+				},
+			)
+		}
+
+		var healthCheck *types.HealthCheckSpec
+
+		if cls.HealthCheck != nil {
+			healthCheck = &types.HealthCheckSpec{
+				URi:    cls.HealthCheck.Path,
+				Enable: cls.HealthCheck.Enable,
+				Log:    "/tmp/logs/health.log",
+			}
+		}
+
+		cl := cluster.NewCluster(
+			types.ClusterSpec{
+				TenantID:     cls.TenantID,
+				ClusterName:  cls.ClusterName,
+				ServiceName:  cls.ServiceName,
+				Host:         cls.HostName,
+				Port:         uint32(cls.Port),
+				DiscoverType: cls.DiscoverType,
+				Protocol:     types.Protocol(cls.Protocol),
+				SNI:          cls.HostWriteLiteral,
+				HealthCheck:  healthCheck,
+			}, endpoints...,
+		)
+
+		if strings.ToLower(cls.DiscoverType) == "eds" {
+			edpt := endpoint.NewEndpoint(cls.ClusterName, cls.DiscoverType, string(cls.Protocol), endpoints...)
+
+			_edpts[cls.ClusterName] = edpt
+		}
+
+		_clusters[cls.ClusterName] = cl
+	}
+
+	// return _clusters, _edpts
+
+	return &resource.Resources{
+		NodeID:    nodeID,
+		Listeners: nil,
+		Clusters:  _clusters,
+		Endpoints: _edpts,
+		Routes:    nil,
+	}
+}
+
+func getListener(
+	nodeID string,
+	listeners []conf.ListenerConf,
+) *resource.Resources {
+	_lis := make(map[string]*listenerpb.Listener, 0)
+	_clusters := make(map[string]*clusterpb.Cluster, 0)
+	_edpts := make(map[string]*endpointpb.ClusterLoadAssignment, 0)
+	_routes := make(map[string]*routepb.RouteConfiguration, 0)
+
+	for _, lis := range listeners {
+		if !lis.Enable {
+			continue
+		}
+
+		l := listener.NewRDsListener(
+			types.ListenerSpec{
+				TenantID:  lis.TenantID,
+				Name:      lis.ListenerName,
+				RouteName: lis.RouteName,
+				Port:      uint32(lis.ListenerPort),
+			},
+		)
+
+		_lis[l.Name] = l
+
+		routes := make([]types.RouteSpec, 0)
+
+		for _, cls := range lis.Clusters {
+			endpoints := make([]types.EndpointSpec, 0)
+
+			for _, edpt := range cls.Endpoints {
+				endpoints = append(
+					endpoints,
+					types.EndpointSpec{
+						TenantID:  edpt.TenantID,
+						Address:   edpt.Host,
+						PortValue: uint32(edpt.Port),
+						Weight:    uint32(edpt.Weight),
+					},
+				)
+			}
+
+			var healthCheck *types.HealthCheckSpec = nil
+
+			if cls.HealthCheck != nil {
+				healthCheck = &types.HealthCheckSpec{
+					URi:    cls.HealthCheck.Path,
+					Log:    "/tmp/logs/health.log",
+					Enable: cls.HealthCheck.Enable,
+				}
+			}
+
+			cl := cluster.NewCluster(
+				types.ClusterSpec{
+					TenantID:     cls.TenantID,
+					ClusterName:  cls.ClusterName,
+					ServiceName:  cls.ServiceName,
+					Host:         cls.HostName,
+					Port:         uint32(cls.Port),
+					DiscoverType: cls.DiscoverType,
+					Protocol:     types.Protocol(cls.Protocol),
+					SNI:          cls.HostWriteLiteral,
+					HealthCheck:  healthCheck,
+				}, endpoints...,
+			)
+
+			if strings.ToLower(cls.DiscoverType) == "eds" {
+				edpt := endpoint.NewEndpoint(cls.ClusterName, cls.DiscoverType, string(cls.Protocol), endpoints...)
+
+				_edpts[cls.ClusterName] = edpt
+			}
+
+			_clusters[cl.Name] = cl
+
+			mapping := make(map[string]string, 0)
+
+			for _, route := range cls.Routers {
+				mapping[route.Prefix] = route.PrefixRewrite
+			}
+
+			routes = append(
+				routes,
+				types.RouteSpec{
+					TenantID:      cls.TenantID,
+					Cluster:       cls.ClusterName,
+					ServiceName:   cls.ServiceName,
+					Protocol:      types.Protocol(cls.Protocol),
+					HostRewrite:   cls.HostWriteLiteral,
+					RetryPolicy:   cls.RetryPolicy,
+					MirrorCluster: cls.MirrorCluster,
+					MirrorPercent: float64(cls.MirrorPercent),
+					RouteMapping:  mapping,
+				},
+			)
+		}
+
+		r := route.NewRoute(lis.RouteName, routes...)
+
+		_routes[r.Name] = r
+	}
+
+	return &resource.Resources{
+		NodeID:    nodeID,
+		Listeners: _lis,
+		Clusters:  _clusters,
+		Endpoints: _edpts,
+		Routes:    _routes,
+	}
+}

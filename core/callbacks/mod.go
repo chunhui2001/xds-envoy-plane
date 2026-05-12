@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sync"
 	"time"
+	"xds-envoy-plane/core/resource"
 	"xds-envoy-plane/entities"
 	"xds-envoy-plane/pkg/logx"
 
@@ -16,9 +17,10 @@ import (
 var _ server.Callbacks = (*XdsCallbacks)(nil)
 
 type XdsCallbacks struct {
-	mu        sync.RWMutex
-	envoys    map[string]*entities.EnvoyInfo
-	streamMap map[int64]string // streamID -> nodeID
+	mu            sync.RWMutex
+	StreamRequest resource.StreamRequest
+	envoys        map[string]*entities.EnvoyInfo
+	streamMap     map[int64]string // streamID -> nodeID
 }
 
 func (cb *XdsCallbacks) ListEnvoys() []entities.EnvoyInfo {
@@ -34,10 +36,11 @@ func (cb *XdsCallbacks) ListEnvoys() []entities.EnvoyInfo {
 	return result
 }
 
-func NewXdsCallbacks() *XdsCallbacks {
+func NewXdsCallbacks(streamRequest resource.StreamRequest) *XdsCallbacks {
 	return &XdsCallbacks{
-		envoys:    make(map[string]*entities.EnvoyInfo),
-		streamMap: make(map[int64]string),
+		StreamRequest: streamRequest,
+		envoys:        make(map[string]*entities.EnvoyInfo),
+		streamMap:     make(map[int64]string),
 	}
 }
 
@@ -83,7 +86,7 @@ func (x *XdsCallbacks) OnStreamDeltaRequest(streamID int64, req *discoveryv3.Del
 }
 
 func (x *XdsCallbacks) OnStreamDeltaResponse(streamId int64, req *discoveryv3.DeltaDiscoveryRequest, res *discoveryv3.DeltaDiscoveryResponse) {
-	// logx.Infof("OnStreamDeltaResponse: streamId=%d, NodeId=%s, typeURL=%s", streamId, req.Node.GetId(), req.GetTypeUrl())
+	logx.Infof("OnStreamDeltaResponse: streamId=%d, NodeId=%s, typeURL=%s", streamId, req.Node.GetId(), req.GetTypeUrl())
 }
 
 func (x *XdsCallbacks) OnStreamOpen(ctx context.Context, streamId int64, typeURL string) error {
@@ -120,13 +123,15 @@ func (x *XdsCallbacks) OnStreamRequest(streamID int64, req *discoveryv3.Discover
 
 	info, exists := x.envoys[nodeID]
 
-	if !exists {
+	if !exists || !info.Connected {
 		info = &entities.EnvoyInfo{
 			StreamID: streamID,
 			NodeID:   nodeID,
 		}
 
 		x.envoys[nodeID] = info
+
+		x.StreamRequest.OnStreamRequest(nodeID)
 	}
 
 	info.ServerAddr = serverAddr
@@ -148,16 +153,16 @@ func (x *XdsCallbacks) OnStreamRequest(streamID int64, req *discoveryv3.Discover
 			nodeID, req.TypeUrl,
 		)
 	} else {
-		logx.Infof("✅ ACK: node=%s type=%s, version=%s",
-			nodeID, req.TypeUrl, req.VersionInfo,
-		)
+		// logx.Infof("✅ ACK: node=%s type=%s, version=%s",
+		// 	nodeID, req.TypeUrl, req.VersionInfo,
+		// )
 	}
 
 	return nil
 }
 
 func (x *XdsCallbacks) OnStreamResponse(ctx context.Context, streamId int64, req *discoveryv3.DiscoveryRequest, res *discoveryv3.DiscoveryResponse) {
-	logx.Infof("OnStreamResponse: streamId=%d, NodeId=%s, typeURL=%s, push_version=%s", streamId, req.Node.GetId(), req.GetTypeUrl(), res.VersionInfo)
+	// logx.Infof("OnStreamResponse: streamId=%d, NodeId=%s, typeURL=%s, push_version=%s", streamId, req.Node.GetId(), req.GetTypeUrl(), res.VersionInfo)
 }
 
 func extractAdminAddr(node *corev3.Node) string {

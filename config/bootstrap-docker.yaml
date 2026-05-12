@@ -15,6 +15,7 @@ server:
   health_server_port: 13689
   infura_proxy_port_internal: 19873
   infura_proxy_port_external: 19883
+  infura_proxy_port_default: 19890
 
 redis:
   #redis_mode: "disable"
@@ -63,6 +64,7 @@ data_sources:
 
 clusters:
   - cluster_name: access_log_cluster
+    tenant_id: tenant-0
     host_name: ""
     discover_type: dns
     protocol: gRPC
@@ -72,6 +74,7 @@ clusters:
         port: 18100
         weight: 100
   - cluster_name: rls-cluster
+    tenant_id: tenant-0
     host_name: ""
     discover_type: dns
     protocol: gRPC
@@ -81,6 +84,7 @@ clusters:
         port: 18100
         weight: 100
   - cluster_name: ext-authz-cluster
+    tenant_id: tenant-0
     host_name: ""
     discover_type: dns
     protocol: gRPC
@@ -90,6 +94,7 @@ clusters:
         port: 18100
         weight: 100
   - cluster_name: shadow-service
+    tenant_id: tenant-0
     host_name: ""
     discover_type: dns
     protocol: HTTP
@@ -99,6 +104,7 @@ clusters:
         port: 16374
         weight: 100
   - cluster_name: ext-proc-cluster
+    tenant_id: tenant-0
     host_name: ""
     discover_type: dns
     protocol: gRPC
@@ -111,37 +117,45 @@ clusters:
 listeners:
   - listener_name: listener_infura_mainnet
     listener_port: 19936
+    tenant_id: tenant-0
     route_name: infura_mainnet_route
     enable: true
   - listener_name: listener_binance_stream
     listener_port: 18990
+    tenant_id: tenant-0
     route_name: binance_stream_route
     enable: true
   # grpcurl -plaintext localhost:18111 list
   # grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10012 rpc.Greeter/SayHello
   - listener_name: listener_zero4go
     listener_port: 18111
+    tenant_id: tenant-0
     route_name: zero4go_route
     enable: true
   # grpcurl -plaintext localhost:19200 list
   - listener_name: listener_zero4rs
     listener_port: 19200
+    tenant_id: tenant-0
     route_name: zero4rs_route
     enable: true
   - listener_name: listener_blog2013
     listener_port: 16600
+    tenant_id: tenant-0
     route_name: blog2013_route
     enable: true
   - listener_name: listener_verify_contract
     listener_port: 13111
+    tenant_id: tenant-0
     route_name: verify_contract_route
     enable: true
   - listener_name: listener_microee_cdn
     listener_port: 19001
+    tenant_id: tenant-0
     route_name: microee_cdn_route
     enable: true
   - listener_name: listener_minio
     listener_port: 19011
+    tenant_id: tenant-0
     route_name: minio_route
     enable: true
   # grpcurl -plaintext -import-path . -proto your.proto 127.0.0.1:55051 rpc.Greeter/SayInfo2
@@ -151,10 +165,12 @@ listeners:
   # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:61051 greeting.Greeter/SayInfo
   - listener_name: listener_grpc
     listener_port: 17601
+    tenant_id: tenant-0
     route_name: grpc_route
     enable: true
   - listener_name: listener_http
     listener_port: 10010
+    tenant_id: tenant-0
     route_name: main_route
     enable: false
     filters:
@@ -167,6 +183,7 @@ listeners:
     clusters:
       - cluster_name: envoy_site
         service_name: EnvoySiteService
+        tenant_id: tenant-0
         host_name: www.envoyproxy.io
         host_write_literal: www.envoyproxy.io
         port: 443
@@ -181,6 +198,7 @@ listeners:
             prefix_rewrite: "/theme"
       - cluster_name: httpbin1
         service_name: httpbin1_service
+        tenant_id: tenant-0
         host_name: httpbin.org
         host_write_literal: httpbin.org
         port: 443
@@ -194,6 +212,7 @@ listeners:
             prefix_rewrite: "/get"
       - cluster_name: httpbin2
         service_name: httpbin2_service
+        tenant_id: tenant-0
         host_name: httpbin.org
         port: 443
         discover_type: dns
@@ -212,6 +231,7 @@ listeners:
   # // {"action": "Subscribe", "data": "SERVER_TIME"}
   - listener_name: listener_zero4go
     listener_port: 10011
+    tenant_id: tenant-0
     route_name: zero4go_route
     enable: false
     filters:
@@ -224,6 +244,7 @@ listeners:
     clusters:
       - cluster_name: zero4go_cluster
         service_name: zero4go_service
+        tenant_id: tenant-0
         host_name: ""
         discover_type: eds
         protocol: HTTP
@@ -243,6 +264,7 @@ listeners:
             weight: 100
   - listener_name: listener_zero4go_grpc
     listener_port: 10012
+    tenant_id: tenant-0
     route_name: zero4go_grpc_route
     enable: false
     filters:
@@ -255,6 +277,7 @@ listeners:
     clusters:
       - cluster_name: zero4go_grpc
         service_name: zero4go_grpc_service
+        tenant_id: tenant-0
         host_name: ""
         discover_type: eds
         protocol: gRPC
@@ -275,6 +298,7 @@ listeners:
   # // {"id": "1", "action": "Subscribe", "data": {"channel": "ServerTime"}}
   - listener_name: listener_zero4rs
     listener_port: 10013
+    tenant_id: tenant-0
     route_name: zero4rs_route
     enable: false
     filters:
@@ -287,6 +311,7 @@ listeners:
     clusters:
       - cluster_name: zero4rs
         service_name: zero4rs_service
+        tenant_id: tenant-0
         host_name: ""
         discover_type: eds
         protocol: HTTP
@@ -307,6 +332,7 @@ listeners:
 
   - listener_name: listener_blog
     listener_port: 10014
+    tenant_id: tenant-0
     route_name: blog_route
     enable: false
     filters:
@@ -319,6 +345,7 @@ listeners:
     clusters:
       - cluster_name: blog_cluster
         service_name: myblog_service
+        tenant_id: tenant-0
         host_name: ""
         discover_type: eds
         protocol: HTTP
@@ -339,6 +366,7 @@ listeners:
   # // { "jsonrpc": "2.0", "id": 2, "method": "slotUnsubscribe", "params": [123456] }
   - listener_name: listener_solana_mainnet
     listener_port: 10015
+    tenant_id: tenant-0
     route_name: solana_route
     enable: false
     filters:
@@ -351,6 +379,7 @@ listeners:
     clusters:
       - cluster_name: solana_mainnet
         service_name: infura_service
+        tenant_id: tenant-0
         host_name: "api.mainnet-beta.solana.com"
         host_write_literal: api.mainnet-beta.solana.com
         port: 443

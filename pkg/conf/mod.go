@@ -46,6 +46,7 @@ type ServerConf struct {
 	ShadowServerPort        int    `yaml:"shadow_server_port"`
 	InfuraProxyPortInternal int    `yaml:"infura_proxy_port_internal"`
 	InfuraProxyPortExternal int    `yaml:"infura_proxy_port_external"`
+	InfuraProxyPortDefault  int    `yaml:"infura_proxy_port_default"`
 	HealthServerPort        int    `yaml:"health_server_port"`
 }
 
@@ -85,6 +86,7 @@ type ClickHouseConf struct {
 }
 
 type ListenerConf struct {
+	TenantID     string `json:"tenant_id"`
 	ListenerName string `yaml:"listener_name"`
 	ListenerPort int    `yaml:"listener_port"`
 	RouteName    string `yaml:"route_name"`
@@ -95,6 +97,7 @@ type ListenerConf struct {
 }
 
 type ClusterConf struct {
+	TenantID         string `json:"tenant_id"`
 	ClusterName      string `yaml:"cluster_name"`
 	ServiceName      string `yaml:"service_name"`
 	HostWriteLiteral string `yaml:"host_write_literal"`
@@ -110,18 +113,21 @@ type ClusterConf struct {
 	Routers       []RouterConf     `yaml:"routers"`
 	Endpoints     []EndpointConf   `yaml:"endpoints,omitempty"`
 	HealthCheck   *HealthCheckConf `yaml:"health_check,omitempty"`
+	Description   string
 }
 
 type RouterConf struct {
+	TenantID      string `json:"tenant_id"`
 	Prefix        string `yaml:"prefix"`
 	PrefixRewrite string `yaml:"prefix_rewrite"`
 }
 
 type EndpointConf struct {
-	Host   string `yaml:"host"`
-	Port   int    `yaml:"port"`
-	LbRole string `yaml:"lb_role"`
-	Weight int    `yaml:"weight"`
+	TenantID string `json:"tenant_id"`
+	Host     string `yaml:"host"`
+	Port     int    `yaml:"port"`
+	LbRole   string `yaml:"lb_role"`
+	Weight   int    `yaml:"weight"`
 }
 
 type HealthCheckConf struct {

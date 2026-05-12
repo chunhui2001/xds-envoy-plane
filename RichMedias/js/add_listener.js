@@ -97,10 +97,11 @@ $("#add_listener_form").on('submit', async (event) =>  {
   }).then((res) => {
     if (res.data.code != 200) {
       alert("失败: " + res.data.msg)
+
       return;
     }
 
-    alert("成功")
+    window.location.href = getQueryString("listenerName", _form_data.listener_name);
   }).catch((err) => {
     console.error("Error", err)
   });

@@ -1,3 +1,13 @@
 {{ $CTX := $.CTX }}
 
-select * from t_listeners;
+select
+    *
+from
+    t_listeners
+where
+    f_tenant_id={{ sql_bind .tenantID $CTX }}
+    {{ if .listererName }}
+    and f_listener_name={{ sql_bind .listererName $CTX }}
+    limit 1
+    {{ end }}
+    ;

@@ -9,24 +9,25 @@
 @import "./input-footer.css";
 
 
-@layer components {
-    input:where([type="text"]):focus,
-    input:where(:not([type])):focus,
-    input:where([type="email"]):focus,
-    input:where([type="url"]):focus,
-    input:where([type="password"]):focus,
-    input:where([type="number"]):focus,
-    input:where([type="date"]):focus,
-    input:where([type="datetime-local"]):focus,
-    input:where([type="month"]):focus,
-    input:where([type="search"]):focus,
-    input:where([type="tel"]):focus,
-    input:where([type="time"]):focus,
-    input:where([type="week"]):focus,
-    select:where([multiple]):focus,
-    textarea:focus,
-    select:focus {
-      box-shadow: none;
-      @apply tw:bg-sky-50
-    }
+input:where([type="text"]):focus,
+input:where(:not([type])):focus,
+input:where([type="email"]):focus,
+input:where([type="url"]):focus,
+input:where([type="password"]):focus,
+input:where([type="number"]):focus,
+input:where([type="date"]):focus,
+input:where([type="datetime-local"]):focus,
+input:where([type="month"]):focus,
+input:where([type="search"]):focus,
+input:where([type="tel"]):focus,
+input:where([type="time"]):focus,
+input:where([type="week"]):focus,
+select:where([multiple]):focus,
+textarea:focus,
+select:focus,
+.focus .ts-control {
+  box-shadow: none;
+  border-color: var(--tw-color-gray-300);
+  outline: 0;
+  @apply tw:bg-sky-50
 }

@@ -11,6 +11,9 @@
     min-height: unset;
     padding: 4px !important;
 }
+.route-config .choices__item {
+    font-size: 13px;
+}
 </style>
 {%end%}
 
@@ -24,19 +27,26 @@
 		name="add_route_form"
 		method="post"
 		enctype="form-data"
-        action="/AddRoute/{% tenantID %}">
+        action='/AddRoute/{% tenantID %}{% if isset(currRouteName) && currRouteName != "" %}?routeName={% currRouteName %}{% end %}'>
             <div class="tw:col-span-3 tw:space-y-1 route_name-wapper">
-                <label for="route_name" class="cp-label">Route Name</label>
-                <div>
-                    <select id="route_name" name="route_name">
-                      <option value="">请选择</option>
-                      {% range index, value := allRoutes %}
-                        <option value="{% value %}">{% value %}</option>
-                      {% end %}
-                    </select>
-                </div>
+                <input id="route_name" name="route_name" type="text" class="cp-input"
+                    data-count="true"
+                    data-max="65"
+                    autocomplete="off"
+                    value="{% if isset(currRouteName) %}{% currRouteName %}{% end %}"
+                    list="route-options"
+                    aria-describedby="route_name-counter"
+                    placeholder="请输入 Route 名字" />
+
+                <datalist id="route-options">
+                    {% range index, value := allRoutes %}
+                        <option>{% value %}</option>
+                    {% end %}
+                </datalist>
+
                 <div class="cp-text-validate">
                     <div id="route_name_validate_container" class="cp-text-error"></div>
+                    <div id="route_name-counter" class="char-counter ok" aria-live="polite">0/65</div>
                 </div>
             </div>
 
@@ -49,6 +59,58 @@
 {%end%}
 
 {% block scriptBlock() %}
+
+<script type="text/template" id="__tmpl2">
+<div class="tw:space-y-1 route-config" id="{{ id }}">
+  <label for="route_map-cluster_name-{{ id }}" class="cp-label">Cluster Name</label>
+  <div>
+      <select id="route_map-cluster_name-{{ id }}" name="route_configs['{{ id }}'][cluster_name]" class="clusterNameSelect">
+        <option value="">请选择</option>
+        {{#each clusterNames}}
+          <option value="{{this}}">{{this}}</option>
+        {{/each}}
+      </select>
+  </div>
+  <div class="cp-text-validate">
+      <div id="route_map-cluster_name{{ id }}_validate_container" class="cp-text-error"></div>
+      <div id="route_map-cluster_name{{ id }}-counter" class="char-counter ok" aria-live="polite">0/50</div>
+  </div>
+</div>
+
+<div class="tw:space-y-1 route-config">
+  <label for="route_map-match_prefix-{{ id }}" class="cp-label">Match Prefix</label>
+  <input id="route_map-match_prefix-{{ id }}" name="route_configs['{{ id }}'][match_prefix]" type="text" class="cp-input"
+      data-count="true"
+      data-max="25"
+      aria-describedby="route_map_match_prefix{{ id }}-counter"
+      value="{{ match }}"
+      placeholder="/match_prefix" />
+
+  <div class="cp-text-validate">
+      <div id="route_map_match_prefix{{ id }}_validate_container" class="cp-text-error"></div>
+      <div id="route_map_match_prefix{{ id }}-counter" class="char-counter ok" aria-live="polite">0/25</div>
+  </div>
+</div>
+
+<div class="tw:space-y-1 route-config">
+    <label for="route_map-rewrite-{{ id }}" class="cp-label">Rewrite</label>
+    <div class="tw:flex tw:justify-around tw:items-center tw:space-x-2">
+        <input id="route_map-rewrite-{{ id }}" name="route_configs['{{ id }}'][rewrite]" type="text" class="cp-input"
+            data-count="true"
+            data-max="25"
+            aria-describedby="route_map_rewrite{{ id }}-counter"
+            value="{{ rewrite }}"
+            placeholder="/" />
+        <i id="add_route_span" class="bi bi-plus-circle-fill tw:text-2xl" data-index='{{ id }}'></i>
+        <i class="remove_route_span bi bi-dash-circle-dotted tw:text-2xl" data-index='{{ id }}'></i>
+    </div>
+
+    <div class="cp-text-validate">
+        <div id="route_map_rewrite{{ id }}_validate_container" class="cp-text-error"></div>
+        <div id="route_map_rewrite{{ id }}-counter" class="char-counter ok" aria-live="polite" style="margin-right: 65px;">0/25</div>
+    </div>
+</div>
+</script>
 <script type="text/javascript" src="/RichMedias/js/add_route.js?v={% now %}"></script>
 <script type="text/javascript">
 const clusterNames = [
@@ -63,14 +125,22 @@ const clusterNames = [
 ];
 
 $(function() {
-  // select 美化
-  initChoices(".route_name-wapper", "#route_name")
-
-  $("#route_name").on("change", function(e) {
-    const routeName = e.target.value;
-
-    get_routes_by_name("{% tenantID %}", clusterNames, routeName);
-  })
+  {% if isset(currRouteName) && currRouteName != "" %}
+  get_routes_by_name("{% tenantID %}", clusterNames, "{% currRouteName %}");
+  {% end %}
 })
+
+
+document.addEventListener('DOMContentLoaded', e => {
+    $('#route_name').autocomplete({
+      onPick: function (item) {
+        // console.log("onPick", item.value)
+        window.location.href = getQueryString("routeName", item.value);
+      }
+    })
+    .on('input', function () {
+      // console.log("input", $(this).val())
+    });
+}, false);
 </script>
 {%end%}

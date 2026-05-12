@@ -2,22 +2,25 @@ package controllers
 
 import (
 	"sort"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
 
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/entities"
+	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/request"
+	"xds-envoy-plane/records"
+	"xds-envoy-plane/xds_builder"
 	"xds-envoy-plane/xds_server"
 
 	"xds-envoy-plane/requester"
 	"xds-envoy-plane/service"
 )
 
-func AddListenerForm(c *request.Context, xds_server *xds_server.XdsServer) {
+func AddListenerForm(c *request.Context) {
 	tenantID := c.Param("tenantID")
+	listenerName := c.Query("listenerName")
 
 	if tenantID == "" {
 		c.Failc(413, "%s", "tenantID required")
@@ -25,16 +28,29 @@ func AddListenerForm(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
+	listeners, _ := service.SelectListeners(tenantID, nil)
+	var currListener *conf.ListenerConf = nil
+
+	if listenerName != "" {
+		if list_listener, _ := service.SelectListeners(tenantID, &listenerName); len(list_listener) > 0 {
+			currListener = &list_listener[0]
+		} else {
+			c.FlashMessage("无效的 listenerName: '" + listenerName + "'")
+		}
+	}
+
 	c.Jet(
 		200,
 		"add_listener.html",
 		gin.H{
-			"tenantID": tenantID,
+			"tenantID":     tenantID,
+			"listeners":    listeners,
+			"currListener": currListener,
 		},
 	)
 }
 
-func AddListenerPost(c *request.Context, xds_server *xds_server.XdsServer) {
+func AddListenerPost(c *request.Context, x *xds_server.SotwServer) {
 	tenantID := c.Param("tenantID")
 
 	if tenantID == "" {
@@ -51,9 +67,9 @@ func AddListenerPost(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
-	if err := service.AddListener(payload); err == nil {
-		xds_server.Builder.AddRDsListener(payload)
-		xds_server.Builder.PushSnapshot(tenantID)
+	if err := service.AddListener(tenantID, payload); err == nil {
+		x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
+		c.FlashMessage("Listener 更新成功: '" + payload.Name + "'")
 
 		c.OK(true)
 	} else {
@@ -61,8 +77,9 @@ func AddListenerPost(c *request.Context, xds_server *xds_server.XdsServer) {
 	}
 }
 
-func AddClusterForm(c *request.Context, xds_server *xds_server.XdsServer) {
+func AddClusterForm(c *request.Context) {
 	tenantID := c.Param("tenantID")
+	clusterName := c.Query("clusterName")
 
 	if tenantID == "" {
 		c.Failc(413, "%s", "tenantID required")
@@ -70,16 +87,27 @@ func AddClusterForm(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
+	cls, _ := service.SelectClusters(tenantID, nil)
+	var currCluster *conf.ClusterConf = nil
+
+	if clusterName != "" {
+		if list, _ := service.SelectClusters(tenantID, &clusterName); len(list) > 0 {
+			currCluster = &list[0]
+		}
+	}
+
 	c.Jet(
 		200,
 		"add_cluster.html",
 		gin.H{
-			"tenantID": tenantID,
+			"tenantID":    tenantID,
+			"clusters":    cls,
+			"currCluster": currCluster,
 		},
 	)
 }
 
-func AddClusterPost(c *request.Context, xds_server *xds_server.XdsServer) {
+func AddClusterPost(c *request.Context, x *xds_server.SotwServer) {
 	tenantID := c.Param("tenantID")
 
 	if tenantID == "" {
@@ -96,14 +124,9 @@ func AddClusterPost(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
-	if payload, spec, err := service.AddCluster(req); err == nil {
-		xds_server.Builder.AddCluster(*payload, spec...)
-
-		if strings.ToLower(req.DiscoverType) == "eds" {
-			xds_server.Builder.AddEndpoint(payload.ClusterName, string(payload.Protocol), spec...)
-		}
-
-		xds_server.Builder.PushSnapshot(tenantID)
+	if _, err := service.AddCluster(tenantID, req); err == nil {
+		x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
+		c.FlashMessage("Cluster 更新成功: '" + req.ClusterName + "'")
 
 		c.OK(true)
 	} else {
@@ -111,14 +134,25 @@ func AddClusterPost(c *request.Context, xds_server *xds_server.XdsServer) {
 	}
 }
 
-func AddRouteForm(c *request.Context, xds_server *xds_server.XdsServer, envoys []entities.EnvoyInfo) {
+func AddRouteForm(c *request.Context, x *xds_server.SotwServer) {
 	tenantID := c.Param("tenantID")
+	currRouteName := c.Query("routeName")
 
 	if tenantID == "" {
 		c.Failc(413, "%s", "tenantID required")
 
 		return
 	}
+
+	var currRoutes []records.RouteRecord = nil
+
+	if currRouteName != "" {
+		if rows, err := service.SelectRoutesByRouteName(tenantID, currRouteName); err == nil {
+			currRoutes = rows
+		}
+	}
+
+	envoys := x.ListEnvoys()
 
 	if len(envoys) == 0 {
 		c.Failc(400, "%s", "稍后在试试..")
@@ -166,14 +200,16 @@ func AddRouteForm(c *request.Context, xds_server *xds_server.XdsServer, envoys [
 		200,
 		"add_route.html",
 		gin.H{
-			"tenantID":     tenantID,
-			"allRoutes":    allRoutes,
-			"clusterNames": clusterNames,
+			"tenantID":      tenantID,
+			"allRoutes":     allRoutes,
+			"clusterNames":  clusterNames,
+			"currRoutes":    currRoutes,
+			"currRouteName": currRouteName,
 		},
 	)
 }
 
-func AddRoutePost(c *request.Context, xds_server *xds_server.XdsServer) {
+func AddRoutePost(c *request.Context, x *xds_server.SotwServer) {
 	tenantID := c.Param("tenantID")
 
 	if tenantID == "" {
@@ -190,15 +226,13 @@ func AddRoutePost(c *request.Context, xds_server *xds_server.XdsServer) {
 		return
 	}
 
-	if routeName, payloads, err := service.AddRoute(req); err != nil {
+	if _, _, err := service.AddRoute(tenantID, req); err != nil {
 		c.Failc(500, "%+v", err)
 
 		return
-	} else if routeName != "" {
-		xds_server.Builder.AddRoute(routeName, payloads...)
 	}
 
-	xds_server.Builder.PushSnapshot(tenantID)
+	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
 
 	c.OK(true)
 }

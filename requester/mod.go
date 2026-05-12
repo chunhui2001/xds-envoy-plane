@@ -12,11 +12,11 @@ type AddClusterRequest struct {
 	// 集群名称
 	ClusterName string `json:"cluster_name" form:"cluster_name" binding:"required,min=2,max=50" comment:"集群名称"`
 
-	// 协议类型: HTTP, HTTPS, TCP
-	Protocol string `json:"protocol" form:"protocol" binding:"required,oneof=HTTP HTTPs gRPC" comment:"协议类型"`
-
 	// 服务名称
 	ServiceName string `json:"service_name" form:"service_name" binding:"required,min=2,max=100" comment:"服务名称"`
+
+	// 协议类型: HTTP, HTTPS, TCP
+	Protocol string `json:"protocol" form:"protocol" binding:"required,oneof=HTTP HTTPs gRPC" comment:"协议类型"`
 
 	// 发现类型: DNS, IP, Static
 	DiscoverType string `json:"discover_type" form:"discover_type" binding:"required,oneof=DNS EDS" comment:"发现类型"`
@@ -39,7 +39,6 @@ type AddClusterRequest struct {
 
 // AddRouteRequest 添加路由请求参数
 type AddRouteRequest struct {
-	// RouteName
 	RouteName    string `json:"route_name" form:"route_name" binding:"required,min=2,max=100" comment:"RouteName"`
 	RouteConfigs []struct {
 		ClusterName string `json:"cluster_name" form:"cluster_name" binding:"required,min=2,max=50" comment:"集群名称"`

@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -22,19 +21,7 @@ import (
 
 const dbName = "xds_envoy_db"
 
-func QueryListener() []map[string]any {
-	rows, err := gsql.SelectRows[map[string]any](dbName, "listeners_select.txt", gin.H{})
-
-	if err != nil {
-		logx.Errorf("AddListener: Error=%+v", err)
-
-		return nil
-	}
-
-	return rows
-}
-
-func AddListener(data types.ListenerSpec) error {
+func AddListener(tenantID string, data types.ListenerSpec) error {
 	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
 
 	defer cancelFunc()
@@ -45,6 +32,7 @@ func AddListener(data types.ListenerSpec) error {
 		dbName,
 		"listeners_add.txt",
 		gin.H{
+			"tenant_id":       tenantID,
 			"listener_name":   data.Name,
 			"listener_port":   data.Port,
 			"route_name":      data.RouteName,
@@ -61,48 +49,14 @@ func AddListener(data types.ListenerSpec) error {
 	return nil
 }
 
-func AddCluster(req requester.AddClusterRequest) (*types.ClusterSpec, []types.EndpointSpec, error) {
-	var payload = &types.ClusterSpec{
-		ClusterName:  req.ClusterName,
-		ServiceName:  req.ServiceName,
-		DiscoverType: strings.ToLower(req.DiscoverType),
-		Protocol:     types.Protocol(req.Protocol),
-		SNI:          req.HostWriteLiteral,
-		HealthCheck: &types.HealthCheckSpec{
-			URi:    req.HealthCheckUri,
-			Log:    "/tmp/logs/health.log",
-			Enable: req.HealthCheckEnable,
-		},
-	}
-
-	var spec = make([]types.EndpointSpec, 0)
-
-	for _, item := range req.IpConfigs {
-		spec = append(
-			spec,
-			types.EndpointSpec{
-				LbRole:    item.LbRole,
-				Address:   item.IpAddress,
-				PortValue: uint32(item.PortValue),
-				Weight: func() uint32 {
-					if item.Weight == 0 {
-						return 100
-					}
-
-					return uint32(item.Weight)
-				}(),
-			},
-		)
-	}
-
+func AddCluster(tenantID string, req requester.AddClusterRequest) (bool, error) {
 	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
-
 	defer cancelFunc()
 
 	tx, err := gsql.BeginTx(ctx, dbName)
 
 	if err != nil {
-		return nil, nil, err
+		return false, err
 	}
 
 	// 确保事务回滚或提交
@@ -121,6 +75,7 @@ func AddCluster(req requester.AddClusterRequest) (*types.ClusterSpec, []types.En
 		dbName,
 		"cluster_add.txt",
 		gin.H{
+			"tenant_id":           tenantID,
 			"cluster_name":        req.ClusterName,
 			"service_name":        req.ServiceName,
 			"protocol":            req.Protocol,
@@ -136,25 +91,53 @@ func AddCluster(req requester.AddClusterRequest) (*types.ClusterSpec, []types.En
 		logx.Errorf("AddCluster: Error=%+v", err)
 		tx.Rollback()
 
-		return nil, nil, err
+		return false, err
 	}
 
-	if err := SaveEndpoints(ctx, tx, req.ClusterName, req.IpConfigs...); err != nil {
+	endpoints, err := SaveEndpoints(ctx, tx, tenantID, req.ClusterName, req.IpConfigs...)
+
+	if err != nil {
 		tx.Rollback()
 
-		return nil, nil, err
+		return false, err
+	} else {
+		tx.Commit()
 	}
 
-	return payload, spec, nil
+	DeleteEndpoints(req.ClusterName, endpoints)
+
+	return true, nil
 }
 
-func SaveEndpoints(ctx context.Context, tx *sql.Tx, clusterName string, ipConfigs ...requester.IpConfig) error {
+func DeleteEndpoints(clusterName string, endpoints []map[string]any) error {
+	if len(endpoints) > 0 {
+		_, err3 := gsql.Delete(
+			context.Background(),
+			dbName,
+			"endpoint_delete.txt",
+			gin.H{
+				"cluster_name": clusterName,
+				"endpoints":    endpoints,
+			},
+		)
+
+		if err3 != nil {
+
+			return err3
+		}
+	}
+
+	return nil
+}
+
+func SaveEndpoints(ctx context.Context, tx *sql.Tx, tenantID string, clusterName string, ipConfigs ...requester.IpConfig) ([]map[string]any, error) {
 	endpoints := make([]map[string]any, 0)
 
 	for _, item := range ipConfigs {
 		endpoints = append(
 			endpoints,
 			gin.H{
+				"tenant_id":         tenantID,
 				"cluster_name":      clusterName,
 				"socket_address":    item.IpAddress,
 				"socket_port_value": item.PortValue,
@@ -186,18 +169,19 @@ func SaveEndpoints(ctx context.Context, tx *sql.Tx, clusterName string, ipConfig
 		if err2 != nil {
 			logx.Errorf("AddEndpoint: Error=%+v", err2)
 
-			return err2
+			return nil, err2
 		}
 	}
 
-	return nil
+	return endpoints, nil
 }
 
-func SelectClusterByName(clusterName string) (*records.ClusterRecord, error) {
+func SelectClusterByName(tenantID string, clusterName string) (*records.ClusterRecord, error) {
 	row, err := gsql.SelectRow[records.ClusterRecord](
 		dbName,
 		"cluster_select_byname.txt",
 		gin.H{
+			"tenant_id":    tenantID,
 			"cluster_name": clusterName,
 		},
 	)
@@ -205,12 +189,12 @@ func SelectClusterByName(clusterName string) (*records.ClusterRecord, error) {
 	return row, err
 }
 
-func AddRoute(req requester.AddRouteRequest) (string, []types.RouteSpec, error) {
+func AddRoute(tenantID string, req requester.AddRouteRequest) (string, []types.RouteSpec, error) {
 	payloads := make([]types.RouteSpec, 0)
 	maps := make(map[string]*types.RouteSpec, 0)
 
 	for _, item := range req.RouteConfigs {
-		if cl, err := SelectClusterByName(item.ClusterName); err == nil {
+		if cl, err := SelectClusterByName(tenantID, item.ClusterName); err == nil {
 			if cl == nil {
 
 				return "", nil, fmt.Errorf("cluster not exists '%s'", item.ClusterName)
@@ -218,6 +202,7 @@ func AddRoute(req requester.AddRouteRequest) (string, []types.RouteSpec, error) 
 
 			if m, ok := maps[item.ClusterName]; !ok {
 				maps[item.ClusterName] = &types.RouteSpec{
+					TenantID:    tenantID,
 					Cluster:     item.ClusterName,
 					ServiceName: cl.ServiceName,
 					Protocol:    types.Protocol(cl.Protocol),
@@ -280,6 +265,7 @@ func SaveRoute(routeName string, data map[string]*types.RouteSpec) (int64, error
 		routes = append(
 			routes,
 			gin.H{
+				"tenant_id":          v.TenantID,
 				"route_name":         routeName,
 				"cluster_name":       v.Cluster,
 				"service_name":       v.ServiceName,
@@ -311,11 +297,46 @@ func SaveRoute(routeName string, data map[string]*types.RouteSpec) (int64, error
 	return newId, nil
 }
 
-func SelectClusters() ([]conf.ClusterConf, error) {
+func SelectListeners(tenantID string, listererName *string) ([]conf.ListenerConf, error) {
+	listeners, err := gsql.SelectRows[records.ListenerRecord](
+		dbName,
+		"listeners_select.txt",
+		gin.H{
+			"tenantID":     tenantID,
+			"listererName": listererName,
+		},
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	specs := make([]conf.ListenerConf, 0)
+
+	for _, listener := range listeners {
+		specs = append(
+			specs,
+			conf.ListenerConf{
+				TenantID:     listener.TenantID,
+				ListenerName: listener.ListenerName,
+				ListenerPort: int(listener.ListenerPort),
+				RouteName:    listener.RouteName,
+				Enable:       true,
+			},
+		)
+	}
+
+	return specs, nil
+}
+
+func SelectClusters(tenantID string, clusterName *string) ([]conf.ClusterConf, error) {
 	clusters, err := gsql.SelectRows[records.ClusterRecord](
 		dbName,
 		"cluster_select_all.txt",
-		gin.H{},
+		gin.H{
+			"tenantID":    tenantID,
+			"clusterName": clusterName,
+		},
 	)
 
 	if err != nil {
@@ -323,7 +344,6 @@ func SelectClusters() ([]conf.ClusterConf, error) {
 	}
 
 	specs := make([]conf.ClusterConf, 0)
-	// routes := make([]types.RouteSpec, 0)
 
 	for _, cls := range clusters {
 		endpointSpecs := make([]conf.EndpointConf, 0)
@@ -339,10 +359,11 @@ func SelectClusters() ([]conf.ClusterConf, error) {
 				endpointSpecs = append(
 					endpointSpecs,
 					conf.EndpointConf{
-						Host:   edpt.SocketAddress,
-						Port:   int(edpt.SocketPortValue),
-						LbRole: edpt.LbRole,
-						Weight: int(edpt.Weight),
+						TenantID: edpt.TenantID,
+						Host:     edpt.SocketAddress,
+						Port:     int(edpt.SocketPortValue),
+						LbRole:   edpt.LbRole,
+						Weight:   int(edpt.Weight),
 					},
 				)
 			}
@@ -351,6 +372,7 @@ func SelectClusters() ([]conf.ClusterConf, error) {
 		specs = append(
 			specs,
 			conf.ClusterConf{
+				TenantID:         cls.TenantID,
 				ClusterName:      cls.ClusterName,
 				ServiceName:      cls.ServiceName,
 				HostWriteLiteral: cls.HostWriteLiteral,
@@ -361,22 +383,9 @@ func SelectClusters() ([]conf.ClusterConf, error) {
 					Path:   cls.HealthCheckURI,
 					Enable: Int8ToBool(cls.HealthCheckEnable),
 				},
+				Description: cls.Description,
 			},
 		)
-
-		// routes = append(
-		// 	routes,
-		// 	types.RouteSpec{
-		// 		Cluster:       cls.ClusterName,
-		// 		ServiceName:   cls.ServiceName,
-		// 		Protocol:      types.Protocol(cls.Protocol),
-		// 		HostRewrite:   cls.HostWriteLiteral,
-		// 		RetryPolicy:   "5xx,connect-failure,refused-stream",
-		// 		MirrorCluster: "shadow-service",
-		// 		MirrorPercent: 100.0,
-		// 		// RouteMapping:  mapping,
-		// 	},
-		// )
 	}
 
 	return specs, nil
@@ -409,6 +418,7 @@ func SelectRoutes() (map[string][]types.RouteSpec, error) {
 		routes[r.RouteName] = append(
 			routes[r.RouteName],
 			types.RouteSpec{
+				TenantID:      r.TenantID,
 				Cluster:       r.ClusterName,
 				ServiceName:   r.ServiceName,
 				Protocol:      types.Protocol(r.Protocol),
@@ -451,6 +461,8 @@ func SelectRoutesByRouteName(tenantID string, routeName string) ([]records.Route
 	)
 
 	if err != nil {
+		logx.Errorf("Error=%+v", err)
+
 		return nil, err
 	}
 

@@ -8,7 +8,8 @@ import (
 	"text/template"
 )
 
-var ReGTrim = regexp.MustCompile(`,\s*__TRIM__\(,\)`)
+var ReGTrimComma = regexp.MustCompile(`,\s*__TRIM__\(,\)`)
+var ReGTrimOR = regexp.MustCompile(`\s+or\s+__TRIM__\(or\)\s*`)
 
 // SqlBindContext 模拟 Rust 的 Arc<Mutex<Vec<Value>>>
 type SqlBindContext struct {
@@ -79,7 +80,7 @@ func DebugSQLWithBinds(sql string, binds []any) string {
 				case fmt.Stringer:
 					sb.WriteString(v.String())
 				default:
-					sb.WriteString(fmt.Sprintf("%v", v))
+					fmt.Fprintf(&sb, "%v", v)
 				}
 			} else {
 				sb.WriteRune('?')
@@ -93,5 +94,8 @@ func DebugSQLWithBinds(sql string, binds []any) string {
 }
 
 func trimEndSymbol(out string) string {
-	return ReGTrim.ReplaceAllString(out, "")
+	s := ReGTrimComma.ReplaceAllString(out, "")
+	s = ReGTrimOR.ReplaceAllString(s, "")
+
+	return s
 }

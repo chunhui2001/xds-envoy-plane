@@ -2,32 +2,24 @@ package xds_server
 
 import (
 	"context"
-	"fmt"
-	"net"
 
-	als "github.com/envoyproxy/go-control-plane/envoy/service/accesslog/v3"
-	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
-	discovery "github.com/envoyproxy/go-control-plane/envoy/service/discovery/v3"
-	extprocv3 "github.com/envoyproxy/go-control-plane/envoy/service/ext_proc/v3"
-	rls "github.com/envoyproxy/go-control-plane/envoy/service/ratelimit/v3"
 	server "github.com/envoyproxy/go-control-plane/pkg/server/v3"
 
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/reflection"
-
+	"xds-envoy-plane/entities"
 	_ "xds-envoy-plane/pkg/cli"
 
 	"xds-envoy-plane/core/callbacks"
 	"xds-envoy-plane/core/snapshot"
-	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/core/types"
 )
 
 const tenant0Name = "tenant-0"
 
-// var callback *callbacks.XdsCallbacks
+var _ ServerInterface = (*XdsServer)(nil)
 
 type XdsServer struct {
-	srv      server.Server
+	Type     string
+	Server   server.Server
 	Callback *callbacks.XdsCallbacks
 	Builder  *snapshot.SnapshotBuilder
 }
@@ -35,11 +27,12 @@ type XdsServer struct {
 // NewXdsServer 创建 Delta xDS Server
 func NewXdsServer() *XdsServer {
 	cache := snapshot.NewCompositeCache()
-	cb := callbacks.NewXdsCallbacks()
+	cb := callbacks.NewXdsCallbacks(nil)
 	srv := server.NewServer(context.Background(), cache, cb)
 
 	x := &XdsServer{
-		srv:      srv,
+		Type:     "Delta",
+		Server:   srv,
 		Callback: cb,
 		Builder:  snapshot.NewSnapshotBuilder(cache),
 	}
@@ -51,37 +44,50 @@ func NewXdsServer() *XdsServer {
 	return x
 }
 
-// Run 启动 gRPC 服务
-func (x *XdsServer) Run(port int) {
-	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", +port))
+func (x *XdsServer) ListEnvoys() []entities.EnvoyInfo {
+	return x.Callback.ListEnvoys()
+}
 
-	if err != nil {
-		logx.Fatalf("failed to listen: Port=%d, Error=%v", port, err)
-	}
+func (x *XdsServer) PushSnapshot(nodeID string) error {
+	return x.Builder.PushSnapshot(nodeID)
+}
 
-	grpcServer := grpc.NewServer()
+func (x *XdsServer) AddRDsListener(spec types.ListenerSpec) {
+	x.Builder.AddRDsListener(spec)
+}
 
-	// ADS = Aggregated Discovery Service
-	// ADS = Envoy 只连一个 gRPC 服务，就能拿到所有 xDS（LDS / RDS / CDS / EDS）
-	discovery.RegisterAggregatedDiscoveryServiceServer(grpcServer, x.srv)
+func (x *XdsServer) RemoveListener(listenerName string) {
+	x.Builder.RemoveListener(listenerName)
+}
 
-	// access log service
-	als.RegisterAccessLogServiceServer(grpcServer, NewAccessLogServer(port))
+func (x *XdsServer) AddCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) {
+	x.Builder.AddCluster(spec, endpoints...)
+}
 
-	// 授权服务
-	authv3.RegisterAuthorizationServer(grpcServer, NewAuthorizationServer(port))
+func (x *XdsServer) AddEndpoint(tenantID string, clusterName string, discoverType string, protocol string, spec ...types.EndpointSpec) {
+	x.Builder.AddEndpoint(tenantID, clusterName, discoverType, protocol, spec...)
+}
 
-	// 限流服务
-	rls.RegisterRateLimitServiceServer(grpcServer, NewRLsServer(port))
+func (x *XdsServer) RemoveCluster(clusterName string) {
+	x.Builder.RemoveCluster(clusterName)
+}
 
-	// 外部 ext_proc gRPC 服务
-	extprocv3.RegisterExternalProcessorServer(grpcServer, NewExtProcServer(port))
+func (x *XdsServer) RemoveEndpoint(clusterName string) {
+	x.Builder.RemoveEndpoint(clusterName)
+}
 
-	reflection.Register(grpcServer)
+func (x *XdsServer) RemoveUpstream(clusterName string, spec types.EndpointSpec) bool {
+	return x.Builder.RemoveUpstream(clusterName, spec)
+}
 
-	logx.Infof("🖥️  xDS gRPC server running at :%d", port)
+func (x *XdsServer) AddRoute(routeName string, tenantID string, spec ...types.RouteSpec) {
+	x.Builder.AddRoute(routeName, tenantID, spec...)
+}
 
-	if err := grpcServer.Serve(lis); err != nil {
-		logx.Fatalf("failed to serve: %v", err)
-	}
+func (x *XdsServer) RemoveRoute(routeName string) {
+	x.Builder.RemoveRoute(routeName)
+}
+
+func (x *XdsServer) UpdateUpstreamWeight(clusterName string, spec types.EndpointSpec) bool {
+	return x.Builder.UpdateUpstreamWeight(clusterName, spec)
 }

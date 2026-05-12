@@ -1,6 +1,6 @@
 logger:
   log_level: info
-  log_output: console
+  log_output: console,file
   log_dir: ./logs
   log_file_name: log.log
   log_file_format: txt
@@ -17,6 +17,7 @@ server:
   health_server_port: 13689
   infura_proxy_port_internal: 19870
   infura_proxy_port_external: 19880
+  infura_proxy_port_default: 19890
 
 redis:
   # redis_mode: "disable"
@@ -66,6 +67,7 @@ data_sources:
 
 clusters:
   - cluster_name: access_log_cluster
+    tenant_id: tenant-0
     host_name: ""
     discover_type: dns
     protocol: gRPC
@@ -75,6 +77,7 @@ clusters:
         port: 18000
         weight: 100
   - cluster_name: rls-cluster
+    tenant_id: tenant-0
     host_name: ""
     discover_type: dns
     protocol: gRPC
@@ -84,6 +87,7 @@ clusters:
         port: 18000
         weight: 100
   - cluster_name: ext-authz-cluster
+    tenant_id: tenant-0
     host_name: ""
     discover_type: dns
     protocol: gRPC
@@ -93,6 +97,7 @@ clusters:
         port: 18000
         weight: 100
   - cluster_name: shadow-service
+    tenant_id: tenant-0
     host_name: ""
     discover_type: dns
     protocol: HTTP
@@ -102,15 +107,7 @@ clusters:
         port: 16370
         weight: 100
   - cluster_name: health_check_cluster
-    host_name: ""
-    discover_type: dns
-    protocol: HTTP
-    insecure_skip_verify: true
-    endpoints:
-      - host: 127.0.0.1
-        port: 13689
-        weight: 100
-  - cluster_name: health_check_cluster
+    tenant_id: tenant-0
     host_name: ""
     discover_type: dns
     protocol: HTTP
@@ -120,6 +117,7 @@ clusters:
         port: 13689
         weight: 100
   - cluster_name: ext-proc-cluster
+    tenant_id: tenant-0
     host_name: ""
     discover_type: dns
     protocol: gRPC
@@ -131,36 +129,44 @@ clusters:
 
 listeners:
   - listener_name: listener_infura_mainnet
+    tenant_id: tenant-0
     listener_port: 19930
     route_name: infura_mainnet_route
     enable: true
   - listener_name: listener_binance_stream
+    tenant_id: tenant-0
     listener_port: 18989
     route_name: binance_stream_route
     enable: true
   - listener_name: listener_zero4go
+    tenant_id: tenant-0
     listener_port: 18110
     route_name: zero4go_route
     enable: true
   - listener_name: listener_zero4go_grpc
+    tenant_id: tenant-0
     listener_port: 18210
     route_name: zero4go_grpc_route
     enable: true
   - listener_name: listener_zero4rs
+    tenant_id: tenant-0
     listener_port: 19201
     route_name: zero4rs_route
     enable: true
   - listener_name: listener_blog2013
+    tenant_id: tenant-0
     listener_port: 16601
     route_name: blog2013_route
     enable: true
   # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17611 rpc.Greeter/SayInfo
   # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17611 greeting.Greeter/SayInfo
   - listener_name: listener_grpc
+    tenant_id: tenant-0
     listener_port: 17611
     route_name: grpc_route
     enable: true
   - listener_name: listener_http
+    tenant_id: tenant-0
     listener_port: 10010
     route_name: main_route
     enable: false
@@ -174,6 +180,7 @@ listeners:
     clusters:
       - cluster_name: envoy_site
         service_name: EnvoySiteService
+        tenant_id: tenant-0
         host_name: www.envoyproxy.io
         host_write_literal: www.envoyproxy.io
         port: 443
@@ -188,6 +195,7 @@ listeners:
             prefix_rewrite: "/theme"
       - cluster_name: httpbin1
         service_name: httpbin1_service
+        tenant_id: tenant-0
         host_name: httpbin.org
         host_write_literal: httpbin.org
         port: 443
@@ -201,6 +209,7 @@ listeners:
             prefix_rewrite: "/get"
       - cluster_name: httpbin2
         service_name: httpbin2_service
+        tenant_id: tenant-0
         host_name: httpbin.org
         port: 443
         discover_type: dns
@@ -219,6 +228,7 @@ listeners:
   # // {"action": "Subscribe", "data": "SERVER_TIME"}
   - listener_name: listener_zero4go
     listener_port: 10011
+    tenant_id: tenant-0
     route_name: zero4go_route
     enable: false
     filters:
@@ -231,6 +241,7 @@ listeners:
     clusters:
       - cluster_name: zero4go_cluster
         service_name: zero4go_service
+        tenant_id: tenant-0
         host_name: ""
         discover_type: eds
         protocol: HTTP
@@ -254,6 +265,7 @@ listeners:
   # grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10012 rpc.Greeter/SayHello
   - listener_name: listener_zero4go_grpc
     listener_port: 10012
+    tenant_id: tenant-0
     route_name: zero4go_grpc_route
     enable: false
     filters:
@@ -266,6 +278,7 @@ listeners:
     clusters:
       - cluster_name: zero4go_grpc
         service_name: zero4go_grpc_service
+        tenant_id: tenant-0
         host_name: ""
         discover_type: eds
         protocol: gRPC
@@ -286,6 +299,7 @@ listeners:
   # // {"id": "1", "action": "Subscribe", "data": {"channel": "ServerTime"}}
   - listener_name: listener_zero4rs
     listener_port: 10013
+    tenant_id: tenant-0
     route_name: zero4rs_route
     enable: false
     filters:
@@ -298,6 +312,7 @@ listeners:
     clusters:
       - cluster_name: zero4rs
         service_name: zero4rs_service
+        tenant_id: tenant-0
         host_name: ""
         discover_type: eds
         protocol: HTTP
@@ -318,6 +333,7 @@ listeners:
 
   - listener_name: listener_blog
     listener_port: 10014
+    tenant_id: tenant-0
     route_name: blog_route
     enable: false
     filters:
@@ -330,6 +346,7 @@ listeners:
     clusters:
       - cluster_name: blog_cluster
         service_name: myblog_service
+        tenant_id: tenant-0
         host_name: ""
         discover_type: eds
         protocol: HTTP
@@ -350,6 +367,7 @@ listeners:
   # // { "jsonrpc": "2.0", "id": 2, "method": "slotUnsubscribe", "params": [123456] }
   - listener_name: listener_solana_mainnet
     listener_port: 10015
+    tenant_id: tenant-0
     route_name: solana_route
     enable: false
     filters:
@@ -361,6 +379,7 @@ listeners:
       - EXTProcFilter
     clusters:
       - cluster_name: solana_mainnet
+        tenant_id: tenant-0
         service_name: infura_service
         host_name: "api.mainnet-beta.solana.com"
         host_write_literal: api.mainnet-beta.solana.com

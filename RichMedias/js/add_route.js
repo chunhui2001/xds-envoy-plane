@@ -1,54 +1,4 @@
-const tmpl = `
-<div class="tw:space-y-1 route-config" id="{{ id }}">
-  <label for="route_map-cluster_name-{{ id }}" class="cp-label">Cluster Name</label>
-  <div>
-      <select id="route_map-cluster_name-{{ id }}" name="route_configs['{{ id }}'][cluster_name]" class="clusterNameSelect">
-        <option value="">请选择</option>
-        {{#each clusterNames}}
-          <option value="{{this}}">{{this}}</option>
-        {{/each}}
-      </select>
-  </div>
-  <div class="cp-text-validate">
-      <div id="route_map-cluster_name{{ id }}_validate_container" class="cp-text-error"></div>
-      <div id="route_map-cluster_name{{ id }}-counter" class="char-counter ok" aria-live="polite">0/50</div>
-  </div>
-</div>
 
-<div class="tw:space-y-1 route-config">
-  <label for="route_map-match_prefix-{{ id }}" class="cp-label">Match Prefix</label>
-  <input id="route_map-match_prefix-{{ id }}" name="route_configs['{{ id }}'][match_prefix]" type="text" class="cp-input"
-      data-count="true"
-      data-max="25"
-      aria-describedby="route_map_match_prefix{{ id }}-counter"
-      value="{{ match }}"
-      placeholder="/match_prefix" />
-
-  <div class="cp-text-validate">
-      <div id="route_map_match_prefix{{ id }}_validate_container" class="cp-text-error"></div>
-      <div id="route_map_match_prefix{{ id }}-counter" class="char-counter ok" aria-live="polite">0/25</div>
-  </div>
-</div>
-
-<div class="tw:space-y-1 route-config">
-    <label for="route_map-rewrite-{{ id }}" class="cp-label">Rewrite</label>
-    <div class="tw:flex tw:justify-around tw:items-center tw:space-x-2">
-        <input id="route_map-rewrite-{{ id }}" name="route_configs['{{ id }}'][rewrite]" type="text" class="cp-input"
-            data-count="true"
-            data-max="25"
-            aria-describedby="route_map_rewrite{{ id }}-counter"
-            value="{{ rewrite }}"
-            placeholder="/" />
-        <i id="add_route_span" class="bi bi-plus-circle-fill tw:text-2xl" data-index='{{ id }}'></i>
-        <i class="remove_route_span bi bi-dash-circle-dotted tw:text-2xl" data-index='{{ id }}'></i>
-    </div>
-
-    <div class="cp-text-validate">
-        <div id="route_map_rewrite{{ id }}_validate_container" class="cp-text-error"></div>
-        <div id="route_map_rewrite{{ id }}-counter" class="char-counter ok" aria-live="polite" style="margin-right: 65px;">0/25</div>
-    </div>
-</div>
-`
 const add_route_validation = new JustValidateManager("#add_route_form", {
     errorFieldCssClass: "is-invalid",
     errorLabelCssClass: "text-danger",
@@ -235,7 +185,7 @@ $("#add_route_form").on('submit', async (event) =>  {
       return;
     }
 
-    alert("成功")
+    window.location.reload();
   }).catch((err) => {
     console.error("Error", err)
   });
@@ -252,7 +202,7 @@ function cleanAllMatchRewrites() {
 }
 
 function renderAndReInitValidate(id, clusterNames, clusterName, key, rewrite, countIndex) {
-  var htmlString = render(tmpl,
+  var htmlString = render(getTmpl('__tmpl2'),
     {
       id: id,
       clusterNames: clusterNames,

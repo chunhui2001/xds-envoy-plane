@@ -13,7 +13,7 @@ import (
 	"xds-envoy-plane/pkg/utils"
 )
 
-func NewEndpoint(clusterName string, protocol string, endpoints ...types.EndpointSpec) *endpointpb.ClusterLoadAssignment {
+func NewEndpoint(clusterName string, discoverType string, protocol string, endpoints ...types.EndpointSpec) *endpointpb.ClusterLoadAssignment {
 	lbEndpoints := []*endpointpb.LbEndpoint{}
 
 	for _, item := range endpoints {
@@ -60,28 +60,28 @@ func NewEndpoint(clusterName string, protocol string, endpoints ...types.Endpoin
 		// subset metadata, 必须：envoy.lb
 		// route metadata_match, 也必须：envoy.lb
 		// 处理对内集群或对外集群
-		if item.LbRole != "" {
-			switch item.LbRole {
-			case "internal":
-				_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
-					Fields: map[string]*structpb.Value{
-						"role": {Kind: &structpb.Value_StringValue{StringValue: "internal"}},
-					},
-				}
-			case "external":
-				_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
-					Fields: map[string]*structpb.Value{
-						"role": {Kind: &structpb.Value_StringValue{StringValue: "external"}},
-					},
-				}
-			default:
-				_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
-					Fields: map[string]*structpb.Value{
-						"role": {Kind: &structpb.Value_StringValue{StringValue: "normal"}},
-					},
-				}
-			}
-		}
+		// if item.LbRole != "" {
+		// 	switch item.LbRole {
+		// 	case "internal":
+		// 		_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
+		// 			Fields: map[string]*structpb.Value{
+		// 				"role": {Kind: &structpb.Value_StringValue{StringValue: "internal"}},
+		// 			},
+		// 		}
+		// 	case "external":
+		// 		_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
+		// 			Fields: map[string]*structpb.Value{
+		// 				"role": {Kind: &structpb.Value_StringValue{StringValue: "external"}},
+		// 			},
+		// 		}
+		// 	default:
+		// 		_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
+		// 			Fields: map[string]*structpb.Value{
+		// 				"role": {Kind: &structpb.Value_StringValue{StringValue: "normal"}},
+		// 			},
+		// 		}
+		// 	}
+		// }
 
 		lbEndpoints = append(lbEndpoints, _endpoint)
 	}
@@ -94,7 +94,7 @@ func NewEndpoint(clusterName string, protocol string, endpoints ...types.Endpoin
 		LbEndpoints: lbEndpoints,
 	}
 
-	logx.Infof("🪢 Added Endpoint: clusterName=%s, size=%d, spec=%s", clusterName, len(lbEndpoints), utils.ToJsonString(endpoints))
+	logx.Infof("🪢 Added Endpoint: clusterName=%s, discoverType=%s, size=%d, spec=%s", clusterName, discoverType, len(lbEndpoints), utils.ToJsonString(endpoints))
 
 	return &endpointpb.ClusterLoadAssignment{
 		ClusterName: clusterName,

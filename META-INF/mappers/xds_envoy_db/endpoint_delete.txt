@@ -1,0 +1,30 @@
+{{ $CTX := $.CTX }}
+
+delete from
+    t_endpoints
+where
+    f_cluster_name = {{ sql_bind .cluster_name $CTX }}
+    {{ if .endpoints }}
+     and f_id not in (
+        select * from (
+            select
+                f_id
+            from
+                t_endpoints
+            where
+                {{ range .endpoints }}
+                (
+                    f_cluster_name      = {{ sql_bind .cluster_name      $CTX }}      and
+                    f_socket_address    = {{ sql_bind .socket_address    $CTX }}    and
+                    f_socket_port_value = {{ sql_bind .socket_port_value $CTX }}
+                ) or
+                {{ end }}
+                {{- TrimComma "or" }}
+
+        ) as temp
+    )
+    {{ else }}
+    -- 如果没有提供要保留的端点列表，则不删除任何记录
+    and 1 = 0
+    {{ end }}
+;

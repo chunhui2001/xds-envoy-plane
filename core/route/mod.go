@@ -31,22 +31,22 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 		for prefix, rewrite := range spec.RouteMapping {
 			_match := &routepb.RouteMatch{}
 
-			if spec.Cluster == "zero4rs_cluster" {
-				_match.Headers = append(
-					_match.Headers,
-					&routepb.HeaderMatcher{
-						Name:                      "lb-user-role",
-						TreatMissingHeaderAsEmpty: true,
-						HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
-							StringMatch: &matcherv3.StringMatcher{
-								MatchPattern: &matcherv3.StringMatcher_Prefix{
-									Prefix: "normal",
-								},
-							},
-						},
-					},
-				)
-			}
+			// if spec.Cluster == "zero4rs_cluster" {
+			// 	_match.Headers = append(
+			// 		_match.Headers,
+			// 		&routepb.HeaderMatcher{
+			// 			Name:                      "lb-user-role",
+			// 			TreatMissingHeaderAsEmpty: true,
+			// 			HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
+			// 				StringMatch: &matcherv3.StringMatcher{
+			// 					MatchPattern: &matcherv3.StringMatcher_Prefix{
+			// 						Prefix: "normal",
+			// 					},
+			// 				},
+			// 			},
+			// 		},
+			// 	)
+			// }
 
 			if spec.Protocol == types.ProtoGRPC {
 				isGrpc = true
@@ -117,17 +117,17 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 			}
 
 			// 对内集群需要设置 metadata_match, 以便 subset 筛选
-			if spec.Cluster == "zero4rs_cluster" {
-				action.MetadataMatch = &corev3.Metadata{
-					FilterMetadata: map[string]*structpb.Struct{
-						"envoy.lb": {
-							Fields: map[string]*structpb.Value{
-								"role": structpb.NewStringValue("internal"),
-							},
-						},
-					},
-				}
-			}
+			// if spec.Cluster == "zero4rs_cluster" {
+			// 	action.MetadataMatch = &corev3.Metadata{
+			// 		FilterMetadata: map[string]*structpb.Struct{
+			// 			"envoy.lb": {
+			// 				Fields: map[string]*structpb.Value{
+			// 					"role": structpb.NewStringValue("internal"),
+			// 				},
+			// 			},
+			// 		},
+			// 	}
+			// }
 
 			switch spec.Protocol {
 			case types.ProtoGRPC:

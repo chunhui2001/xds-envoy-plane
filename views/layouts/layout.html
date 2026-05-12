@@ -10,37 +10,45 @@
         <link rel="stylesheet" href="/RichMedias/bootstrap-5.3.8.css?v={% now %}">
         <script type="text/javascript" src="/RichMedias/vendor/handlebars-4.7.8.min.js"></script>
         <link rel="stylesheet" href="/RichMedias/choices.js/choices.min.css" />
-        <script type="text/javascript">
+        <link rel="stylesheet" href="/RichMedias/tom-select/tom-select-2.4.3.bootstrap5.min.css" />
 
-        Handlebars.registerHelper('unescape', function (aString) {
+        <script type="text/javascript">
+            Handlebars.registerHelper('unescape', function (aString) {
                 const c = new Handlebars.SafeString(aString);
+
                 return _.unescape(c);
             });
 
             Handlebars.registerHelper('isEqual', function(value1, value2, options) {
-                if (value1 === value2) {
-                    return options.fn(this);
-                } else {
-                    return options.inverse(this);
-                }
+                return value1 == value2;
             });
 
             Handlebars.registerHelper('notEqual', function(value1, value2, options) {
-                if (value1 !== value2) {
-                    return options.fn(this);
-                } else {
-                    return options.inverse(this);
-                }
+                return value1 != value2;
             });
 
             function uuid() {
               return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
                 var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+
                 return v.toString(16);
               });
             }
 
+            function getTmpl(id) {
+
+                return document.getElementById(id).innerHTML;
+            }
+
+            function getQueryString(key, val) {
+              const url = new URL(window.location.href);
+              url.searchParams.set(key, val);
+
+              return url.toString();
+            }
+
             const render = (template, data) => {
+
                 return Handlebars.compile(template)(data)
             }
         </script>
@@ -92,12 +100,16 @@
         </footer>
 
         <script type="text/javascript" src="/RichMedias/vendor/jquery-3.7.1.min.js"></script>
+        <script type="text/javascript" src="/RichMedias/lodash/lodash-4.17.21.min.js"></script>
         <script type="text/javascript" src="/RichMedias/vendor/axios-1.11.0.min.js"></script>
         <script type="text/javascript" src="/RichMedias/vendor/just-validate-4.3.0.min.js"></script>
         <script type="text/javascript" src="/RichMedias/components/char-counters.js"></script>
         <script type="text/javascript" src="/RichMedias/components/just-validate-manager.js"></script>
         <script type="text/javascript" src="/RichMedias/bootstrap.bundle-5.3.8.min.js"></script>
         <script type="text/javascript" src="/RichMedias/choices.js/choices.min.js"></script>
+        <script type="text/javascript" src="/RichMedias/tom-select/tom-select-2.4.3.complete.js"></script>
+        <script type="text/javascript" src="/RichMedias/tom-select/bootstrap-autocomplete.min.js"></script>
+
     </body>
     <script type="text/javascript">
     function initChoices(container, className, selectedOption) {

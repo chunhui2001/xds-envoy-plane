@@ -7,12 +7,22 @@
 {%- block headBlock() -%}
 <link rel="stylesheet" href="/RichMedias/output-add-cluster.css?v={% now %}">
 <style type="text/css">
-
+.dropdown-menu {
+    margin-top: -26px;
+}
 </style>
 {%end%}
 
 {%- block documentBody()%}
 <div class="tw:max-w-4xl tw:w-full tw:mx-auto">
+    <div class="flash_message">
+        {% if isset(__FLASH_MESSAGE) %}
+        <div class="flash_message__content">
+            {% __FLASH_MESSAGE %}
+        </div>
+        {% end %}
+    </div>
+
     <h1 class="tw:text-5xl tw:m-4 tw:ml-0 tw:mt-7 tw:mb-7">Add Cluster <b>{% tenantID %}</b></h1>
 
     <form
@@ -27,8 +37,17 @@
           <input id="cluster_name" name="cluster_name" type="text" class="cp-input"
               data-count="true"
               data-max="65"
+              value="{% if isset(currCluster) %}{% currCluster.ClusterName %}{% end %}"
+              autocomplete="off"
+              list="clusters-options"
               aria-describedby="cluster_name-counter"
               placeholder="请输入集群名字" />
+
+        <datalist id="clusters-options">
+            {% range index, value := clusters %}
+            <option>{% value.ClusterName %}</option>
+            {% end %}
+        </datalist>
 
           <div class="cp-text-validate">
               <div id="cluster_name_validate_container" class="cp-text-error"></div>
@@ -39,9 +58,9 @@
         <div class="tw:space-y-1">
           <label for="protocol" class="cp-label">Protocol</label>
           <select id="protocol" name="protocol" class="cp-input">
-            <option>HTTP</option>
-            <option>HTTPs</option>
-            <option>gRPC</option>
+            <option {% if isset(currCluster) && currCluster.Protocol == "HTTP" %}selected{% end %}>HTTP</option>
+            <option {% if isset(currCluster) && currCluster.Protocol == "HTTPs" %}selected{% end %}>HTTPs</option>
+            <option {% if isset(currCluster) && currCluster.Protocol == "gRPC" %}selected{% end %}>gRPC</option>
           </select>
         </div>
 
@@ -50,6 +69,8 @@
           <input id="service_name" name="service_name" type="text" class="cp-input"
               data-count="true"
               data-max="65"
+              autocomplete="off"
+              value="{% if isset(currCluster) %}{% currCluster.ServiceName %}{% end %}"
               aria-describedby="service_name-counter"
               placeholder="请输入服务名字" />
 
@@ -62,8 +83,8 @@
         <div class="tw:space-y-1">
           <label for="discover_type" class="cp-label">Discover Type</label>
           <select id="discover_type" name="discover_type" class="cp-input">
-            <option>DNS</option>
-            <option>EDS</option>
+            <option {% if isset(currCluster) && currCluster.DiscoverType == "DNS" %}selected{% end %}>DNS</option>
+            <option {% if isset(currCluster) && currCluster.DiscoverType == "EDS" %}selected{% end %}>EDS</option>
           </select>
         </div>
 
@@ -72,6 +93,8 @@
           <input id="host_write_literal" name="host_write_literal" rows="3" class="cp-input tw:m-0"
               data-count="true"
               data-max="64"
+              autocomplete="off"
+              value='{% if isset(currCluster) && isset(currCluster.HostWriteLiteral)%}{% currCluster.HostWriteLiteral %}{% end %}'
               aria-describedby="host_write_literal-counter"
               placeholder="请输入域名"></input>
           <div class="tw:col-span-2 cp-text-validate">
@@ -85,9 +108,9 @@
               <div>
                   <label for="ip_address-0" class="cp-label" style="margin-bottom: 4px;">Envoy LB Role</label>
                   <select id="envoy_lb_role-0" name="envoy_lb_role-0" class="cp-input">
-                    <option value="normal">NORMAL(默认)</option>
-                    <option value="internal">INTERNAL(对内)</option>
-                    <option value="external">EXTERNAL(对外)</option>
+                    <option value="" {% if isset(currCluster) && isset(currCluster.Endpoints) && currCluster.Endpoints && len(currCluster.Endpoints) > 0 && currCluster.Endpoints[0].LbRole == "" %}selected{% end %}>NORMAL(默认)</option>
+                    <option value="internal" {% if isset(currCluster) && isset(currCluster.Endpoints) && currCluster.Endpoints && len(currCluster.Endpoints) > 0 && currCluster.Endpoints[0].LbRole == "internal" %}selected{% end %}>INTERNAL(对内)</option>
+                    <option value="external" {% if isset(currCluster) && isset(currCluster.Endpoints) && currCluster.Endpoints && len(currCluster.Endpoints) > 0 && currCluster.Endpoints[0].LbRole == "external" %}selected{% end %}>EXTERNAL(对外)</option>
                   </select>
               </div>
               <div class=" tw:flex-1">
@@ -95,6 +118,8 @@
                   <input id="ip_address-0" name="ip_configs['0'][ip_address]" type="text" class="cp-input tw:flex-1 ip_address"
                       data-count="true"
                       data-max="50"
+                      autocomplete="off"
+                      value='{% if isset(currCluster) && isset(currCluster.Endpoints) && currCluster.Endpoints && len(currCluster.Endpoints) > 0 %}{% currCluster.Endpoints[0].Host %}{% end %}'
                       aria-describedby="ip_address0-counter"
                       placeholder="请输入IP地址" />
               </div>
@@ -112,6 +137,8 @@
                 <input id="port_value-0" name="ip_configs['0'][port_value]" type="text" class="cp-input"
                     data-count="true"
                     data-max="5"
+                    autocomplete="off"
+                    value='{% if isset(currCluster) && isset(currCluster.Endpoints) && currCluster.Endpoints && len(currCluster.Endpoints) > 0 %}{% currCluster.Endpoints[0].Port %}{% end %}'
                     aria-describedby="port_value0-counter"
                     placeholder="请输入端口" />
                 <i id="add_endpoint_span" class="bi bi-plus-square-fill"></i>
@@ -128,6 +155,8 @@
             <input id="health_check_uri" name="health_check_uri" type="text" class="cp-input"
                 data-count="true"
                 data-max="50"
+                autocomplete="off"
+                value='{% if isset(currCluster) && isset(currCluster.HealthCheck) && isset(currCluster.HealthCheck.Path) %}{% currCluster.HealthCheck.Path %}{% end %}'
                 aria-describedby="health_check-counter"
                 placeholder="请输入健康检查路径" />
 
@@ -143,12 +172,12 @@
             <!-- 给 radio 容器添加和 input 相同的内边距 -->
             <div class="tw:flex tw:items-center tw:gap-4 tw:py-1.5">
               <label for="health_check_yes" class="tw:flex tw:items-center tw:gap-1">
-                <input id="health_check_yes" name="health_check_enable" type="radio" name="option" value="true" checked />
+                <input id="health_check_yes" name="health_check_enable" type="radio" name="option" value="true" {% if !isset(currCluster) || (isset(currCluster) && isset(currCluster.HealthCheck) && isset(currCluster.HealthCheck.Enable) && currCluster.HealthCheck.Enable) %}checked{% end %}/>
                 <span>是</span>
               </label>
 
               <label for="health_check_no" class="tw:flex tw:items-center tw:gap-1">
-                <input id="health_check_no" name="health_check_enable" type="radio" name="option" value="false" />
+                <input id="health_check_no" name="health_check_enable" type="radio" name="option" value="false" {% if isset(currCluster) && isset(currCluster.HealthCheck) && isset(currCluster.HealthCheck.Enable) && !currCluster.HealthCheck.Enable %}checked{% end %} />
                 <span>否</span>
               </label>
             </div>
@@ -159,7 +188,7 @@
           <textarea id="description" name="description" rows="3" class="cp-input tw:m-0"
               data-count="true"
               data-max="300"
-              aria-describedby="description-counter"></textarea>
+              aria-describedby="description-counter">{% if isset(currCluster) && isset(currCluster.Description) %}{% currCluster.Description %}{% end %}</textarea>
           <div class="tw:col-span-2 cp-text-validate">
               <div id="description_validate_container" class="cp-text-error"></div>
               <div id="description-counter" class="char-counter ok" aria-live="polite">0/300</div>
@@ -175,11 +204,88 @@
 {%end%}
 
 {% block scriptBlock() %}
+<script type="text/template" id="__tmpl">
+  <div class="tw:space-y-1 ip-config">
+    <div class="tw:flex">
+        <div>
+            <label for="envoy_lb_role-{{ id }}" class="cp-label" style="margin-bottom: 4px;">Envoy LB Role</label>
+            <select id="envoy_lb_role-{{ id }}" name="envoy_lb_role-{{ id }}" class="cp-input">
+            <option value="">NORMAL(默认)</option>
+              <option value="internal" {{#if (isEqual edpt.lb_role "internal")}}selected{{/if}}>INTERNAL(对内)</option>
+              <option value="external" {{#if (isEqual edpt.lb_role "external")}}selected{{/if}}>EXTERNAL(对外)</option>
+            </select>
+        </div>
+        <div class=" tw:flex-1">
+            <label for="ip_address-{{ id }}" class="cp-label" style="margin-bottom: 4px;">IP Address OR 域名</label>
+            <input id="ip_address-{{ id }}" name="ip_configs['{{ id }}'][ip_address]" type="text" class="cp-input tw:flex-1 ip_address"
+                data-count="true"
+                data-max="50"
+                value="{{ edpt.host }}"
+                aria-describedby="ip_address{{ id }}-counter"
+                placeholder="请输入IP地址" />
+        </div>
+    </div>
+
+    <div class="cp-text-validate">
+        <div id="ip_address-{{ id }}_validate_container" class="cp-text-error"></div>
+        <div id="ip_address{{ id }}-counter" class="char-counter ok" aria-live="polite">0/50</div>
+    </div>
+  </div>
+
+  <div class="tw:space-y-1 ip-config">
+      <label for="port_value-{{ id }}" class="cp-label">PortValue</label>
+      <div class="tw:flex tw:justify-around tw:items-center tw:space-x-2">
+        <div class="tw:w-full">
+          <div class="tw:items-center tw:space-x-2">
+            <input id="port_value-{{ id }}" name="ip_configs['{{ id }}'][port_value]" type="text" class="cp-input"
+            data-count="true"
+            data-max="50"
+            value="{{ edpt.port }}"
+            aria-describedby="port_value{{ id }}-counter"
+            placeholder="请输入端口" />
+          </div>
+
+          <div class="cp-text-validate">
+              <div id="port_value-{{ id }}_validate_container" class="cp-text-error"></div>
+              <div id="port_value{{ id }}-counter" class="char-counter ok" aria-live="polite">0/50</div>
+          </div>
+        </div>
+        <div>
+          <i class="bi bi-dash-square-dotted remove_endpoint_span" data-index='{{ id }}'></i>
+          <div>
+            &nbsp;
+          </div>
+        </div>
+      </div>
+  </div>
+</script>
 <script type="text/javascript" src="/RichMedias/js/add_cluster.js?v={% now %}"></script>
 <script type="text/javascript">
   initChoices("#add_cluster_form", "#protocol");
   initChoices("#add_cluster_form", "#discover_type");
   initChoices("#add_cluster_form", "#envoy_lb_role-0");
 
+  {% if isset(currCluster) && isset(currCluster.Endpoints) && currCluster.Endpoints && len(currCluster.Endpoints) > 1 %}
+    const __cluster_endpoints = [
+      {% range index, value := currCluster.Endpoints[1:] %}
+        {
+          "host": "{% value.Host %}",
+          "port": "{% value.Port %}",
+          "lb_role": "{% value.LbRole %}"
+        }{% if index < len(currCluster.Endpoints) - 1 %},{% end %}
+      {% end %}
+    ]
+  {% end %}
+
+  document.addEventListener('DOMContentLoaded', e => {
+      $('#cluster_name').autocomplete({
+        onPick: function (item) {
+          window.location.href = getQueryString("clusterName", item.value);
+        }
+      })
+      .on('input', function () {
+
+      });
+  }, false);
 </script>
 {%end%}

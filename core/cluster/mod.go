@@ -96,11 +96,17 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		}
 
 		if len(endpoints) > 0 {
-			cl.LoadAssignment = endpoint.NewEndpoint(spec.ClusterName, string(spec.Protocol), endpoints...)
+			cl.LoadAssignment = endpoint.NewEndpoint(
+				spec.ClusterName,
+				spec.DiscoverType,
+				string(spec.Protocol),
+				endpoints...,
+			)
 		} else {
 			cl.LoadAssignment = endpoint.NewEndpoint(
 				spec.ClusterName,
 				string(spec.Protocol),
+				spec.DiscoverType,
 				types.EndpointSpec{
 					Address:   spec.Host,
 					PortValue: spec.Port,
@@ -129,26 +135,25 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 	// 2. endpoint 有 metadata
 	// 3. route 有 metadata_match
 	// 少了第 3 个：Envoy 不会做 subset 筛选, 即: 对整个 cluster 做普通 RR (Round Robin)
-	// if spec.ClusterName == "zero4rs_cluster" {
-	// 处理对内集群或对外集群
-	cl.LbSubsetConfig = &clusterpb.Cluster_LbSubsetConfig{
-		// 找不到 subset 时直接失败
-		// FallbackPolicy: clusterpb.Cluster_LbSubsetConfig_NO_FALLBACK,
-		// 找不到 subset 时走默认外部节点
-		FallbackPolicy: clusterpb.Cluster_LbSubsetConfig_DEFAULT_SUBSET,
-		DefaultSubset: &structpb.Struct{
-			Fields: map[string]*structpb.Value{
-				"role": structpb.NewStringValue("normal"),
-			},
-		},
-		SubsetSelectors: []*clusterpb.Cluster_LbSubsetConfig_LbSubsetSelector{
-			{
-				Keys: []string{
-					"role",
-				},
-			},
-		},
-	}
+
+	// // 处理对内集群或对外集群
+	// cl.LbSubsetConfig = &clusterpb.Cluster_LbSubsetConfig{
+	// 	// 找不到 subset 时直接失败
+	// 	// FallbackPolicy: clusterpb.Cluster_LbSubsetConfig_NO_FALLBACK,
+	// 	// 找不到 subset 时走默认外部节点
+	// 	FallbackPolicy: clusterpb.Cluster_LbSubsetConfig_DEFAULT_SUBSET,
+	// 	DefaultSubset: &structpb.Struct{
+	// 		Fields: map[string]*structpb.Value{
+	// 			"role": structpb.NewStringValue("normal"),
+	// 		},
+	// 	},
+	// 	SubsetSelectors: []*clusterpb.Cluster_LbSubsetConfig_LbSubsetSelector{
+	// 		{
+	// 			Keys: []string{
+	// 				"role",
+	// 			},
+	// 		},
+	// 	},
 	// }
 
 	if ctx := buildUpstreamTlsContext(spec); ctx != nil {

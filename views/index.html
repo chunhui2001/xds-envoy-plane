@@ -13,6 +13,18 @@
 <div class="tw:max-w-7xl tw:w-full tw:mx-auto">
     <h1 class="tw:text-5xl tw:m-4 tw:ml-0 tw:mt-7 tw:mb-7">xDS Control Plane</h1>
 
+    <form action="/" method="get" class="tw:flex tw:mb-8">
+        <input id="admin-addr" name="admin-addr" type="text" class="cp-input"
+            style="border-top-right-radius: 0;
+                border-bottom-right-radius: 0;
+                border-right: 0;"
+            value="{% adminAddr %}"
+            placeholder="输入 envoy 管理地址: http://..." />
+        <button type="submit" class="cp-button primary" style="border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+            border-left: 0;">Connect</button>
+    </form>
+
     <!-- Tenants -->
     <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
         <h4 class="tw:text-2xl tw:px-2">Tenants</h4>
@@ -50,6 +62,7 @@
         </tbody>
     </table>
 
+    {% if isset(listeners) %}
     <!-- Listeners -->
     <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
         <h4 class="tw:text-2xl tw:px-2">Listeners</h4>
@@ -81,16 +94,31 @@
             {% end %}
         </tbody>
     </table>
+    {% end%}
+
+
+    {% if isset(clusters) %}
     <!-- Clusters -->
     <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
         <h4 class="tw:text-2xl tw:px-2">Clusters</h4>
 
-        {% if nodeId %}
+        {% if nodeId && !adminAddr %}
         <div class="tw:flex tw:items-center tw:gap-1">
             <a href="/AddCluster/{% nodeId %}" class="cp-button primary tw:font-light">
                 <i class="bi bi-cloud-plus">&nbsp;</i>Add Cluster
             </a>
             <a href="/upstream-list/{% nodeId %}" class="cp-button primary tw:font-light">
+                <i class="bi bi-view-list">&nbsp;</i>Upstreams
+            </a>
+        </div>
+        {% end %}
+
+        {% if nodeId && adminAddr %}
+        <div class="tw:flex tw:items-center tw:gap-1">
+            <a href="/AddCluster/{% nodeId %}?admin-addr={% adminAddr %}" class="cp-button primary tw:font-light">
+                <i class="bi bi-cloud-plus">&nbsp;</i>Add Cluster
+            </a>
+            <a href="/upstream-list/{% nodeId %}?admin-addr={% adminAddr %}" class="cp-button primary tw:font-light">
                 <i class="bi bi-view-list">&nbsp;</i>Upstreams
             </a>
         </div>
@@ -185,7 +213,9 @@
         {% end %}
         </tbody>
     </table>
+    {% end%}
 
+    {% if isset(routers) %}
     <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
         <h4 class="tw:text-2xl tw:px-2">Routes</h4>
 
@@ -279,6 +309,7 @@
         {% end %}
         </tbody>
     </table>
+    {% end %}
 </div>
 {% end %}
 

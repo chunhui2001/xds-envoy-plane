@@ -1,56 +1,3 @@
-temp = `
-<div class="tw:space-y-1 ip-config">
-  <div class="tw:flex">
-      <div>
-          <label for="envoy_lb_role-{{ id }}" class="cp-label" style="margin-bottom: 4px;">Envoy LB Role</label>
-          <select id="envoy_lb_role-{{ id }}" name="envoy_lb_role-{{ id }}" class="cp-input">
-            <option value="normal">NORMAL(默认)</option>
-            <option value="internal">INTERNAL(对内)</option>
-            <option value="external">EXTERNAL(对外)</option>
-          </select>
-      </div>
-      <div class=" tw:flex-1">
-          <label for="ip_address-{{ id }}" class="cp-label" style="margin-bottom: 4px;">IP Address OR 域名</label>
-          <input id="ip_address-{{ id }}" name="ip_configs['{{ id }}'][ip_address]" type="text" class="cp-input tw:flex-1 ip_address"
-              data-count="true"
-              data-max="50"
-              aria-describedby="ip_address{{ id }}-counter"
-              placeholder="请输入IP地址" />
-      </div>
-  </div>
-
-  <div class="cp-text-validate">
-      <div id="ip_address-{{ id }}_validate_container" class="cp-text-error"></div>
-      <div id="ip_address{{ id }}-counter" class="char-counter ok" aria-live="polite">0/50</div>
-  </div>
-</div>
-
-<div class="tw:space-y-1 ip-config">
-    <label for="port_value-{{ id }}" class="cp-label">PortValue</label>
-    <div class="tw:flex tw:justify-around tw:items-center tw:space-x-2">
-      <div class="tw:w-full">
-        <div class="tw:items-center tw:space-x-2">
-          <input id="port_value-{{ id }}" name="ip_configs['{{ id }}'][port_value]" type="text" class="cp-input"
-          data-count="true"
-          maxlength="50"
-          aria-describedby="port_value{{ id }}-counter"
-          placeholder="请输入端口" />
-        </div>
-
-        <div class="cp-text-validate">
-            <div id="port_value-{{ id }}_validate_container" class="cp-text-error"></div>
-            <div id="port_value{{ id }}-counter" class="char-counter ok" aria-live="polite">0/50</div>
-        </div>
-      </div>
-      <div>
-        <i class="bi bi-dash-square-dotted remove_endpoint_span" data-index='{{ id }}'></i>
-        <div>
-          &nbsp;
-        </div>
-      </div>
-    </div>
-</div>`
-
 // 使用示例
 const add_cluster_validation = new JustValidateManager("#add_cluster_form", {
     errorFieldCssClass: "is-invalid",
@@ -260,26 +207,36 @@ $("#add_cluster_form").on('submit', async (event) =>  {
       return;
     }
 
-    alert("成功")
+    window.location.href = getQueryString("clusterName", _form_data.cluster_name);
   }).catch((err) => {
     console.error("Error", err)
   });
 });
 
+function addEndpoint(_endpoint) {
+  var index = uuid();
+  var htmlString = render(getTmpl('__tmpl'), { id: index, edpt: _endpoint ? _endpoint : {"host": "", "port": "", "lb_role": ""} });
+  var $dom = $(htmlString);
+
+  $('.ip-config:last').after($dom);
+
+  add_ip_address_validation(index);
+  add_port_value_validation(index);
+
+  initChoices("#add_cluster_form", "#envoy_lb_role-" + index);
+
+  window.initCharCounters(document);
+}
+
 $(function () {
+  if (typeof (__cluster_endpoints) !== "undefined") {
+    for (var i = 0; i < __cluster_endpoints.length; i++) {
+      addEndpoint(__cluster_endpoints[i]);
+    }
+  }
+
   $('#add_cluster_form').on('click', '#add_endpoint_span', function (e) {
-    var index = uuid();
-    var htmlString = render(temp, { id: index });
-    var $dom = $(htmlString);
-
-    $('.ip-config:last').after($dom);
-
-    add_ip_address_validation(index);
-    add_port_value_validation(index);
-
-    initChoices("#add_cluster_form", "#envoy_lb_role-" + index);
-
-    window.initCharCounters(document);
+    addEndpoint();
   });
 
   // jQuery 事件委托

@@ -2,6 +2,7 @@
 
 INSERT INTO t_clusters
 (
+    f_tenant_id,
     f_cluster_name,
     f_service_name,
     f_protocol,
@@ -15,6 +16,7 @@ INSERT INTO t_clusters
 )
 VALUES
 (
+    {{ sql_bind .tenant_id $CTX }},
     {{ sql_bind .cluster_name $CTX }},
     {{ sql_bind .service_name $CTX }},
     {{ sql_bind .protocol $CTX }},

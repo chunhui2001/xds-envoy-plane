@@ -109,3 +109,40 @@ type AccessLogVo struct {
 	RX                  string
 	TX                  string
 }
+
+// ServerInfo 对应整个 JSON 结构
+type ServerInfo struct {
+	Version            string   `json:"version"`
+	State              string   `json:"state"`
+	UptimeCurrentEpoch string   `json:"uptime_current_epoch"`
+	UptimeAllEpochs    string   `json:"uptime_all_epochs"`
+	HotRestartVersion  string   `json:"hot_restart_version"`
+	Node               NodeInfo `json:"node"`
+}
+
+// NodeInfo 对应 node 字段
+type NodeInfo struct {
+	ID       string         `json:"id"`
+	Cluster  string         `json:"cluster"`
+	Metadata map[string]any `json:"metadata"`
+	Locality struct {
+		Region  string `json:"region"`
+		Zone    string `json:"zone"`
+		SubZone string `json:"sub_zone"`
+	} `json:"locality"`
+	UserAgentName         string                `json:"user_agent_name"`
+	UserAgentBuildVersion UserAgentBuildVersion `json:"user_agent_build_version"`
+	ClientFeatures        []any                 `json:"client_features"`
+	ListeningAddresses    []any                 `json:"listening_addresses"`
+	DynamicParameters     map[string]any        `json:"dynamic_parameters"`
+}
+
+// UserAgentBuildVersion 对应 user_agent_build_version 字段
+type UserAgentBuildVersion struct {
+	Metadata map[string]any `json:"metadata"`
+	Version  struct {
+		MajorNumber int `json:"major_number"`
+		MinorNumber int `json:"minor_number"`
+		Patch       int `json:"patch"`
+	} `json:"version"`
+}

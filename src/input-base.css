@@ -1,3 +1,4 @@
+
 @layer components {
     .cp-label {
         @apply tw:block tw:text-sm tw:font-stretch-100% tw:ml-1 tw:text-gray-500;
@@ -10,6 +11,11 @@
     .bi {
         @apply tw:cursor-pointer;
     }
+
+}
+
+.ts-control input {
+    @apply tw:placeholder-[rgba(0,0,0,0.3)]
 }
 
 /** customer: BUTTON; **/

@@ -5,5 +5,6 @@ select
 from
     t_routes
 where
+    f_tenant_id={{ sql_bind .tenant_id $CTX }} and
     f_route_name={{ sql_bind .route_name $CTX }}
 ;
