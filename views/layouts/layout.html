@@ -19,6 +19,13 @@
                 return _.unescape(c);
             });
 
+            Handlebars.registerHelper("or", function () {
+              const args = Array.from(arguments);
+              args.pop(); // 删除 Handlebars 的 options 参数
+
+              return args.some(Boolean);
+            });
+
             Handlebars.registerHelper('isEqual', function(value1, value2, options) {
                 return value1 == value2;
             });
@@ -109,6 +116,7 @@
         <script type="text/javascript" src="/RichMedias/choices.js/choices.min.js"></script>
         <script type="text/javascript" src="/RichMedias/tom-select/tom-select-2.4.3.complete.js"></script>
         <script type="text/javascript" src="/RichMedias/tom-select/bootstrap-autocomplete.min.js"></script>
+        <script type="text/javascript" src="/RichMedias/vendor/ag-grid-community-34.2.0.min.js"></script>
 
     </body>
     <script type="text/javascript">

@@ -6,13 +6,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
 
+	"xds-envoy-plane/core"
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/entities"
 	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/request"
 	"xds-envoy-plane/records"
-	"xds-envoy-plane/xds_builder"
-	"xds-envoy-plane/xds_server"
 
 	"xds-envoy-plane/requester"
 	"xds-envoy-plane/service"
@@ -50,7 +49,7 @@ func AddListenerForm(c *request.Context) {
 	)
 }
 
-func AddListenerPost(c *request.Context, x *xds_server.SotwServer) {
+func AddListenerPost(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
 
 	if tenantID == "" {
@@ -67,8 +66,8 @@ func AddListenerPost(c *request.Context, x *xds_server.SotwServer) {
 		return
 	}
 
-	if err := service.AddListener(tenantID, payload); err == nil {
-		x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
+	if spec, err := service.AddListener(tenantID, payload); err == nil {
+		x.AddRDsListener(tenantID, spec)
 		c.FlashMessage("Listener 更新成功: '" + payload.Name + "'")
 
 		c.OK(true)
@@ -107,7 +106,7 @@ func AddClusterForm(c *request.Context) {
 	)
 }
 
-func AddClusterPost(c *request.Context, x *xds_server.SotwServer) {
+func AddClusterPost(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
 
 	if tenantID == "" {
@@ -124,8 +123,8 @@ func AddClusterPost(c *request.Context, x *xds_server.SotwServer) {
 		return
 	}
 
-	if _, err := service.AddCluster(tenantID, req); err == nil {
-		x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
+	if cls, edpts, err := service.AddCluster(tenantID, req); err == nil {
+		x.AddCluster(tenantID, cls, edpts...)
 		c.FlashMessage("Cluster 更新成功: '" + req.ClusterName + "'")
 
 		c.OK(true)
@@ -134,7 +133,7 @@ func AddClusterPost(c *request.Context, x *xds_server.SotwServer) {
 	}
 }
 
-func AddRouteForm(c *request.Context, x *xds_server.SotwServer) {
+func AddRouteForm(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
 	currRouteName := c.Query("routeName")
 
@@ -152,7 +151,7 @@ func AddRouteForm(c *request.Context, x *xds_server.SotwServer) {
 		}
 	}
 
-	envoys := x.ListEnvoys()
+	envoys := x.ListNodes()
 
 	if len(envoys) == 0 {
 		c.Failc(400, "%s", "稍后在试试..")
@@ -160,7 +159,7 @@ func AddRouteForm(c *request.Context, x *xds_server.SotwServer) {
 		return
 	}
 
-	var envoy *entities.EnvoyInfo = nil
+	var envoy *core.NodeInfo = nil
 
 	for _, item := range envoys {
 		if item.NodeID == tenantID {
@@ -209,7 +208,7 @@ func AddRouteForm(c *request.Context, x *xds_server.SotwServer) {
 	)
 }
 
-func AddRoutePost(c *request.Context, x *xds_server.SotwServer) {
+func AddRoutePost(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
 
 	if tenantID == "" {
@@ -226,18 +225,20 @@ func AddRoutePost(c *request.Context, x *xds_server.SotwServer) {
 		return
 	}
 
-	if _, _, err := service.AddRoute(tenantID, req); err != nil {
+	if _routeName, spec, err := service.AddRoute(tenantID, req); err != nil {
 		c.Failc(500, "%+v", err)
 
 		return
-	}
+	} else {
 
-	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
+		x.AddRoute(tenantID, _routeName, spec...)
+		c.FlashMessage("Route 更新成功: '" + _routeName + "'")
+	}
 
 	c.OK(true)
 }
 
-func Upstreams(c *request.Context, envoys []entities.EnvoyInfo) {
+func Upstreams(c *request.Context, envoys []core.NodeInfo) {
 	tenantID := c.Param("tenantID")
 
 	if tenantID == "" {
@@ -248,10 +249,10 @@ func Upstreams(c *request.Context, envoys []entities.EnvoyInfo) {
 
 	clusters := make([]entities.ClusterStatus, 0)
 
-	var envoy *entities.EnvoyInfo = nil
+	var envoy *core.NodeInfo = nil
 
 	for _, node := range envoys {
-		if node.NodeID == tenantID {
+		if node.TenantID == tenantID {
 			envoy = &node
 
 			break

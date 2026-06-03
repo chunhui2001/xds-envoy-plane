@@ -14,6 +14,13 @@ BS_VERSION  ?=5.3.8
 
 .PHONY: logs
 
+envoy_run_sotw:
+	envoy --concurrency 2 -c ./config/bootstrap-envoy-xds.yaml --log-level info
+	@#envoy --concurrency 1 -c ./config/bootstrap-envoy-docker.yaml --log-level info
+
+envoy_run_delta:
+	envoy --concurrency 1 -c ./config/bootstrap-delta-ads.yaml --log-level info
+
 scss:
 	@#https://choices-js.github.io/Choices/
 	@#cp ./node_modules/choices.js/public/assets/styles/choices.min.css ./RichMedias/choices.js/
@@ -60,10 +67,10 @@ fmt:
 	go fmt ./...
 
 run: fmt
-	HTTPS_PROXY=http://127.0.0.1:7897 HTTP_PROXY=http://127.0.0.1:7897 TZ=$(zone) go run -trimpath . -c ./config/bootstrap.yaml
+	TZ=$(zone) go run -trimpath . -c ./config/bootstrap.yaml
 
 Built1:
-	HTTPS_PROXY=http://127.0.0.1:7897 HTTP_PROXY=http://127.0.0.1:7897 env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-darwin-amd64 ./main.go
+	env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-darwin-amd64 ./main.go
 
 Built2:
 	env GOOS=linux  GOARCH=amd64 CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-linux-amd64 ./main.go
@@ -88,11 +95,6 @@ serve:
 lsof:
 	@#netstat -anv | grep $(p)
 	lsof -i tcp:$(p)
-
-envoy_run:
-	# envoy --concurrency 4 -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.2/envoy-xds.yaml --log-level info
-	envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.38.0/envoy-xds.yaml --log-level info
-	@#envoy -c ~/workspace/docker-image/debian13/debian13.envoy-1.37.0/envoy-xds-docker.yaml --log-level info
 
 ngrok_run:
 	ngrok start --config=./ngrok.yml xds_plane

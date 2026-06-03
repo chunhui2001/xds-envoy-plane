@@ -2,15 +2,14 @@ package api
 
 import (
 	"context"
+	"xds-envoy-plane/core"
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/request"
 	"xds-envoy-plane/requester"
 	"xds-envoy-plane/service"
-	"xds-envoy-plane/xds_builder"
-	"xds-envoy-plane/xds_server"
 )
 
-func PushChanged(c *request.Context, x *xds_server.SotwServer) {
+func PushChanged(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
 
 	if tenantID == "" {
@@ -19,12 +18,12 @@ func PushChanged(c *request.Context, x *xds_server.SotwServer) {
 		return
 	}
 
-	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
+	x.PushSnapshot(tenantID)
 
 	c.OK(true)
 }
 
-func AddListener(c *request.Context, x *xds_server.SotwServer) {
+func AddListener(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
 
 	if tenantID == "" {
@@ -41,7 +40,7 @@ func AddListener(c *request.Context, x *xds_server.SotwServer) {
 		return
 	}
 
-	if err := service.AddListener(tenantID, payload); err == nil {
+	if _, err := service.AddListener(tenantID, payload); err == nil {
 
 		c.OK(true)
 	} else {
@@ -49,7 +48,7 @@ func AddListener(c *request.Context, x *xds_server.SotwServer) {
 	}
 }
 
-func AddCluster(c *request.Context, x *xds_server.SotwServer) {
+func AddCluster(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
 
 	if tenantID == "" {
@@ -66,7 +65,7 @@ func AddCluster(c *request.Context, x *xds_server.SotwServer) {
 		return
 	}
 
-	if _, err := service.AddCluster(tenantID, req); err == nil {
+	if _, _, err := service.AddCluster(tenantID, req); err == nil {
 
 		c.OK(true)
 	} else {

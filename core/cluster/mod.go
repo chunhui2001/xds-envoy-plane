@@ -127,7 +127,6 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 				ConfigSourceSpecifier: &corev3.ConfigSource_Ads{},
 			},
 		}
-
 	}
 
 	// subset LB 什么时候才生效, 必须同时满足：

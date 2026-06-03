@@ -3,6 +3,8 @@ package xds_server
 import (
 	"fmt"
 	"net"
+	"xds-envoy-plane/core"
+	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/logx"
 
 	als "github.com/envoyproxy/go-control-plane/envoy/service/accesslog/v3"
@@ -10,25 +12,38 @@ import (
 	discovery "github.com/envoyproxy/go-control-plane/envoy/service/discovery/v3"
 	extprocv3 "github.com/envoyproxy/go-control-plane/envoy/service/ext_proc/v3"
 	rls "github.com/envoyproxy/go-control-plane/envoy/service/ratelimit/v3"
-	server "github.com/envoyproxy/go-control-plane/pkg/server/v3"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )
 
 // Run 启动 gRPC 服务
-func Run(port int, srv server.Server, _type string) {
+func RunGRPC() core.ADSServer {
+	_conf := conf.Conf.Server
+	port := conf.Conf.Server.XdsServerPort
+	_type := _conf.ServerMode
+
+	var srv core.ADSServer
+
+	if _conf.ServerMode == "sotw" {
+		srv = NewSotwServer()
+	} else {
+		srv = NewDeltaServer()
+	}
+
 	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", +port))
 
 	if err != nil {
 		logx.Fatalf("failed to listen: Port=%d, Error=%v", port, err)
 	}
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(
+		grpc.MaxConcurrentStreams(1000),
+	)
 
 	// ADS = Aggregated Discovery Service
 	// ADS = Envoy 只连一个 gRPC 服务，就能拿到所有 xDS（LDS / RDS / CDS / EDS）
-	discovery.RegisterAggregatedDiscoveryServiceServer(grpcServer, srv)
+	discovery.RegisterAggregatedDiscoveryServiceServer(grpcServer, srv.GetServer())
 
 	// access log service
 	als.RegisterAccessLogServiceServer(grpcServer, NewAccessLogServer(port))
@@ -46,7 +61,11 @@ func Run(port int, srv server.Server, _type string) {
 
 	logx.Infof("🖥️  [%s] xDS gRPC server running at :%d", _type, port)
 
-	if err := grpcServer.Serve(lis); err != nil {
-		logx.Fatalf("failed to serve: %v", err)
-	}
+	go func() {
+		if err := grpcServer.Serve(lis); err != nil {
+			logx.Fatalf("failed to serve: %v", err)
+		}
+	}()
+
+	return srv
 }

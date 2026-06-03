@@ -14,13 +14,14 @@ import (
 	clusterv3 "github.com/envoyproxy/go-control-plane/envoy/config/cluster/v3"
 	endpointv3 "github.com/envoyproxy/go-control-plane/envoy/config/endpoint/v3"
 
+	"xds-envoy-plane/core"
 	"xds-envoy-plane/entities"
 	"xds-envoy-plane/pkg/httpx"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/utils"
 )
 
-func QueryMetadata(server string) (*entities.EnvoyInfo, error) {
+func QueryMetadata(server string) (*core.NodeInfo, error) {
 	aprUrl := fmt.Sprintf("http://%s", server)
 	resp, err := http.Get(aprUrl + "/server_info")
 
@@ -45,7 +46,7 @@ func QueryMetadata(server string) (*entities.EnvoyInfo, error) {
 
 	_version := _info.Node.UserAgentBuildVersion.Version
 
-	info := &entities.EnvoyInfo{
+	info := &core.NodeInfo{
 		NodeID:     _info.Node.ID,
 		AdminAddr:  server,
 		ServerAddr: fmt.Sprintf("%s:%.0f", _info.Node.Metadata["server_host"], _info.Node.Metadata["server_port"]),

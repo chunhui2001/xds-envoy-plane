@@ -9,6 +9,8 @@ logger:
   log_file_max_age: 30 # day
 
 server:
+  # server_mode: sotw
+  server_mode: delta
   xds_server_port: 18100
   xds_plane_port: 8000
   shadow_server_port: 16374

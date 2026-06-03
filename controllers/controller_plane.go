@@ -6,18 +6,26 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"xds-envoy-plane/core"
 	"xds-envoy-plane/entities"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/request"
 	"xds-envoy-plane/service"
 )
 
-func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
+func PlaneIndex(c *request.Context, x core.ADSServer) {
 	adminAddr := c.Query("admin-addr")
 	clusters := make([]entities.ClusterStatus, 0)
 	nodeId := ""
+	tenantID := ""
 
-	var envoy *entities.EnvoyInfo = nil
+	envoys := make([]core.NodeInfo, 0)
+
+	if x != nil {
+		envoys = x.ListNodes()
+	}
+
+	var envoy *core.NodeInfo = nil
 
 	if adminAddr != "" {
 		var err error
@@ -26,8 +34,9 @@ func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
 		if err != nil {
 			logx.Errorf("Error: %+v", err)
 		} else {
-			envoys = []entities.EnvoyInfo{*envoy}
+			envoys = []core.NodeInfo{*envoy}
 			nodeId = envoy.NodeID
+			tenantID = envoy.TenantID
 		}
 	} else {
 		if len(envoys) == 0 || !envoys[0].Connected {
@@ -38,6 +47,7 @@ func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
 					"adminAddr": strings.TrimSpace(adminAddr),
 					"envoys":    envoys,
 					"nodeId":    nodeId,
+					"tenantID":  tenantID,
 				},
 			)
 
@@ -45,6 +55,7 @@ func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
 		}
 
 		nodeId = envoys[0].NodeID
+		tenantID = envoys[0].TenantID
 
 		for _, node := range envoys {
 			if node.NodeID == nodeId {
@@ -63,6 +74,7 @@ func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
 				"adminAddr": strings.TrimSpace(adminAddr),
 				"envoys":    envoys,
 				"nodeId":    nodeId,
+				"tenantID":  tenantID,
 			},
 		)
 
@@ -81,6 +93,7 @@ func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
 				"adminAddr": strings.TrimSpace(adminAddr),
 				"envoys":    envoys,
 				"nodeId":    nodeId,
+				"tenantID":  tenantID,
 			},
 		)
 
@@ -99,6 +112,7 @@ func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
 				"adminAddr": strings.TrimSpace(adminAddr),
 				"envoys":    envoys,
 				"nodeId":    nodeId,
+				"tenantID":  tenantID,
 				"clusters":  clusters,
 			},
 		)
@@ -145,6 +159,7 @@ func PlaneIndex(c *request.Context, envoys []entities.EnvoyInfo) {
 			"adminAddr": strings.TrimSpace(adminAddr),
 			"envoys":    envoys,
 			"nodeId":    nodeId,
+			"tenantID":  tenantID,
 			"clusters":  clusters,
 			"listeners": listeners,
 			"routers":   routers,

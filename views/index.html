@@ -15,6 +15,7 @@
 
     <form action="/" method="get" class="tw:flex tw:mb-8">
         <input id="admin-addr" name="admin-addr" type="text" class="cp-input"
+            autocomplete="off"
             style="border-top-right-radius: 0;
                 border-bottom-right-radius: 0;
                 border-right: 0;"
@@ -27,36 +28,54 @@
 
     <!-- Tenants -->
     <div class="tw:flex tw:justify-between tw:mb-2 tw:mt-4">
-        <h4 class="tw:text-2xl tw:px-2">Tenants</h4>
+        <h4 class="tw:text-2xl tw:px-2">Nodes</h4>
     </div>
     <table class="cp-table">
-        <thead class="cp-thead">
+        <thead>
             <tr>
-                <th class="cp-th tw:w-8 tw:text-center">NO.</th>
-                <th class="cp-th">NodeID</th>
-                <th class="cp-th">ServerAddr</th>
-                <th class="cp-th">BuildVersion</th>
-                <th class="cp-th">Region</th>
-                <th class="cp-th">Zone</th>
-                <th class="cp-th">SubZone</th>
-                <th class="cp-th">AdminAddr</th>
-                <th class="cp-th">Connected</th>
-                <th class="cp-th">LastSeen</th>
+                <th class="tw:w-8 tw:text-center">NO.</th>
+                <th class="">TenantID</th>
+                <th class="">NodeID</th>
+                <th class="">BuildVersion</th>
+                <th class="">Connected</th>
+                <th class="">Server</th>
+                <!--<th class="">Region</th>-->
+                <!--<th class="">Zone</th>-->
+                <!--<th class="">SubZone</th>-->
+                <th class="">Admin</th>
+                <!--<th class="">LastSeen</th>-->
+                <th class="">控制面</th>
+                <th class="">gRPC</th>
             </tr>
         </thead>
-        <tbody class="cp-tbody">
+        <tbody>
             {% range index, value := envoys %}
-            <tr class="cp-tr">
-                <td class="cp-td tw:text-center">{% index + 1 %}</td>
-                <td class="cp-td">{% value.NodeID %}</td>
-                <td class="cp-td">{% value.ServerAddr %}</td>
-                <td class="cp-td">{% value.BuildVersion %}</td>
-                <td class="cp-td">{% value.Region %}</td>
-                <td class="cp-td">{% value.Zone %}</td>
-                <td class="cp-td">{% value.SubZone %}</td>
-                <td class="cp-td">{% value.AdminAddr %}</td>
-                <td class="cp-td">{% value.Connected %}</td>
-                <td class="cp-td">{% formatDate(value.LastSeen) %}</td>
+            <tr>
+                <td class="tw:text-center tw:align-top">{% index + 1 %}</td>
+                <td class="tw:align-top">{% value.TenantID %}</td>
+                <td class="tw:align-top">{% value.NodeID %}</td>
+                <td class="tw:align-top">{% value.BuildVersion %}</td>
+                <td class="tw:align-top">{% value.Connected %}</td>
+                <td class="tw:align-top">
+                    {% value.ServerListener(value.ListenersInside) %}<br />
+                    {% value.ServerListener(value.ListenersOutside) %}
+                </td>
+                <!--<td class="">{% value.Region %}</td>-->
+                <!--<td class="">{% value.Zone %}</td>-->
+                <!--<td class="">{% value.SubZone %}</td>-->
+                <td class="tw:align-top">
+                    {% value.AdminListener(value.ListenersInside) %}<br />
+                    {% value.AdminListener(value.ListenersOutside) %}
+                </td>
+                <!--<td class="">{% formatDate(value.LastSeen) %}</td>-->
+                <td class="tw:align-top">
+                    {% value.PlaneListener(value.ListenersInside) %}<br />
+                    {% value.PlaneListener(value.ListenersOutside) %}
+                </td>
+                <td class="tw:align-top">
+                    {% value.GrpcListener(value.ListenersInside) %}<br />
+                    {% value.GrpcListener(value.ListenersOutside) %}
+                </td>
             </tr>
             {% end %}
         </tbody>
@@ -68,34 +87,33 @@
         <h4 class="tw:text-2xl tw:px-2">Listeners</h4>
         <div class="tw:flex tw:items-center tw:gap-1">
             {% if nodeId %}
-            <a href="/AddListener/{% nodeId %}" class="cp-button primary tw:font-light">Add Listener</a>
+            <a href="/AddListener/{% tenantID %}" class="cp-button primary tw:font-light">Add Listener</a>
             {% end %}
         </div>
     </div>
     <table class="cp-table">
-        <thead class="cp-thead">
+        <thead>
             <tr>
-                <th class="cp-th tw:w-8 tw:text-center">NO.</th>
-                <th class="cp-th">Listener Name</th>
-                <th class="cp-th">Socket Address</th>
-                <th class="cp-th">Listerer Type</th>
-                <th class="cp-th">Route Config</th>
+                <th class="tw:w-8 tw:text-center">NO.</th>
+                <th class="">Listener Name</th>
+                <th class="">Socket Address</th>
+                <th class="">Listerer Type</th>
+                <th class="">Route Config</th>
             </tr>
         </thead>
-        <tbody class="cp-tbody">
+        <tbody>
             {% range index, value := listeners %}
-            <tr class="cp-tr">
-                <td class="cp-td tw:text-center">{% index + 1 %}</td>
-                <td class="cp-td">{% value.ListenerName %}</td>
-                <td class="cp-td">{% value.SocketAddress %}</td>
-                <td class="cp-td">{% value.ListererType %}</td>
-                <td class="cp-td">{% value.RouteNames %}</td>
+            <tr>
+                <td class="tw:text-center">{% index + 1 %}</td>
+                <td class="">{% value.ListenerName %}</td>
+                <td class="">{% value.SocketAddress %}</td>
+                <td class="">{% value.ListererType %}</td>
+                <td class="">{% value.RouteNames %}</td>
             </tr>
             {% end %}
         </tbody>
     </table>
     {% end%}
-
 
     {% if isset(clusters) %}
     <!-- Clusters -->
@@ -104,10 +122,10 @@
 
         {% if nodeId && !adminAddr %}
         <div class="tw:flex tw:items-center tw:gap-1">
-            <a href="/AddCluster/{% nodeId %}" class="cp-button primary tw:font-light">
+            <a href="/AddCluster/{% tenantID %}" class="cp-button primary tw:font-light">
                 <i class="bi bi-cloud-plus">&nbsp;</i>Add Cluster
             </a>
-            <a href="/upstream-list/{% nodeId %}" class="cp-button primary tw:font-light">
+            <a href="/upstream-list/{% tenantID %}" class="cp-button primary tw:font-light">
                 <i class="bi bi-view-list">&nbsp;</i>Upstreams
             </a>
         </div>
@@ -126,36 +144,36 @@
     </div>
 
     <table class="cp-table">
-        <thead class="cp-thead">
+        <thead class="ead">
             <tr>
-                <th class="cp-th tw:w-8 tw:text-center">NO.</th>
-                <th class="cp-th">Cluster Name</th>
-                <th class="cp-th">Service Name</th>
-                <th class="cp-th">Type</th>
-                <th class="cp-th">Up Streams</th>
+                <th class=" tw:w-8 tw:text-center">NO.</th>
+                <th class="">Cluster Name</th>
+                <th class="">Service Name</th>
+                <th class="">Type</th>
+                <th class="">Up Streams</th>
             </tr>
         </thead>
 
         <tbody class="cp-tbody">
         {% range index, value := clusters %}
             <tr class="cp-tr">
-                <td class="cp-td tw:text-center" style="vertical-align: top;">
+                <td class="tw:text-center">
                     {%- index + 1 -%}
                 </td>
 
-                <td class="cp-td" style="vertical-align: top;">
+                <td class="">
                     {%- value.Name -%}
                 </td>
 
-                <td class="cp-td" style="vertical-align: top;">
-                    {%- if isset(value.ServiceName) -%}
+                <td class="">
+                    {%- if isset(value.ServiceName) && value.ServiceName != "" -%}
                         {%- value.ServiceName -%}
                     {%- else -%}
                         --
                     {%- end -%}
                 </td>
 
-                <td class="cp-td" style="vertical-align: top;">
+                <td class="">
                     {%- if isset(value.ClusterType) -%}
                         {%- value.ClusterType -%}
                     {%- else -%}
@@ -163,20 +181,20 @@
                     {%- end -%}
                 </td>
 
-                <td class="cp-td">
+                <td class="">
                     <span class="tw:flex tw:flex-col tw:gap-1">
                     {%- range i, val := value.HostStatuses -%}
                     {%- if i == 0 -%}
                     {%- hs := val.HealthStatus %}
                         <span class="tw:inline-flex tw:items-stretch tw:w-fit tw:rounded-sm tw:overflow-hidden">
                             <!-- protocol -->
-                            <span class="tw:leading-none tw:bg-fuchsia-800 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light">
+                            <span class="tw:leading-none tw:bg-fuchsia-800 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:flex tw:justify-center tw:items-center">
                                 {% val.Protocal %}://
                             </span>
 
                             <!-- hostname -->
                             {% if ( value.ClusterType == "STRICT_DNS") or ( value.ClusterType == "LOGICAL_DNS") -%}
-                            <span class="tw:leading-none tw:bg-fuchsia-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light">
+                            <span class="tw:leading-none tw:bg-fuchsia-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:flex tw:justify-center tw:items-center">
                                 {% if isset(val.Hostname) -%}
                                     {%- val.Hostname -%}
                                 {%- else -%}
@@ -185,23 +203,23 @@
                             </span>
                             {% end %}
                             <!-- address -->
-                            <span class="tw:leading-none tw:bg-sky-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light">
+                            <span class="tw:leading-none tw:bg-sky-600 tw:px-1 tw:py-1 tw:text-white tw:text-sm tw:font-light tw:flex tw:justify-center tw:items-center">
                                 {% val.Address.SocketAddress.Address -%}:
                                 {%- val.Address.SocketAddress.PortValue %}
                             </span>
 
                             <!-- health -->
                             {%- if hs.FailedActiveHealthCheck %}
-                            <span class="tw:bg-rose-700 tw:px-1 tw:py-1 tw:text-white tw:text-xs">FAILED</span>
+                            <span class="tw:bg-rose-700 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:flex tw:justify-center tw:items-center">FAILED</span>
                             {% else if hs.EdsHealthStatus == "UNHEALTHY" %}
-                            <span class="tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs">UNHEALTHY</span>
+                            <span class="tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:flex tw:justify-center tw:items-center">UNHEALTHY</span>
                             {% else if hs.EdsHealthStatus == "HEALTHY" %}
-                            <span class="tw:bg-emerald-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs">HEALTHY</span>
+                            <span class="tw:bg-emerald-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:flex tw:justify-center tw:items-center">HEALTHY</span>
                             {% else %}
-                            <span class="tw:bg-gray-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs">UNKNOWN</span>
+                            <span class="tw:bg-gray-500 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:flex tw:justify-center tw:items-center">UNKNOWN</span>
                             {% end %}
                             <!-- count -->
-                            <span class="tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-mono">
+                            <span class="tw:bg-amber-600 tw:px-1 tw:py-1 tw:text-white tw:text-xs tw:font-mono tw:flex tw:justify-center tw:items-center">
                             {%- len(value.HostStatuses) -%}
                             </span>
                         </span>
@@ -221,7 +239,7 @@
 
         {% if nodeId %}
         <div class="tw:flex tw:items-center tw:gap-1">
-            <a href="/AddRoute/{% nodeId %}" class="cp-button primary tw:font-light">
+            <a href="/AddRoute/{% tenantID %}" class="cp-button primary tw:font-light">
                 Add Route
             </a>
         </div>
@@ -229,36 +247,36 @@
     </div>
 
     <table class="cp-table">
-        <thead class="cp-thead">
+        <thead class="">
             <tr>
-                <th class="cp-th tw:w-8 tw:text-center">NO.</th>
-                <th class="cp-th">Listener Name</th>
-                <th class="cp-th">Listener Address</th>
-                <th class="cp-th">Cluster</th>
-                <th class="cp-th">Route Name</th>
-                <th class="cp-th">Match</th>
-                <th class="cp-th">Rewrite</th>
+                <th class=" tw:w-8 tw:text-center">NO.</th>
+                <th class="">Listener Name</th>
+                <th class="">Listener Address</th>
+                <th class="">Cluster</th>
+                <th class="">Route Name</th>
+                <th class="">Match</th>
+                <th class="">Rewrite</th>
             </tr>
         </thead>
 
-        <tbody class="cp-tbody">
+        <tbody>
         {% range index, router := routers %}
-            <tr class="cp-tr">
+            <tr>
 
-                <td class="cp-td tw:text-center">
+                <td class="tw:text-center tw:align-top">
                     {% index + 1 %}
                 </td>
 
-                <td class="cp-td">
+                <td class="tw:align-top">
                     {% router.ListenerName %}
                 </td>
 
-                <td class="cp-td">
+                <td class="tw:align-top">
                     {% router.ListenerAddress %}
                 </td>
 
                 <!-- Cluster -->
-                <td class="cp-td">
+                <td class="tw:align-top">
                     {% range vhIndex, vh := router.VirtualHosts %}
                         {% range rIndex, route := vh.Routes %}
                             {% if route.Route and route.Route.Cluster %}
@@ -271,12 +289,12 @@
                 </td>
 
                 <!-- Route Name -->
-                <td class="cp-td">
+                <td class="tw:align-top">
                     {% router.Name %}
                 </td>
 
                 <!-- Match -->
-                <td class="cp-td">
+                <td class="tw:align-top">
                     {% range vhIndex, vh := router.VirtualHosts %}
                         {% range rIndex, route := vh.Routes %}
                             {% if route.Match.Prefix %}
@@ -291,7 +309,7 @@
                 </td>
 
                 <!-- Rewrite -->
-                <td class="cp-td">
+                <td class="tw:align-top">
                     {% range vhIndex, vh := router.VirtualHosts %}
                         {% range rIndex, route := vh.Routes %}
                             {% if route.Route && route.Route.PrefixRewrite %}
@@ -315,6 +333,7 @@
 
 
 {% block scriptBlock() %}
+
 <script type="text/javascript">
 
 </script>

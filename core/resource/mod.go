@@ -1,6 +1,8 @@
 package resource
 
 import (
+	"xds-envoy-plane/core"
+
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 
@@ -13,7 +15,7 @@ import (
 )
 
 type StreamRequest interface {
-	OnStreamRequest(nodeID string) error
+	OnStreamRequest(node *core.NodeInfo) error
 }
 
 func NewResource(name string, version string, src proto.Message) *discovery.Resource {

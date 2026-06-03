@@ -6,22 +6,22 @@ import (
 
 	"xds-envoy-plane/api"
 	"xds-envoy-plane/controllers"
-	"xds-envoy-plane/xds_server"
+	"xds-envoy-plane/core"
 
 	"xds-envoy-plane/pkg/gind"
 	"xds-envoy-plane/pkg/request"
 )
 
 // runHTTPServer 提供控制面 HTTP API，用于动态推送 snapshot
-func RunHTTPServer(port int, x *xds_server.SotwServer) {
+func RunHTTPServer(port int, x core.ADSServer) {
 	r := gind.NewGin()
 
 	r.GET("/", func(c *request.Context) {
-		controllers.PlaneIndex(c, x.ListEnvoys())
+		controllers.PlaneIndex(c, x)
 	})
 
 	r.GET("/flash", func(c *request.Context) {
-		controllers.PlaneIndex(c, x.ListEnvoys())
+		controllers.PlaneIndex(c, x)
 	})
 
 	r.GET("/access-log", controllers.AalsList)
@@ -75,7 +75,7 @@ func RunHTTPServer(port int, x *xds_server.SotwServer) {
 	})
 
 	r.GET("/upstream-list/:tenantID", func(c *request.Context) {
-		controllers.Upstreams(c, x.ListEnvoys())
+		controllers.Upstreams(c, x.ListNodes())
 	})
 
 	_port := fmt.Sprintf("0.0.0.0:%d", port)

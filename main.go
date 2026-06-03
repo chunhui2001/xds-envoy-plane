@@ -23,29 +23,18 @@ var urls_external = []string{
 }
 
 var urls_default = []string{
-	"https://mainnet.infura.io/v3/4f26ec4a8ee24e2596112b826b3dba62", // internal
-	"https://mainnet.infura.io/v3/8b5de70d6cdc460e911a3bb141dc1a79", // external
-	"https://mainnet.infura.io/v3/84d4fb302f824d55a53944f40fa8ef18", // internal
-	"https://mainnet.infura.io/v3/8b5de70d6cdc460e911a3bb141dc1a79", // external
+	"https://mainnet.infura.io/v3/4f26ec4a8ee24e2596112b826b3dba62",
+	"https://mainnet.infura.io/v3/8b5de70d6cdc460e911a3bb141dc1a79",
+	"https://mainnet.infura.io/v3/84d4fb302f824d55a53944f40fa8ef18",
+	"https://mainnet.infura.io/v3/8b5de70d6cdc460e911a3bb141dc1a79",
 }
 
-// Envoy config dependency 顺序：
-// Cluster
-// ↓
-// Endpoint
-// ↓
-// Listener
-// ↓
-// Route
-// 确保实现接口
 func main() {
-	// srv := xds_server.NewXdsServer()
-	srv := xds_server.NewSotwServer()
+	srv := xds_server.RunGRPC()
 
-	go xds_server.Run(conf.Conf.Server.XdsServerPort, srv.Server, srv.Type)
+	go xds_server.RunShadowServer(conf.Conf.Server.ShadowServerPort)
 	go servers.RunHealthServer(conf.Conf.Server.HealthServerPort)
 	go servers.RunHTTPServer(conf.Conf.Server.XdsPlanePort, srv)
-	go xds_server.RunShadowServer(conf.Conf.Server.ShadowServerPort)
 	go servers.RunInfuraServer(conf.Conf.Server.InfuraProxyPortInternal, urls_internal)
 	go servers.RunInfuraServer(conf.Conf.Server.InfuraProxyPortExternal, urls_external)
 	go servers.RunInfuraServer(conf.Conf.Server.InfuraProxyPortDefault, urls_default)

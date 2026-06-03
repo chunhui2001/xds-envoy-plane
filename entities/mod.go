@@ -19,8 +19,9 @@ type UserInfo struct {
 }
 
 // 每个 Envoy 的状态
-type EnvoyInfo struct {
+type Connection struct {
 	StreamID     int64
+	TenantID     string
 	NodeID       string
 	ServerAddr   string
 	BuildVersion string

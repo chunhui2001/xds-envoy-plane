@@ -12,6 +12,7 @@ import (
 	resourcev3 "github.com/envoyproxy/go-control-plane/pkg/resource/v3"
 	"google.golang.org/protobuf/proto"
 
+	"xds-envoy-plane/core"
 	"xds-envoy-plane/core/resource"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/utils"
@@ -33,6 +34,13 @@ func NewSotwSnapshotManager(cache cachev3.SnapshotCache) *SotwSnapshotManager {
 
 func getVersion(resource string) (string, string, error) {
 	return "", fmt.Sprintf("%s-%d", resource, time.Now().UTC().UnixNano()), nil
+}
+
+func (m *SotwSnapshotManager) OnStreamRequest(node *core.NodeInfo) error {
+	logx.Infof("📥 OnStreamRequest: TenantID=%s, nodeID=%s, StreamID=%d", node.TenantID, node.NodeID, node.StreamID)
+
+	m.PushSnapshot(xds_builder.ReBuild(node.NodeID))
+	return nil
 }
 
 func (m *SotwSnapshotManager) PushSnapshot(
@@ -138,12 +146,5 @@ func (m *SotwSnapshotManager) PushSnapshot(
 		len(res[resourcev3.RouteType]),
 	)
 
-	return nil
-}
-
-func (m *SotwSnapshotManager) OnStreamRequest(nodeID string) error {
-	logx.Infof("📥 OnClusterRequest: nodeID=%s", nodeID)
-
-	m.PushSnapshot(xds_builder.ReBuild(nodeID))
 	return nil
 }

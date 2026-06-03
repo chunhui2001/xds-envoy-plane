@@ -1,3 +1,6 @@
+# xDS configuration API overview
+https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/operations/dynamic_configuration.html
+
 # How to Get Started with Envoy Proxy
 https://oneuptime.com/blog/post/2026-01-26-envoy-proxy-getting-started/view
 
@@ -23,19 +26,19 @@ Envoy   → 上游 (gRPC)	     h2c（必须）	            gRPC 强制要求
 代理角色定位	    终点代理	                                    链式代理
                 HAProxy 作为边缘代理，Gin 是业务处理的终点。      HAProxy 是边缘代理，Envoy 是中间代理（如服务网格Sidecar）。
 推荐协议	       HTTP/1.1 (强烈建议)	                          h2c (HTTP/2 over TCP) (强烈建议)
-核心原因	       Gin 作为业务应用，追求简单、稳定。                开启 h2c 得不偿失。	
+核心原因	       Gin 作为业务应用，追求简单、稳定。                开启 h2c 得不偿失。
                 HTTP/1.1 在低延迟内网中性能足够，且资源消耗更低。   Envoy 是专业代理，开启 h2c 可实现连接复用，
                                                              大幅减少 HAProxy 与 Envoy 之间的 TCP 连接数，
                                                              有效降低资源开销，提升高并发下的性能。
 性能影响	       正优化：无                                     正优化：显著减少连接数，降低代理层资源消耗，提升整体吞吐量。
                 负优化：开启 h2c 会增加 CPU/内存开销，
-                但性能提升为 0。	
-配置复杂度	       低                                           中 
-                Gin 无需任何特殊配置，保持默认 Run() 即可。	      Envoy 需要配置 codec_type: 
+                但性能提升为 0。
+配置复杂度	       低                                           中
+                Gin 无需任何特殊配置，保持默认 Run() 即可。	      Envoy 需要配置 codec_type:
                                                              AUTO (下游) 和 http2_protocol_options (上游)。
 主要目的	       对外提供 HTTP/HTTPS 服务，                      为服务网格或微服务架构构建高性能、
                将复杂的协议处理（如 TLS、HTTP/2）                低延迟的数据平面，实现更灵活的流量治理。
-               终结在 HAProxy，让 Gin 专注业务。	
+               终结在 HAProxy，让 Gin 专注业务。
 
 
 # 通过反向代理的服务端是否有必要开启 h2c? (Envoy 的上游服务是否有必要开启 h2c)
@@ -97,13 +100,13 @@ Envoy   → 上游 (gRPC)	     h2c（必须）	            gRPC 强制要求
         因此，保持简单高效的 HTTP/1.1 是更优选择。
      -- HAProxy → Envoy（推荐 h2c）：Envoy 作为专业代理，天生为高并发、低延迟而设计，对 HTTP/2 的支持极佳。
         两者之间开启 h2c 可以实现连接复用，大幅减少 HAProxy 与 Envoy 之间的 TCP 连接数，有效降低资源开销，让链路性能更优。
-     
+
   3. 功能与下游能力
      -- HAProxy → Gin：如果只转发普通 HTTP 请求，保持默认的 HTTP/1.1 就足够了。
         Gin 无需关心前端协议，可专注于业务逻辑。
      -- HAProxy → Envoy：Envoy 功能更强，对下游（HAProxy）统一使用 h2c，可以简化其内部连接管理模型。
         同时，这能确保完整的端到端 HTTP/2 特性传递，例如为后续连接 gRPC 后端等场景做好准备。
-  
+
 # Haproxy 怎样开启h2c
 > frontend haproxy_in
 >     bind *:8080
@@ -181,7 +184,7 @@ clusters:
 安全模型	    采用零信任原则，假设网络已受损，任何流量都不可信。	 采用边界防御模型，信任内部网络。
 身份认证需求	必须验证调用方的身份，                          只需验证客户端→代理的身份，代理到后端之间不验证服务身份。
             确保只有授权的服务
-            （如 payment-service）才能访问另一个服务。	
+            （如 payment-service）才能访问另一个服务。
 环境特点	   多租户、多集群的复杂环境，服务数量众多且动态变化。	 单一或少量可信集群，环境相对固定。
 合规要求	   需要满足严格的审计要求，                         只需记录访问日志，对审计颗粒度要求不高。
             必须记录每一次服务间的身份认证和授权信息。
@@ -340,7 +343,7 @@ listeners:
 用途	                 具体说明	                                                典型例子
 内部服务 mTLS 认证	    为微服务、网关、数据库等签发证书，实现服务间双向加密通信	       Envoy 与后端服务之间的 mTLS
 私有域名/内网 IP 证书	   公共 CA 不签发的内部域名（如 .local、.internal）            https://mysql-master.db.internal
-                      或 IP 地址，内部 CA 可以签	                                
+                      或 IP 地址，内部 CA 可以签
 短期证书自动轮换	       签发几小时甚至几分钟就过期的证书，动态轮换，极大降低泄露风险	    SPIRE 颁发的 SVID 凭证
 统一身份管理与审计	      集中管理所有内部服务的身份，并记录谁什么时候申请了什么证书	      合规审计要求
 
@@ -432,3 +435,28 @@ Tornjak Frontend	Web UI	       基于 React 的前端界面，用户通过浏览
 > 可以从 GitHub Release 页面下载预编译二进制：https://github.com/spiffe/tornjak/releases
 > 需要手动配置 Tornjak Backend 连接 SPIRE Server 的地址
 > 部署完成后，通过浏览器访问 Tornjak Frontend 暴露的地址（通常是 http://<节点IP>:3000）即可使用 Web 界面。
+
+
+对应 Delta xDS。DeltaCache
+
+go-control-plane 提供：
+    cache.NewSnapshotCache()
+
+或者较新的：
+    cache.NewMuxCache()
+
+Delta 模式下：
+    每个资源都有独立版本。
+
+例如：
+cluster-a v3
+cluster-b v7
+cluster-c v2
+
+Envoy 会告诉控制面：
+我已经有：
+cluster-a v3
+cluster-b v7
+
+控制面只发送：
+    cluster-c v2

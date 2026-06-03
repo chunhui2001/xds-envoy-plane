@@ -21,7 +21,7 @@ import (
 
 const dbName = "xds_envoy_db"
 
-func AddListener(tenantID string, data types.ListenerSpec) error {
+func AddListener(tenantID string, data types.ListenerSpec) (*types.ListenerSpec, error) {
 	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
 
 	defer cancelFunc()
@@ -43,20 +43,20 @@ func AddListener(tenantID string, data types.ListenerSpec) error {
 	); err != nil {
 		logx.Errorf("AddListener: Error=%+v", err)
 
-		return err
+		return nil, err
 	}
 
-	return nil
+	return &data, nil
 }
 
-func AddCluster(tenantID string, req requester.AddClusterRequest) (bool, error) {
+func AddCluster(tenantID string, req requester.AddClusterRequest) (*types.ClusterSpec, []types.EndpointSpec, error) {
 	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
 	defer cancelFunc()
 
 	tx, err := gsql.BeginTx(ctx, dbName)
 
 	if err != nil {
-		return false, err
+		return nil, nil, err
 	}
 
 	// 确保事务回滚或提交
@@ -91,7 +91,7 @@ func AddCluster(tenantID string, req requester.AddClusterRequest) (bool, error) 
 		logx.Errorf("AddCluster: Error=%+v", err)
 		tx.Rollback()
 
-		return false, err
+		return nil, nil, err
 	}
 
 	endpoints, err := SaveEndpoints(ctx, tx, tenantID, req.ClusterName, req.IpConfigs...)
@@ -99,14 +99,44 @@ func AddCluster(tenantID string, req requester.AddClusterRequest) (bool, error) 
 	if err != nil {
 		tx.Rollback()
 
-		return false, err
+		return nil, nil, err
 	} else {
 		tx.Commit()
 	}
 
 	DeleteEndpoints(req.ClusterName, endpoints)
 
-	return true, nil
+	cls := &types.ClusterSpec{
+		TenantID:    tenantID,
+		ClusterName: req.ClusterName,
+		ServiceName: req.ServiceName,
+		// Host: req.ho,
+		DiscoverType: req.DiscoverType,
+		Protocol:     types.Protocol(req.Protocol),
+		SNI:          req.HostWriteLiteral,
+		HealthCheck: &types.HealthCheckSpec{
+			URi:    req.HealthCheckUri,
+			Log:    "/tmp/logs/health.log",
+			Enable: req.HealthCheckEnable,
+		},
+	}
+
+	edpts := make([]types.EndpointSpec, 0)
+
+	for _, item := range req.IpConfigs {
+		edpts = append(
+			edpts,
+			types.EndpointSpec{
+				TenantID:  tenantID,
+				Address:   item.IpAddress,
+				PortValue: uint32(item.PortValue),
+				Weight:    uint32(item.Weight),
+				LbRole:    item.LbRole,
+			},
+		)
+	}
+
+	return cls, edpts, nil
 }
 
 func DeleteEndpoints(clusterName string, endpoints []map[string]any) error {

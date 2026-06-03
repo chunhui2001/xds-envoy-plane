@@ -6,11 +6,14 @@ import (
 	cachev3 "github.com/envoyproxy/go-control-plane/pkg/cache/v3"
 	serverv3 "github.com/envoyproxy/go-control-plane/pkg/server/v3"
 
+	"xds-envoy-plane/core"
 	"xds-envoy-plane/core/callbacks"
 	"xds-envoy-plane/core/snapshot"
-	"xds-envoy-plane/entities"
-	// "xds-envoy-plane/xds_builder"
+	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/xds_builder"
 )
+
+var _ core.ADSServer = (*SotwServer)(nil)
 
 type SotwServer struct {
 	Type         string
@@ -25,8 +28,8 @@ const nodeID = "tenant-0"
 func NewSotwServer() *SotwServer {
 	cache := cachev3.NewSnapshotCache(true, cachev3.IDHash{}, nil)
 	snap := snapshot.NewSotwSnapshotManager(cache)
-
 	cb := callbacks.NewXdsCallbacks(snap)
+
 	srv := serverv3.NewServer(context.Background(), cache, cb)
 
 	x := &SotwServer{
@@ -39,6 +42,32 @@ func NewSotwServer() *SotwServer {
 	return x
 }
 
-func (x *SotwServer) ListEnvoys() []entities.EnvoyInfo {
-	return x.Callback.ListEnvoys()
+func (x *SotwServer) ListNodes() []core.NodeInfo {
+	return x.Callback.ListNodes()
+}
+
+func (x *SotwServer) GetServer() serverv3.Server {
+	return x.Server
+}
+
+func (x *SotwServer) PushSnapshot(nodeID string) error {
+	x.Snapshot.PushSnapshot(xds_builder.ReBuild(nodeID))
+
+	return nil
+}
+
+func (x *SotwServer) AddRDsListener(tenantID string, spec *types.ListenerSpec) {
+	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
+}
+
+func (x *SotwServer) AddCluster(tenantID string, spec *types.ClusterSpec, endpoints ...types.EndpointSpec) {
+	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
+}
+
+func (x *SotwServer) AddEndpoint(tenantID string, discoverType string, clusterName string, protocol string, spec ...types.EndpointSpec) {
+	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
+}
+
+func (x *SotwServer) AddRoute(tenantID string, routeName string, spec ...types.RouteSpec) {
+	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
 }

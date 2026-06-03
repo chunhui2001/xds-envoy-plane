@@ -1,6 +1,7 @@
 package jetx
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"time"
@@ -81,6 +82,12 @@ func NewView() *jet.Set {
 	views.AddGlobal("printf", func(format string, d ...any) string {
 
 		return fmt.Sprintf(format, d...)
+	})
+
+	views.AddGlobal("_json", func(value any) string {
+		b, _ := json.Marshal(value)
+
+		return string(b)
 	})
 
 	logx.Infof("Template: Loader=%s", _loader)

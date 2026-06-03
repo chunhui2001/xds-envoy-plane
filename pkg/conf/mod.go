@@ -40,6 +40,7 @@ type Config struct {
 }
 
 type ServerConf struct {
+	ServerMode              string `yaml:"server_mode"`
 	ServerTimeZone          string `yaml:"server_time_zone"`
 	XdsServerPort           int    `yaml:"xds_server_port"`
 	XdsPlanePort            int    `yaml:"xds_plane_port"`
