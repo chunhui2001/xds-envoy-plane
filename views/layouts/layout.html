@@ -47,9 +47,12 @@
                 return document.getElementById(id).innerHTML;
             }
 
-            function getQueryString(key, val) {
+            function getQueryString(...args) {
               const url = new URL(window.location.href);
-              url.searchParams.set(key, val);
+
+              for (let i = 0; i < args.length; i += 2) {
+                url.searchParams.set(args[i], args[i + 1]);
+              }
 
               return url.toString();
             }

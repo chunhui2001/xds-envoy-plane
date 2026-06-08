@@ -1,9 +1,23 @@
 .choices {
     margin-bottom: 0 !important;
-
-    /*@apply tw:space-y-1;*/
 }
 
 .choices__input {
     width: 100% !important;
+}
+
+.choices__inner{
+    min-height: unset;
+    padding: 4px !important;
+    height: 38px;
+}
+
+.ip-config .choices {
+    width: 140px;
+}
+
+.choices__inner{
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    height: 38px;
 }

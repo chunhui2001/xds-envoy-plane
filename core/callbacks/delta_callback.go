@@ -33,6 +33,7 @@ func (c *DeltaCallback) GetNodeIDs(tenantID string) []string {
 	result := make([]string, 0)
 
 	if val, ok := nodes[TenantID(tenantID)]; ok {
+
 		for node, connected := range val {
 			if connected {
 				result = append(result, string(node))

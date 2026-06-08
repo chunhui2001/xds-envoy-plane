@@ -146,6 +146,10 @@ func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 			// ...
 			userInfo.UserID = user.UserID
 			userInfo.UserRole = user.UserRole
+
+			if strings.Contains(user.UserRole, "r_internal_user") {
+				userInfo.LbRole = "internal"
+			}
 		} else {
 
 			return userInfo, errors.New("401 Unauthorized")
@@ -156,6 +160,45 @@ func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 }
 
 func allow(userInfo *entities.UserInfo) (*authv3.CheckResponse, error) {
+	_headers := make([]*corev3.HeaderValueOption, 0)
+
+	_func := func(key, val string) *corev3.HeaderValueOption {
+
+		return &corev3.HeaderValueOption{
+			Header: &corev3.HeaderValue{
+				Key:   key,
+				Value: val,
+			},
+			AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD, // 覆盖而不是追加
+		}
+	}
+
+	_headers = append(
+		_headers,
+		_func("x-user-role", userInfo.UserRole),
+	)
+
+	if userInfo.UserID != "0" {
+		_headers = append(
+			_headers,
+			_func("x-user-id", userInfo.UserID),
+		)
+	}
+
+	if userInfo.ApiKEY != "" {
+		_headers = append(
+			_headers,
+			_func("x-api-key", userInfo.ApiKEY),
+		)
+	}
+
+	if userInfo.LbRole != "" {
+		_headers = append(
+			_headers,
+			_func("x-lb-role", userInfo.LbRole),
+		)
+	}
+
 	return &authv3.CheckResponse{
 		Status: &status.Status{
 			Code: int32(codes.OK),
@@ -169,29 +212,7 @@ func allow(userInfo *entities.UserInfo) (*authv3.CheckResponse, error) {
 		},
 		HttpResponse: &authv3.CheckResponse_OkResponse{
 			OkResponse: &authv3.OkHttpResponse{
-				Headers: []*corev3.HeaderValueOption{
-					{
-						Header: &corev3.HeaderValue{
-							Key:   "x-user-id",
-							Value: userInfo.UserID,
-						},
-						AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD,
-					},
-					{
-						Header: &corev3.HeaderValue{
-							Key:   "x-api-key",
-							Value: userInfo.ApiKEY,
-						},
-						AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD,
-					},
-					{
-						Header: &corev3.HeaderValue{
-							Key:   "x-user-role",
-							Value: userInfo.UserRole,
-						},
-						AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD, // 覆盖而不是追加
-					},
-				},
+				Headers: _headers,
 			},
 		},
 	}, nil

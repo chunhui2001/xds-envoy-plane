@@ -108,6 +108,7 @@ func AddClusterForm(c *request.Context) {
 
 func AddClusterPost(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
+	clusterName := c.Query("clusterName")
 
 	if tenantID == "" {
 		c.Failc(413, "%s", "tenantID required")
@@ -123,9 +124,24 @@ func AddClusterPost(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if cls, edpts, err := service.AddCluster(tenantID, req); err == nil {
+	if clusterName != "" {
+		if list, _ := service.SelectClusters(tenantID, &clusterName); len(list) > 0 {
+			clusterName = list[0].ClusterName
+		} else {
+			c.FlashMessage("无效的 cluster 名字: '" + clusterName + "'")
+
+			c.OK(true)
+		}
+	}
+
+	if cls, edpts, err := service.AddCluster(tenantID, clusterName, req); err == nil {
 		x.AddCluster(tenantID, cls, edpts...)
-		c.FlashMessage("Cluster 更新成功: '" + req.ClusterName + "'")
+
+		if clusterName != "" {
+			c.FlashMessage("Cluster 更新成功: '" + req.ClusterName + "'")
+		} else {
+			c.FlashMessage("Cluster 创建成功: '" + req.ClusterName + "'")
+		}
 
 		c.OK(true)
 	} else {
@@ -162,7 +178,7 @@ func AddRouteForm(c *request.Context, x core.ADSServer) {
 	var envoy *core.NodeInfo = nil
 
 	for _, item := range envoys {
-		if item.NodeID == tenantID {
+		if item.TenantID == tenantID {
 			envoy = &item
 		}
 	}
@@ -173,7 +189,13 @@ func AddRouteForm(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	_, routers, err := service.QueryConfig(envoy.AdminAddr)
+	_admir_addr := envoy.AdminListener(envoy.ListenersOutside)
+
+	if conf.Conf.Server.ServerDocker {
+		_admir_addr = envoy.AdminListener(envoy.ListenersInside)
+	}
+
+	_, routers, err := service.QueryConfig(_admir_addr)
 
 	if err != nil {
 		c.Failc(500, "%s", "稍后在试试..")
@@ -189,7 +211,7 @@ func AddRouteForm(c *request.Context, x core.ADSServer) {
 
 	clusterNames := make([]string, 0)
 
-	if cl, err := service.QueryClusters(envoy.AdminAddr); err == nil {
+	if cl, err := service.QueryClusters(_admir_addr); err == nil {
 		clusterNames = lo.Uniq(lo.Map(cl, func(v entities.ClusterStatus, _ int) string {
 			return v.Name
 		}))
@@ -265,7 +287,13 @@ func Upstreams(c *request.Context, envoys []core.NodeInfo) {
 		return
 	}
 
-	if cl, err := service.QueryClusters(envoy.AdminAddr); err == nil {
+	_admir_addr := envoy.AdminListener(envoy.ListenersOutside)
+
+	if conf.Conf.Server.ServerDocker {
+		_admir_addr = envoy.AdminListener(envoy.ListenersInside)
+	}
+
+	if cl, err := service.QueryClusters(_admir_addr); err == nil {
 		clusters = cl
 	}
 

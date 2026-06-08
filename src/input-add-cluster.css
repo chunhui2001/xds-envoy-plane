@@ -1,22 +1,5 @@
 @import "./input.css";
 
-#add_cluster_form .choices__inner{
-    min-height: unset;
-    padding: 4px !important;
-    height: 38px;
-}
-
-#add_cluster_form .ip-config .choices {
-    width: 140px;
-}
-
-#add_cluster_form .ip-config .choices__inner{
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-    height: 38px;
-}
-
-
 #add_cluster_form .ip_address{
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;

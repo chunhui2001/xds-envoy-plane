@@ -17,8 +17,10 @@
 <div class="tw:max-w-4xl tw:w-full tw:mx-auto">
     <div class="flash_message">
         {% if isset(__FLASH_MESSAGE) %}
-        <div class="flash_message__content">
-            {% __FLASH_MESSAGE %}
+        <div class="bd-callout">
+          <p>
+              {% __FLASH_MESSAGE %}
+          </p>
         </div>
         {% end %}
     </div>
@@ -31,7 +33,7 @@
 		name="add_cluster_form"
 		method="post"
 		enctype="form-data"
-        action="/AddCluster/{% tenantID %}">
+        action="/AddCluster/{% tenantID %}{% if isset(currCluster) %}?clusterName={% currCluster.ClusterName %}{% end %}">
         <div class="tw:space-y-1">
           <label for="cluster_name" class="cp-label">Cluster Name</label>
           <input id="cluster_name" name="cluster_name" type="text" class="cp-input"
@@ -61,6 +63,7 @@
             <option {% if isset(currCluster) && currCluster.Protocol == "HTTP" %}selected{% end %}>HTTP</option>
             <option {% if isset(currCluster) && currCluster.Protocol == "HTTPs" %}selected{% end %}>HTTPs</option>
             <option {% if isset(currCluster) && currCluster.Protocol == "gRPC" %}selected{% end %}>gRPC</option>
+            <option {% if isset(currCluster) && currCluster.Protocol == "gRPCs" %}selected{% end %}>gRPC</option>
           </select>
         </div>
 

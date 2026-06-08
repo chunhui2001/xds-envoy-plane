@@ -26,27 +26,27 @@ import (
 // ECDS
 // VHDS
 // RTDS
-func ReBuild(nodeID string) *resource.Resources {
-	return buildFromConf(nodeID).Merge(buildFromDB(nodeID))
+func ReBuild(tenantID string) *resource.Resources {
+	return buildFromConf(tenantID).Merge(buildFromDB(tenantID))
 }
 
-func buildFromDB(nodeID string) *resource.Resources {
-	_resources := resource.NewResources(nodeID)
+func buildFromDB(tenantID string) *resource.Resources {
+	_resources := resource.NewResources(tenantID)
 
 	// 从数据库加载 listeners
-	if listeners, _ := service.SelectListeners(nodeID, nil); listeners != nil {
-		_resources = _resources.Merge(getListener(nodeID, listeners))
+	if listeners, _ := service.SelectListeners(tenantID, nil); listeners != nil {
+		_resources = _resources.Merge(getListener(tenantID, listeners))
 	}
 
 	// 从数据库加载 clusters
-	if clusters, _ := service.SelectClusters(nodeID, nil); clusters != nil {
-		_resources = _resources.Merge(getClusters(nodeID, clusters))
+	if clusters, _ := service.SelectClusters(tenantID, nil); clusters != nil {
+		_resources = _resources.Merge(getClusters(tenantID, clusters))
 	}
 
 	_routes := make(map[string]*routepb.RouteConfiguration, 0)
 
 	// 从数据库加载 routes
-	if routes, _ := service.SelectRoutes(); routes != nil {
+	if routes, _ := service.SelectRoutes(tenantID); routes != nil {
 		for routeName, r := range routes {
 			_r := route.NewRoute(routeName, r...)
 
@@ -59,19 +59,19 @@ func buildFromDB(nodeID string) *resource.Resources {
 	return _resources
 }
 
-func buildFromConf(nodeID string) *resource.Resources {
+func buildFromConf(tenantID string) *resource.Resources {
 	listeners := conf.Conf.Listeners
 	clusters := conf.Conf.Clusters
 
-	r1 := getListener(nodeID, listeners)
-	r2 := getClusters(nodeID, clusters)
+	r1 := getListener(tenantID, listeners)
+	r2 := getClusters(tenantID, clusters)
 
 	r := r1.Merge(r2)
 
 	return r
 }
 
-func getClusters(nodeID string, clusters []conf.ClusterConf) *resource.Resources {
+func getClusters(tenantID string, clusters []conf.ClusterConf) *resource.Resources {
 	_clusters := make(map[string]*clusterpb.Cluster, 0)
 	_edpts := make(map[string]*endpointpb.ClusterLoadAssignment, 0)
 
@@ -127,7 +127,7 @@ func getClusters(nodeID string, clusters []conf.ClusterConf) *resource.Resources
 	// return _clusters, _edpts
 
 	return &resource.Resources{
-		NodeID:    nodeID,
+		NodeID:    tenantID,
 		Listeners: nil,
 		Clusters:  _clusters,
 		Endpoints: _edpts,
@@ -136,7 +136,7 @@ func getClusters(nodeID string, clusters []conf.ClusterConf) *resource.Resources
 }
 
 func getListener(
-	nodeID string,
+	tenantID string,
 	listeners []conf.ListenerConf,
 ) *resource.Resources {
 	_lis := make(map[string]*listenerpb.Listener, 0)
@@ -237,7 +237,7 @@ func getListener(
 	}
 
 	return &resource.Resources{
-		NodeID:    nodeID,
+		NodeID:    tenantID,
 		Listeners: _lis,
 		Clusters:  _clusters,
 		Endpoints: _edpts,

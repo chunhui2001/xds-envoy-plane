@@ -12,7 +12,9 @@
     --tw-color-emerald-500: oklch(69.6% 0.17 162.48);
     --tw-color-sky-50: oklch(97.7% 0.013 236.62);
     --tw-color-sky-600: oklch(58.8% 0.158 241.966);
+    --tw-color-blue-50: oklch(97% 0.014 254.604);
     --tw-color-blue-400: oklch(70.7% 0.165 254.624);
+    --tw-color-blue-700: oklch(48.8% 0.243 264.376);
     --tw-color-fuchsia-600: oklch(59.1% 0.293 322.896);
     --tw-color-fuchsia-800: oklch(45.2% 0.211 324.591);
     --tw-color-rose-700: oklch(51.4% 0.222 16.935);
@@ -41,6 +43,7 @@
     --tw-text-2xl--line-height: calc(2 / 1.5);
     --tw-text-5xl: 3rem;
     --tw-text-5xl--line-height: 1;
+    --tw-font-weight-extralight: 200;
     --tw-font-weight-light: 300;
     --tw-font-weight-semibold: 600;
     --tw-radius-sm: 0.25rem;
@@ -637,6 +640,19 @@ input, input:hover, input:focus, a {
 .choices__input {
   width: 100% !important;
 }
+.choices__inner {
+  min-height: unset;
+  padding: 4px !important;
+  height: 38px;
+}
+.ip-config .choices {
+  width: 140px;
+}
+.choices__inner {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  height: 38px;
+}
 @layer components {
   .cp-text-validate {
     display: flex;
@@ -893,6 +909,15 @@ button:active, a.cp-button:active {
       }
     }
   }
+}
+.bd-callout {
+  background-color: var(--tw-color-blue-50);
+  padding: calc(var(--tw-spacing) * 4);
+}
+.bd-callout > p {
+  --tw-font-weight: var(--tw-font-weight-extralight);
+  font-weight: var(--tw-font-weight-extralight);
+  color: var(--tw-color-blue-700);
 }
 input:where([type="text"]):focus, input:where(:not([type])):focus, input:where([type="email"]):focus, input:where([type="url"]):focus, input:where([type="password"]):focus, input:where([type="number"]):focus, input:where([type="date"]):focus, input:where([type="datetime-local"]):focus, input:where([type="month"]):focus, input:where([type="search"]):focus, input:where([type="tel"]):focus, input:where([type="time"]):focus, input:where([type="week"]):focus, select:where([multiple]):focus, textarea:focus, select:focus, .focus .ts-control {
   box-shadow: none;

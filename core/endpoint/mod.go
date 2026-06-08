@@ -60,28 +60,17 @@ func NewEndpoint(clusterName string, discoverType string, protocol string, endpo
 		// subset metadata, 必须：envoy.lb
 		// route metadata_match, 也必须：envoy.lb
 		// 处理对内集群或对外集群
-		// if item.LbRole != "" {
-		// 	switch item.LbRole {
-		// 	case "internal":
-		// 		_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
-		// 			Fields: map[string]*structpb.Value{
-		// 				"role": {Kind: &structpb.Value_StringValue{StringValue: "internal"}},
-		// 			},
-		// 		}
-		// 	case "external":
-		// 		_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
-		// 			Fields: map[string]*structpb.Value{
-		// 				"role": {Kind: &structpb.Value_StringValue{StringValue: "external"}},
-		// 			},
-		// 		}
-		// 	default:
-		// 		_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
-		// 			Fields: map[string]*structpb.Value{
-		// 				"role": {Kind: &structpb.Value_StringValue{StringValue: "normal"}},
-		// 			},
-		// 		}
-		// 	}
-		// }
+		_lb_role := "normal"
+
+		if item.LbRole != "" {
+			_lb_role = item.LbRole
+		}
+
+		_endpoint.Metadata.FilterMetadata["envoy.lb"] = &structpb.Struct{
+			Fields: map[string]*structpb.Value{
+				"role": {Kind: &structpb.Value_StringValue{StringValue: _lb_role}},
+			},
+		}
 
 		lbEndpoints = append(lbEndpoints, _endpoint)
 	}

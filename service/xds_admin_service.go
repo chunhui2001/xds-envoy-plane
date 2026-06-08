@@ -22,7 +22,7 @@ import (
 )
 
 func QueryMetadata(server string) (*core.NodeInfo, error) {
-	aprUrl := fmt.Sprintf("http://%s", server)
+	aprUrl := fmt.Sprintf("http://%s", strings.TrimPrefix(server, "http://"))
 	resp, err := http.Get(aprUrl + "/server_info")
 
 	if err != nil {
@@ -46,22 +46,38 @@ func QueryMetadata(server string) (*core.NodeInfo, error) {
 
 	_version := _info.Node.UserAgentBuildVersion.Version
 
+	extractMetadata := func(node entities.NodeInfo, field string) string {
+		meta := node.Metadata
+
+		if meta == nil {
+			return ""
+		}
+
+		if val, ok := meta[field]; ok {
+			return val.(string)
+		}
+
+		return ""
+	}
+
 	info := &core.NodeInfo{
-		NodeID:     _info.Node.ID,
-		AdminAddr:  server,
-		ServerAddr: fmt.Sprintf("%s:%.0f", _info.Node.Metadata["server_host"], _info.Node.Metadata["server_port"]),
-		// AdminAddr:    fmt.Sprintf("%s:%.0f", _info.Node.Metadata["admin_host"], _info.Node.Metadata["admin_port"]),
-		BuildVersion: fmt.Sprintf("%d.%d.%d", _version.MajorNumber, _version.MinorNumber, _version.Patch),
-		Region:       _info.Node.Locality.Region,
-		Zone:         _info.Node.Locality.Zone,
-		SubZone:      _info.Node.Locality.SubZone,
+		TenantID: extractMetadata(_info.Node, "tenant_id"),
+		NodeID:   _info.Node.ID,
+		// AdminAddr:  server,
+		// ServerAddr: fmt.Sprintf("%s:%.0f", _info.Node.Metadata["server_host"], _info.Node.Metadata["server_port"]),
+		BuildVersion:     fmt.Sprintf("%d.%d.%d", _version.MajorNumber, _version.MinorNumber, _version.Patch),
+		Region:           _info.Node.Locality.Region,
+		Zone:             _info.Node.Locality.Zone,
+		SubZone:          _info.Node.Locality.SubZone,
+		ListenersInside:  extractMetadata(_info.Node, "listeners_inside"),
+		ListenersOutside: extractMetadata(_info.Node, "listeners_outside"),
 	}
 
 	return info, nil
 }
 
 func QueryClusters(server string) ([]entities.ClusterStatus, error) {
-	aprUrl1 := fmt.Sprintf("http://%s/clusters?format=json", server)
+	aprUrl1 := fmt.Sprintf("http://%s/clusters?format=json", strings.TrimPrefix(server, "http://"))
 
 	bytes1, err2 := httpx.HttpGet(aprUrl1)
 
@@ -85,7 +101,7 @@ func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 		return nil, err
 	}
 
-	aprUr2 := fmt.Sprintf("http://%s/config_dump?include_eds", server)
+	aprUr2 := fmt.Sprintf("http://%s/config_dump?include_eds", strings.TrimPrefix(server, "http://"))
 
 	bytes2, err2 := httpx.HttpGet(aprUr2)
 
@@ -255,6 +271,22 @@ func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 									}
 								}
 							}
+							if md, ok := lbEndpoint.Metadata.FilterMetadata["envoy.lb"]; ok {
+								if v, ok := md.Fields["role"]; ok {
+									for _, item := range clusterStatsResponse.ClusterStatuses {
+										if item.Name == clusterName {
+											for _index := range item.HostStatuses {
+												address2 := item.HostStatuses[_index].Address.SocketAddress.Address
+												port2 := item.HostStatuses[_index].Address.SocketAddress.PortValue
+
+												if address == address2 && port == uint32(port2) {
+													item.HostStatuses[_index].LbRole = v.GetStringValue()
+												}
+											}
+										}
+									}
+								}
+							}
 						}
 					}
 				}
@@ -292,6 +324,22 @@ func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 									}
 								}
 							}
+							if md, ok := lbEndpoint.Metadata.FilterMetadata["envoy.lb"]; ok {
+								if v, ok := md.Fields["role"]; ok {
+									for _, item := range clusterStatsResponse.ClusterStatuses {
+										if item.Name == clusterName {
+											for _index := range item.HostStatuses {
+												address2 := item.HostStatuses[_index].Address.SocketAddress.Address
+												port2 := item.HostStatuses[_index].Address.SocketAddress.PortValue
+
+												if address == address2 && port == uint32(port2) {
+													item.HostStatuses[_index].LbRole = v.GetStringValue()
+												}
+											}
+										}
+									}
+								}
+							}
 						}
 					}
 				}
@@ -303,7 +351,7 @@ func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 }
 
 func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfiguration, error) {
-	aprUrl := fmt.Sprintf("http://%s/config_dump?include_eds", server)
+	aprUrl := fmt.Sprintf("http://%s/config_dump?include_eds", strings.TrimPrefix(server, "http://"))
 
 	bytes, err := httpx.HttpGet(aprUrl)
 

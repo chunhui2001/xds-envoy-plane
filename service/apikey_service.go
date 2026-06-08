@@ -39,6 +39,6 @@ func QueryUserByApiKey(apiKey string, network string) (*entities.UserInfo, error
 		UserID:   fmt.Sprintf("%d", row.UserID),
 		ApiKEY:   row.KeyValue,
 		Network:  network,
-		UserRole: "r_normal_user",
+		UserRole: row.UserRole,
 	}, nil
 }

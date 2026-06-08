@@ -4,4 +4,6 @@ select
     *
 from
     t_routes
+where
+    f_tenant_id={{ sql_bind .tenant_id $CTX }}
 ;

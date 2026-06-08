@@ -1,0 +1,6 @@
+.bd-callout {
+    @apply tw:bg-blue-50 tw:p-4
+}
+.bd-callout > p {
+    @apply tw:text-blue-700 tw:font-extralight
+}

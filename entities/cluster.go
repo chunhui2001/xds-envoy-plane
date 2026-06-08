@@ -23,6 +23,7 @@ type HostStatus struct {
 	Hostname     string       `json:"hostname,omitempty"`
 	Locality     Locality     `json:"locality"`
 	Protocal     string
+	LbRole       string
 }
 
 type Address struct {

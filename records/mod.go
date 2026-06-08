@@ -29,6 +29,7 @@ type ClusterRecord struct {
 type APIKeyRecord struct {
 	ID         uint64 `json:"id" db:"f_id"`
 	UserID     int64  `json:"user_id" db:"f_user_id"`
+	UserRole   string `json:"user_roles" db:"f_user_roles"`
 	KeyName    string `json:"key_name" db:"f_key_name"`
 	KeyScope   string `json:"key_scope" db:"f_key_scope"`
 	KeyValue   string `json:"key_value" db:"f_key_value"`

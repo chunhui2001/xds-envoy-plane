@@ -32,7 +32,7 @@ CREATE TABLE `t_listeners` (
   `f_created_at` bigint unsigned NOT NULL default '0' COMMENT '创建时间',
   `f_last_updated_at` bigint unsigned NOT NULL default '0' COMMENT '最后更新时间',
   PRIMARY KEY (`f_id`),
-  UNIQUE KEY `uniq_listener_name` (`f_listener_name`)
+  UNIQUE KEY `uniq_listener_name` (`f_tenant_id`, `f_listener_name`)
 ) ENGINE=InnoDB default CHARSET=utf8mb3 COMMENT='LDS';
 
 CREATE TABLE `t_clusters` (
@@ -49,7 +49,7 @@ CREATE TABLE `t_clusters` (
   `f_created_at` bigint unsigned NOT NULL default '0' COMMENT '创建时间',
   `f_last_updated_at` bigint unsigned NOT NULL default '0' COMMENT '最后更新时间',
   PRIMARY KEY (`f_id`),
-  UNIQUE KEY `uniq_listener_name` (`f_cluster_name`)
+  UNIQUE KEY `uniq_listener_name` (`f_tenant_id`, `f_cluster_name`)
 ) ENGINE=InnoDB default CHARSET=utf8mb3 COMMENT='CDS';
 
 CREATE TABLE `t_endpoints` (
@@ -63,7 +63,7 @@ CREATE TABLE `t_endpoints` (
   `f_created_at` bigint unsigned NOT NULL default '0' COMMENT '创建时间',
   `f_last_updated_at` bigint unsigned NOT NULL default '0' COMMENT '最后更新时间',
   PRIMARY KEY (`f_id`),
-  UNIQUE KEY `uniq_cl_address_port` (`f_cluster_name`, `f_socket_address`, `f_socket_port_value`)
+  UNIQUE KEY `uniq_cl_address_port` (`f_tenant_id`, `f_cluster_name`, `f_socket_address`, `f_socket_port_value`)
 ) ENGINE=InnoDB default CHARSET=utf8mb3 COMMENT='EDS';
 
 CREATE TABLE `t_routes` (
@@ -78,7 +78,7 @@ CREATE TABLE `t_routes` (
   `f_created_at` bigint unsigned NOT NULL default '0' COMMENT '创建时间',
   `f_last_updated_at` bigint unsigned NOT NULL default '0' COMMENT '最后更新时间',
   PRIMARY KEY (`f_id`),
-  UNIQUE KEY `uniq_listener_name` (`f_route_name`, `f_cluster_name`)
+  UNIQUE KEY `uniq_listener_name` (`f_tenant_id`, `f_route_name`, `f_cluster_name`)
 ) ENGINE=InnoDB default CHARSET=utf8mb3 COMMENT='RDS';
 
 
@@ -97,7 +97,5 @@ add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' a
 alter table t_routes
 add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' after `f_id`;
 
-update t_listeners set f_tenant_id='tenant-0';
-update t_clusters set f_tenant_id='tenant-0';
-update t_endpoints set f_tenant_id='tenant-0';
-update t_routes set f_tenant_id='tenant-0';
+alter table t_routes
+add column `f_lb_roles` varchar(64) NOT NULL default '' COMMENT 'f_lb_roles' after `f_host_write_literal`;

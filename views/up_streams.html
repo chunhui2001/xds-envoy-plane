@@ -42,6 +42,7 @@
                 <th class="cp-th tw:w-8 tw:text-center">NO.</th>
                 <th class="cp-th">Cluster Name</th>
                 <th class="cp-th">Type</th>
+                <th class="cp-th">LbRole</th>
                 <th class="cp-th">Up Streams</th>
             </tr>
         </thead>
@@ -57,6 +58,7 @@
                     <td class="cp-td tw:text-center" style="vertical-align: top;">{% printf("%.0f", no) %}</td>
                     <td class="cp-td" style="vertical-align: top;">{% cl.Name %}</td>
                     <td class="cp-td" style="vertical-align: top;">{% _default(cl.ClusterType, "--") %}</td>
+                    <td>{% hs.LbRole -%}</td>
                     <td>
                         <span class="tw:inline-flex tw:items-stretch tw:w-fit tw:rounded-sm tw:overflow-hidden">
                             <span class="tw:leading-none tw:bg-linear-to-b tw:from-[#444D56] tw:via-[#3a424a] tw:to-[#24292E] tw:px-1 tw:py-1 tw:text-gray-200 tw:text-sm tw:font-light tw:whitespace-nowrap">

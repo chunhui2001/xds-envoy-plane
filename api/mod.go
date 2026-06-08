@@ -50,6 +50,7 @@ func AddListener(c *request.Context, x core.ADSServer) {
 
 func AddCluster(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
+	clusterName := c.Query("clusterName")
 
 	if tenantID == "" {
 		c.Failc(413, "%s", "tenantID required")
@@ -65,7 +66,17 @@ func AddCluster(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if _, _, err := service.AddCluster(tenantID, req); err == nil {
+	if clusterName != "" {
+		if list, _ := service.SelectClusters(tenantID, &clusterName); len(list) > 0 {
+			clusterName = list[0].ClusterName
+		} else {
+			c.Failc(413, "无效的 cluster 名字: %s", clusterName)
+
+			c.OK(true)
+		}
+	}
+
+	if _, _, err := service.AddCluster(tenantID, clusterName, req); err == nil {
 
 		c.OK(true)
 	} else {

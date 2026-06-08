@@ -8,6 +8,7 @@ import (
 
 	"xds-envoy-plane/core"
 	"xds-envoy-plane/entities"
+	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/request"
 	"xds-envoy-plane/service"
@@ -81,7 +82,17 @@ func PlaneIndex(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	cl, err := service.QueryClusters(envoy.AdminAddr)
+	_admir_addr := envoy.AdminListener(envoy.ListenersOutside)
+
+	if conf.Conf.Server.ServerDocker {
+		_admir_addr = envoy.AdminListener(envoy.ListenersInside)
+	}
+
+	if adminAddr != "" {
+		_admir_addr = adminAddr
+	}
+
+	cl, err := service.QueryClusters(_admir_addr)
 
 	if err != nil {
 		logx.Infof("Error: %+v", err)
@@ -100,7 +111,7 @@ func PlaneIndex(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	listeners, routers, err := service.QueryConfig(envoy.AdminAddr)
+	listeners, routers, err := service.QueryConfig(_admir_addr)
 
 	if err != nil {
 		logx.Infof("Error: %+v", err)

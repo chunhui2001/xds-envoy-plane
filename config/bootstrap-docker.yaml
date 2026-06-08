@@ -1,5 +1,5 @@
 logger:
-  log_level: info
+  log_level: debug
   log_output: console
   log_dir: ./logs
   log_file_name: log.log
@@ -11,6 +11,7 @@ logger:
 server:
   # server_mode: sotw
   server_mode: delta
+  server_docker: true
   xds_server_port: 18100
   xds_plane_port: 8000
   shadow_server_port: 16374
@@ -121,45 +122,45 @@ listeners:
     listener_port: 19936
     tenant_id: tenant-0
     route_name: infura_mainnet_route
-    enable: true
+    enable: false
   - listener_name: listener_binance_stream
     listener_port: 18990
     tenant_id: tenant-0
     route_name: binance_stream_route
-    enable: true
+    enable: false
   # grpcurl -plaintext localhost:18111 list
   # grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10012 rpc.Greeter/SayHello
   - listener_name: listener_zero4go
     listener_port: 18111
     tenant_id: tenant-0
     route_name: zero4go_route
-    enable: true
+    enable: false
   # grpcurl -plaintext localhost:19200 list
   - listener_name: listener_zero4rs
     listener_port: 19200
     tenant_id: tenant-0
     route_name: zero4rs_route
-    enable: true
+    enable: false
   - listener_name: listener_blog2013
     listener_port: 16600
     tenant_id: tenant-0
     route_name: blog2013_route
-    enable: true
+    enable: false
   - listener_name: listener_verify_contract
     listener_port: 13111
     tenant_id: tenant-0
     route_name: verify_contract_route
-    enable: true
+    enable: false
   - listener_name: listener_microee_cdn
     listener_port: 19001
     tenant_id: tenant-0
     route_name: microee_cdn_route
-    enable: true
+    enable: false
   - listener_name: listener_minio
     listener_port: 19011
     tenant_id: tenant-0
     route_name: minio_route
-    enable: true
+    enable: false
   # grpcurl -plaintext -import-path . -proto your.proto 127.0.0.1:55051 rpc.Greeter/SayInfo2
   # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17601 rpc.Greeter/SayInfo
   # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:51051 rpc.Greeter/SayInfo
@@ -169,7 +170,7 @@ listeners:
     listener_port: 17601
     tenant_id: tenant-0
     route_name: grpc_route
-    enable: true
+    enable: false
   - listener_name: listener_http
     listener_port: 10010
     tenant_id: tenant-0

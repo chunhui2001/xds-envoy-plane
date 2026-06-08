@@ -41,6 +41,7 @@ type Config struct {
 
 type ServerConf struct {
 	ServerMode              string `yaml:"server_mode"`
+	ServerDocker            bool   `yaml:"server_docker"`
 	ServerTimeZone          string `yaml:"server_time_zone"`
 	XdsServerPort           int    `yaml:"xds_server_port"`
 	XdsPlanePort            int    `yaml:"xds_plane_port"`
@@ -87,18 +88,19 @@ type ClickHouseConf struct {
 }
 
 type ListenerConf struct {
-	TenantID     string `json:"tenant_id"`
-	ListenerName string `yaml:"listener_name"`
-	ListenerPort int    `yaml:"listener_port"`
-	RouteName    string `yaml:"route_name"`
-	Enable       bool   `yaml:"enable"`
-	// GRPCEnable   bool          `yaml:"grpc_enable"`
-	Filters  []string      `yaml:"filters"`
-	Clusters []ClusterConf `yaml:"clusters"`
+	TenantID     string        `json:"tenant_id"`
+	ListenerName string        `yaml:"listener_name"`
+	ListenerPort int           `yaml:"listener_port"`
+	RouteName    string        `yaml:"route_name"`
+	Enable       bool          `yaml:"enable"`
+	Filters      []string      `yaml:"filters"`
+	Clusters     []ClusterConf `yaml:"clusters"`
+	Protocol     string        `yaml:"protocol"` // http / https
 }
 
 type ClusterConf struct {
 	TenantID         string `json:"tenant_id"`
+	ClusterID        uint64 `yaml:"cluster_id"`
 	ClusterName      string `yaml:"cluster_name"`
 	ServiceName      string `yaml:"service_name"`
 	HostWriteLiteral string `yaml:"host_write_literal"`

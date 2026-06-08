@@ -1,3 +1,12 @@
 {{ $CTX := $.CTX }}
 
-select * from t_api_keys where f_key_value={{ sql_bind .api_key $CTX }};
+select
+    a.*,
+    b.f_user_roles
+from
+    t_api_keys a
+inner join
+    t_users b
+on a.f_user_id = b.f_id
+
+ where f_key_value={{ sql_bind .api_key $CTX }};

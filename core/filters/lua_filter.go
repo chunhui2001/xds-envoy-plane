@@ -77,7 +77,17 @@ end
 func BuildLuaHeaderFilter() *hcmpb.HttpFilter {
 	luaCode := `
 function envoy_on_request(request_handle)
-  -- request_handle:logInfo("hello request")
+  local lb_role = request_handle:headers():get("x-lb-role")
+
+  if not lb_role or lb_role == "" then
+    return
+  end
+
+  request_handle:streamInfo():dynamicMetadata():set(
+    "envoy.lb",
+    "role",
+    lb_role
+  )
 end
 
 function envoy_on_response(response_handle)

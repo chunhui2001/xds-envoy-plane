@@ -11,6 +11,7 @@ logger:
 server:
   # server_mode: sotw
   server_mode: delta
+  server_docker: false
   #server_time_zone: UTC
   server_time_zone: Asia/Shanghai
   xds_server_port: 18000
@@ -134,39 +135,39 @@ listeners:
     tenant_id: tenant-0
     listener_port: 19930
     route_name: infura_mainnet_route
-    enable: true
+    enable: false
   - listener_name: listener_binance_stream
     tenant_id: tenant-0
     listener_port: 18989
     route_name: binance_stream_route
-    enable: true
+    enable: false
   - listener_name: listener_zero4go
     tenant_id: tenant-0
     listener_port: 18110
     route_name: zero4go_route
-    enable: true
+    enable: false
   - listener_name: listener_zero4go_grpc
     tenant_id: tenant-0
     listener_port: 18210
     route_name: zero4go_grpc_route
-    enable: true
+    enable: false
   - listener_name: listener_zero4rs
     tenant_id: tenant-0
     listener_port: 19201
     route_name: zero4rs_route
-    enable: true
+    enable: false
   - listener_name: listener_blog2013
     tenant_id: tenant-0
     listener_port: 16601
     route_name: blog2013_route
-    enable: true
+    enable: false
   # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17611 rpc.Greeter/SayInfo
   # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17611 greeting.Greeter/SayInfo
   - listener_name: listener_grpc
     tenant_id: tenant-0
     listener_port: 17611
     route_name: grpc_route
-    enable: true
+    enable: false
   - listener_name: listener_http
     tenant_id: tenant-0
     listener_port: 10010

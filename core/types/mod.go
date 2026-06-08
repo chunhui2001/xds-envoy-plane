@@ -16,10 +16,13 @@ func (p Protocol) IsTLS() bool {
 }
 
 type ListenerSpec struct {
-	TenantID  string `json:"tenant_id"`
-	Name      string `json:"listener_name"`
-	Port      uint32 `json:"listener_port"`
-	RouteName string `json:"route_name"`
+	TenantID  string   `json:"tenant_id"`
+	Name      string   `json:"listener_name"`
+	Port      uint32   `json:"listener_port"`
+	RouteName string   `json:"route_name"`
+	Protocol  Protocol `json:"protocol"` // "HTTP" | "gRPC" | "HTTPs" | "gRPCs"
+	TLSCert   []byte   `json:"tls_cert"` // TLS 证书内容(前端上传), IsTLS() 时生效
+	TLSKey    []byte   `json:"tls_key"`  // TLS 私钥内容(前端上传), IsTLS() 时生效
 }
 
 type ClusterSpec struct {

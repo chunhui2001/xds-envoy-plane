@@ -17,8 +17,10 @@
 <div class="tw:max-w-4xl tw:w-full tw:mx-auto">
     <div class="flash_message">
         {% if isset(__FLASH_MESSAGE) %}
-        <div class="flash_message__content">
-            {% __FLASH_MESSAGE %}
+        <div class="bd-callout">
+          <p>
+              {% __FLASH_MESSAGE %}
+          </p>
         </div>
         {% end %}
     </div>
@@ -88,6 +90,16 @@
             </div>
         </div>
 
+        <div class="tw:space-y-1">
+            <label for="protocol" class="cp-label">Protocol</label>
+            <select id="protocol" name="protocol" class="cp-input">
+              <option {% if isset(currListener) && currListener.Protocol == "HTTP" %}selected{% end %}>HTTP</option>
+              <option {% if isset(currListener) && currListener.Protocol == "HTTPs" %}selected{% end %}>HTTPs</option>
+              <option {% if isset(currListener) && currListener.Protocol == "gRPC" %}selected{% end %}>gRPC</option>
+              <option {% if isset(currListener) && currListener.Protocol == "gRPCs" %}selected{% end %}>gRPCs</option>
+            </select>
+        </div>
+
         {% if isset(currListener) %}
         <div class="tw:col-span-2 tw:flex tw:justify-end tw:space-x-1">
             <a href="/" class="cp-button secondary">返回</a>
@@ -106,16 +118,17 @@
 {% block scriptBlock() %}
 <script type="text/javascript" src="/RichMedias/js/add_listener.js?v={% now %}"></script>
 <script type="text/javascript">
+  initChoices("#add_listener_form", "#protocol");
 
-document.addEventListener('DOMContentLoaded', e => {
-    $('#listener_name').autocomplete({
-      onPick: function (item) {
-        window.location.href = getQueryString("listenerName", item.value);
-      }
-    })
-    .on('input', function () {
+  document.addEventListener('DOMContentLoaded', e => {
+      $('#listener_name').autocomplete({
+        onPick: function (item) {
+          window.location.href = getQueryString("listenerName", item.value);
+        }
+      })
+      .on('input', function () {
 
-    });
-}, false);
+      });
+  }, false);
 </script>
 {%end%}

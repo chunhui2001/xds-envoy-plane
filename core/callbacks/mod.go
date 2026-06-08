@@ -34,8 +34,8 @@ func CreateConnector(streamID int64, node *corev3.Node) *core.NodeInfo {
 		NodeID:   nodeID,
 	}
 
-	info.ServerAddr = extractServerPort(node)
-	info.AdminAddr = extractAdminAddr(node)
+	// info.ServerAddr = extractServerPort(node)
+	// info.AdminAddr = extractAdminAddr(node)
 	info.Connected = true
 	info.LastSeen = time.Now()
 	info.BuildVersion = version
@@ -48,6 +48,7 @@ func CreateConnector(streamID int64, node *corev3.Node) *core.NodeInfo {
 
 	return info
 }
+
 func extractTenantID(node *corev3.Node) string {
 	meta := node.GetMetadata()
 

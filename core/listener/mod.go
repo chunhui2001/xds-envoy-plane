@@ -9,6 +9,7 @@ import (
 	listenerpb "github.com/envoyproxy/go-control-plane/envoy/config/listener/v3"
 	routerpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/router/v3"
 	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
+	tlsv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/transport_sockets/tls/v3"
 
 	"xds-envoy-plane/core/filters"
 	"xds-envoy-plane/core/hcm"
@@ -115,13 +116,53 @@ func NewRDsListener(
 				},
 			},
 		},
-		FilterChains: []*listenerpb.FilterChain{
-			{
-				Filters: []*listenerpb.Filter{
-					{
-						Name: "envoy.filters.network.http_connection_manager",
-						ConfigType: &listenerpb.Filter_TypedConfig{
-							TypedConfig: utils.MustAny(_hcm),
+		FilterChains: buildFilterChains(spec, _hcm),
+	}
+
+	logx.Infof("🔌 Added Listener: name=%s, Port=%d, RouteName=%s, Protocol=%s", spec.Name, spec.Port, spec.RouteName, spec.Protocol)
+
+	return listener
+}
+
+// buildFilterChains 根据协议类型构建 filter_chains。
+// HTTPs/gRPCs: 同时支持 h2 和 http/1.1 的 TLS filter chain。
+// HTTP/gRPC:   普通明文 filter chain。
+func buildFilterChains(spec types.ListenerSpec, _hcm *hcmpb.HttpConnectionManager) []*listenerpb.FilterChain {
+	hcmFilter := &listenerpb.Filter{
+		Name: "envoy.filters.network.http_connection_manager",
+		ConfigType: &listenerpb.Filter_TypedConfig{
+			TypedConfig: utils.MustAny(_hcm),
+		},
+	}
+
+	if !spec.Protocol.IsTLS() {
+		return []*listenerpb.FilterChain{
+			{Filters: []*listenerpb.Filter{hcmFilter}},
+		}
+	}
+
+	// TLS: HTTPs 或 gRPCs
+	// ALPN: 同时支持 h2 (HTTP/2 / gRPC) 和 http/1.1，由客户端协商
+	alpnProtocols := []string{"h2", "http/1.1"}
+
+	if spec.Protocol == types.ProtoGRPCs {
+		// gRPCs 只走 h2
+		alpnProtocols = []string{"h2"}
+	}
+
+	downstreamTLS := &tlsv3.DownstreamTlsContext{
+		CommonTlsContext: &tlsv3.CommonTlsContext{
+			AlpnProtocols: alpnProtocols,
+			TlsCertificates: []*tlsv3.TlsCertificate{
+				{
+					CertificateChain: &corev3.DataSource{
+						Specifier: &corev3.DataSource_InlineBytes{
+							InlineBytes: spec.TLSCert,
+						},
+					},
+					PrivateKey: &corev3.DataSource{
+						Specifier: &corev3.DataSource_InlineBytes{
+							InlineBytes: spec.TLSKey,
 						},
 					},
 				},
@@ -129,7 +170,19 @@ func NewRDsListener(
 		},
 	}
 
-	logx.Infof("🔌 Added Listener: name=%s, Port=%d, RouteName=%s", spec.Name, spec.Port, spec.RouteName)
-
-	return listener
+	return []*listenerpb.FilterChain{
+		{
+			FilterChainMatch: &listenerpb.FilterChainMatch{
+				// 匹配所有 TLS 握手（ServerNames 为空 = 通配）
+				TransportProtocol: "tls",
+			},
+			Filters: []*listenerpb.Filter{hcmFilter},
+			TransportSocket: &corev3.TransportSocket{
+				Name: "envoy.transport_sockets.tls",
+				ConfigType: &corev3.TransportSocket_TypedConfig{
+					TypedConfig: utils.MustAny(downstreamTLS),
+				},
+			},
+		},
+	}
 }

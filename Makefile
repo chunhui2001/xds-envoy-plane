@@ -42,7 +42,7 @@ tw:
 	npx tailwindcss -i ./src/input-add-route.css -o ./RichMedias/output-add-route.css $(w)
 	npx tailwindcss -i ./src/input-upstream.css -o ./RichMedias/output-upstream.css $(w)
 
-update_deps:
+udeps:
 	@echo "✅ 1. 查看当前可升级依赖"
 	go list -u -m all
 

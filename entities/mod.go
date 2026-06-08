@@ -14,6 +14,7 @@ type UserInfo struct {
 	Network   string
 	UserToken string
 	UserRole  string
+	LbRole    string
 	// Path      string
 	// Authority string
 }

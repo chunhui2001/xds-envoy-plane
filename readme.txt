@@ -460,3 +460,219 @@ cluster-b v7
 
 控制面只发送：
     cluster-c v2
+
+
+| 组件         | 层级        | 是否LB   | 是否HA       | 性能    | 功能复杂度 |
+| ---------- | ------       | ----    | ----        | ----- | ----- |
+| LVS        | L4（内核）    | ✅      | ❌           | ⭐⭐⭐⭐⭐ | ⭐     |
+| HAProxy    | L4/L7        | ✅      | ❌           | ⭐⭐⭐⭐  | ⭐⭐⭐⭐⭐ |
+| Keepalived | VRRP         | ❌       | ✅          | N/A   | ⭐⭐    |
+
+# 典型结构：
+Client
+  ↓
+LVS (L4 四层入口 / VIP)
+  ↓
+Envoy (L7 proxy / xDS / filter / routing)
+  ↓
+Service
+
+
+🔥 LVS + Envoy 的分工本质
+| 层级  | 组件      | 职责                  |
+| --- | ------- | ------------------- |
+| L4  | LVS     | 分流 TCP 连接           |
+| L7  | Envoy   | 解析 HTTP / gRPC / 路由 |
+| App | Service | 业务逻辑                |
+
+
+⚠️ 为什么不是 Envoy 直接扛入口？
+虽然 Envoy 很强，但：
+> LVS 优势（Envoy 前置原因）
+> 更低延迟（内核态）
+> 更高连接吞吐
+> CPU 开销极低
+> 更稳定（不依赖用户态进程）
+> 抗 DDoS 更强
+
+👉 所以很多高流量系统仍然：
+> LVS 在最前面做“粗分流”
+
+
+⚙️ 核心能力对比
+| 能力                     | LVS       | HAProxy |
+| ---------------------- | --------- | ------- |
+| 工作层级                   | L4        | L4 + L7 |
+| HTTP解析                 | ❌         | ✅       |
+| 性能                     | ⭐⭐⭐⭐⭐（极致） | ⭐⭐⭐⭐    |
+| 延迟                     | 极低        | 低       |
+| 复杂路由（path/host/header） | ❌         | ✅       |
+| 动态配置                   | 弱         | 强       |
+| 健康检查                   | 外部配合      | 内置      |
+| ACL规则                  | ❌         | 强       |
+| 学习成本                   | 中         | 低-中     |
+
+# LVS 怎样防止ddos
+LVS 本身（Linux Virtual Server）不是专门的 DDoS 防护系统，它更像一个“高速四层转发器”。所以结论先说清楚：
+> ✅ LVS 可以“减轻”DDoS压力
+> ❌ 但 LVS 不能“真正防住”DDoS
+
+🧠 先理解：LVS 在 DDoS 里的位置
+典型架构：
+
+Internet
+   ↓
+[LVS (VIP入口)]
+   ↓
+Real Servers
+
+LVS 的作用是：
+扛连接分发
+做 L4 转发
+不解析 HTTP
+
+👉 所以它只能挡住“部分流量冲击”，不能做深度防护
+
+🚨 DDoS 对 LVS 的打击点
+主要有 3 类：
+1. SYN Flood（最典型）
+
+攻击：
+大量 TCP SYN
+不完成握手
+
+问题：
+LVS 仍然要处理连接状态（conntrack / IPVS）
+内核连接表压力大
+2. 连接耗尽（C10K / C100K 攻击）
+
+攻击：
+建立大量半连接 / 全连接
+
+问题：
+IPVS 表爆炸
+CPU / 内存压力上升
+3. 带宽打满（最无解）
+
+攻击：
+直接把入口带宽占满
+
+问题：
+LVS 在内核也没用
+直接“堵在网卡前”
+
+
+
+🛡️ LVS 常见防 DDoS 手段（重点）
+1️⃣ 内核级 SYN 防护（最重要）
+
+开启 SYN cookies：
+sysctl -w net.ipv4.tcp_syncookies=1
+
+优化 backlog：
+sysctl -w net.ipv4.tcp_max_syn_backlog=8192
+
+👉 作用：
+防 SYN flood
+减少半连接压力
+2️⃣ 限制连接速率（IPtables / nftables）
+
+例如：
+iptables -A INPUT -p tcp --syn -m limit --limit 10/s -j ACCEPT
+
+👉 作用：
+限速连接请求
+防突发洪水
+
+3️⃣ LVS 本身优化（IPVS tuning）
+
+调优参数：
+net.ipv4.vs.conntrack=1
+net.ipv4.vs.conn_reuse_mode=1
+
+👉 作用：
+提高连接复用
+降低状态表压力
+
+4️⃣ 减少 conntrack 压力（非常关键）
+
+很多 LVS 会关闭 conntrack：
+iptables -t raw -A PREROUTING -j NOTRACK
+
+👉 好处：
+LVS DR 模式不需要 tracking
+极大提升性能
+减少 DDoS 攻击面
+
+5️⃣ 使用 DR 模式（强烈推荐）
+
+LVS 三种模式：
+模式	      抗 DDoS能力
+NAT	        ❌ 最差
+TUN	        ⚠️ 中等
+DR	        ✅ 最好
+
+👉 DR 特点：
+请求不回流 LVS
+LVS 只改 MAC
+CPU 压力最低
+6️⃣ 网卡层防护（硬核）
+
+开启：
+RSS / RPS
+多队列网卡
+XDP/eBPF（高级）
+
+👉 可以在包进入内核前过滤一部分流量
+
+7️⃣ 前置防护（真正关键）
+
+现实中 LVS 前面通常还有：
+☁️ 云防护 / 高防 IP
+Cloudflare
+AWS Shield
+阿里云高防
+
+👉 LVS 不应该直接暴露公网
+
+🧱 或者：
+Internet
+   ↓
+DDoS 清洗中心
+   ↓
+LVS
+⚠️ 一个重要现实
+
+👉 LVS 的定位不是“防 DDoS”，而是：
+
+“高性能转发层”
+
+真正防护在：
+CDN / WAF
+高防 IP
+Anycast 网络
+流量清洗中心
+
+🧠 LVS vs DDoS 防护能力总结
+能力	              LVS
+SYN flood	       ⚠️ 部分可缓解
+UDP flood	       ❌ 几乎无防护
+HTTP flood	       ❌ 无感知
+带宽攻击	        ❌ 无解
+L4连接控制	        ⚠️ 有限
+内核性能	        ✅ 极强
+
+🚀 最佳实践架构（工业级）
+Internet
+   ↓
+CDN / DDoS清洗（Cloudflare / 高防IP）
+   ↓
+LVS (DR mode)
+   ↓
+HAProxy / Envoy
+   ↓
+Service
+💡 核心结论
+
+👉 LVS 防 DDoS 的本质是：
+“用性能延缓被打爆，而不是阻止攻击”

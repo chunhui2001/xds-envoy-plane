@@ -10,19 +10,15 @@ import (
 
 // 每个 Envoy 的状态
 type NodeInfo struct {
-	StreamID     int64
-	TenantID     string
-	NodeID       string
-	BuildVersion string
-	Region       string
-	Zone         string
-	SubZone      string
-
-	ServerAddr string
-	AdminAddr  string
-	Connected  bool
-	LastSeen   time.Time
-
+	StreamID         int64
+	TenantID         string
+	NodeID           string
+	BuildVersion     string
+	Region           string
+	Zone             string
+	SubZone          string
+	Connected        bool
+	LastSeen         time.Time
 	ListenersOutside string
 	ListenersInside  string
 }

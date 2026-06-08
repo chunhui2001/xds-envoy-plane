@@ -227,6 +227,8 @@ func SelectRows[T any](dbname string, tplName string, params map[string]any) ([]
 	sqlStr, binds, err := _client.RenderSQL(tplName, params)
 
 	if err != nil {
+		logx.Errorf("MySQL-SelectRows-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
 		return nil, err
 	}
 
@@ -253,6 +255,8 @@ func SelectRows[T any](dbname string, tplName string, params map[string]any) ([]
 	decoder, err := NewRowDecoder[T](cols)
 
 	if err != nil {
+		logx.Errorf("MySQL-SelectRows-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
 		return nil, err
 	}
 
@@ -262,6 +266,8 @@ func SelectRows[T any](dbname string, tplName string, params map[string]any) ([]
 		v, err := decoder.Decode(rows, cols)
 
 		if err != nil {
+			logx.Errorf("MySQL-SelectRows-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
 			return nil, err
 		}
 

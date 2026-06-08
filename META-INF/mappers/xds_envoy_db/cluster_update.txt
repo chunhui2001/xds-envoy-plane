@@ -1,0 +1,19 @@
+{{ $CTX := $.CTX }}
+
+update
+    t_clusters
+set
+    f_cluster_name          ={{ sql_bind .cluster_name          $CTX }},
+    f_service_name          ={{ sql_bind .service_name          $CTX }},
+    f_protocol              ={{ sql_bind .protocol              $CTX }},
+    f_discover_type         ={{ sql_bind .discover_type         $CTX }},
+    f_host_write_literal    ={{ sql_bind .host_write_literal    $CTX }},
+    f_health_check_uri      ={{ sql_bind .health_check_uri      $CTX }},
+    f_health_check_enable   ={{ sql_bind .health_check_enable   $CTX }},
+    f_description           ={{ sql_bind .description           $CTX }},
+    f_last_updated_at       ={{ sql_bind .last_updated_at       $CTX }}
+
+where
+    f_tenant_id             ={{ sql_bind .tenant_id             $CTX }} and
+    f_cluster_name          ={{ sql_bind .clusterName           $CTX }}
+;

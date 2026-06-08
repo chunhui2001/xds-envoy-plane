@@ -185,7 +185,7 @@ $("#add_route_form").on('submit', async (event) =>  {
       return;
     }
 
-    window.location.reload();
+    window.location.href = getQueryString("routeName", $("#route_name").val());
   }).catch((err) => {
     console.error("Error", err)
   });
