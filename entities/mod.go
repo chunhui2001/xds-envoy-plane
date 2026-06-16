@@ -43,6 +43,7 @@ type ListenerSpec struct {
 	SocketAddress string
 	ListererType  string
 	RouteNames    string
+	Protocol      string
 }
 
 type AccessLogItem struct {

@@ -676,3 +676,85 @@ Service
 
 👉 LVS 防 DDoS 的本质是：
 “用性能延缓被打爆，而不是阻止攻击”
+
+
+
+
+## 路由模式分析
+两类 route 混在一起：
+1. prefix match + regex_rewrite → 每个 blockchain network 一条（/eth-mainnet-full, /solana-mainnet-full 等），这类是 5000 条的主体
+2. header match (network: :::xxx) + grpc → 少量特殊路由，每个 grpc cluster 一条
+
+每条路由的差异点：
+prefix:      /eth-mainnet-full          (不同)
+cluster:     infura_eth_mainnet_full_cluster  (不同)
+regex:       ^/eth-mainnet-full/?(.*)   (跟 prefix 一致，规律性强)
+rewrite:     /\1                        (基本相同)
+host_rewrite: 有些有，有些没有          (少数例外)
+
+可以收敛的程度:
+第一类（prefix + rewrite）完全可以收敛成 1 条：
+
+match:
+    regex: "^/([^/]+)(/.*)?"    # 匹配任意 prefix
+route:
+  cluster_header: "x-target-cluster"   # Lua 注入
+  regex_rewrite:
+    pattern:
+      regex: "^/[^/]+/?(.*)"
+    substitution: "/\\1"       # 统一去掉第一段 prefix
+
+配合 Lua filter 从 path 提取 cluster 名：
+local service = path:match("^/([^/]+)/")
+local cluster = service_to_cluster_map[service]  -- 或者直接命名规则转换
+request_handle:headers():add("x-target-cluster", cluster)
+
+第二类（header grpc match）保留原样，数量少，不是问题。
+---
+关键障碍：host_rewrite_literal
+
+/solana-mainnet-full 这条有 host_rewrite_literal: "api.mainnet-beta.solana.com"，说明不同 network 的上游 Host header 不同。
+
+问题： cluster_header 方案里 host_rewrite 是 route 级别配置，收敛成一条后无法按 cluster 动态设置不同的 host_rewrite。
+
+解法： host_rewrite 移到 cluster 的 upstream_http_protocol_options 或用 auto_host_rewrite —— 但这要求上游 endpoint 的 hostname
+是对的（EDS 里用域名而非 IP）。
+
+---
+你这里有多少条是带 host_rewrite_literal 的？
+
+这个数量决定方案的复杂度：
+- 极少数（几十条）→ 这几条保留单独 route，其余收敛，总量从 5000 降到几十
+- 大量（每个 network 都有不同 host）→ 需要用 auto_host_rewrite + EDS 用域名，或者接受保留多条
+
+
+
+
+
+# Envoy 对 routes 数组是顺序线性扫描，逐条匹配，第一条命中即止。
+请求: GET /eth-mainnet-full/v1/xxx
+扫描 route[0]: match prefix /eth-mainnet-full  ✓ 命中，停止
+如果 /eth-mainnet-full 恰好是第一条，1次就命中。但如果是第 4999 条，就要扫描 4999 次。
+5000 条的实际影响
+Envoy 的 route match 是纯内存操作，单次 match 很快，但：
+5000 条 prefix match，最坏情况 5000 次字符串前缀比较
+每秒 10000 个请求，每个请求平均扫描 2500 条
+= 每秒 2500万次字符串比较
+
+prefix match 有优化吗？
+有一定优化 —— Envoy 内部对纯 prefix match 会构建 trie 树加速，但一旦 route 里混有 header match、grpc match 等复杂条件，trie 优化会退化。
+
+你的配置里混有：
+- 纯 prefix match（大量）
+- prefix + header match（grpc 路由）
+
+grpc 路由放在中间会打断 trie 优化的连续性。
+
+验证方法
+看 Envoy admin 接口的路由统计：
+curl http://localhost:9901/stats | grep route
+或者直接看请求延迟的 p99，如果路由本身是瓶颈会在这里体现。
+
+---
+结论： 5000 条混合 match 规则，线性扫描是真实存在的性能问题，比更新 RouteConfiguration 的开销更值得优化。cluster_header 方案把路由收敛成
+1 条能彻底解决这个问题。

@@ -123,18 +123,27 @@
 
     </body>
     <script type="text/javascript">
-    function initChoices(container, className, selectedOption) {
+    function initChoices(container, className, selectedOption, onchange) {
       $(container).find(className).each(function () {
         const el = this;
 
         // ✅ 用实例判断（最稳）
         if (el._choicesInstance) return;
 
-        const instance = new Choices(el, {
-          searchEnabled: true,
-          itemSelectText: '', // 禁用 press to select 提示
-          shouldSort: false,  // 保持原顺序（推荐）
+        el.addEventListener('change', function (event) {
+          if (onchange) {
+            onchange(event.target.value)
+          }
         });
+
+        const instance = new Choices(
+          el,
+          {
+            searchEnabled: true,
+            itemSelectText: '', // 禁用 press to select 提示
+            shouldSort: false,  // 保持原顺序（推荐）
+          }
+        );
 
         if (selectedOption) {
           instance.setChoiceByValue(selectedOption);

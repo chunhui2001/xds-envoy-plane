@@ -19,6 +19,8 @@ server:
   infura_proxy_port_internal: 19873
   infura_proxy_port_external: 19883
   infura_proxy_port_default: 19890
+  tls_cert_file: /etc/envoy/certs/server.crt
+  tls_key_file: /etc/envoy/certs/server.key
 
 redis:
   #redis_mode: "disable"

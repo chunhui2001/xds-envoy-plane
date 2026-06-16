@@ -22,29 +22,55 @@ import (
 
 const dbName = "xds_envoy_db"
 
-func AddListener(tenantID string, data types.ListenerSpec) (*types.ListenerSpec, error) {
+func AddListener(tenantID string, listenerName string, data types.ListenerSpec) (*types.ListenerSpec, error) {
 	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
 
 	defer cancelFunc()
 
-	if _, err := gsql.Insert(
-		ctx,
-		nil,
-		dbName,
-		"listeners_add.txt",
-		gin.H{
-			"tenant_id":       tenantID,
-			"listener_name":   data.Name,
-			"listener_port":   data.Port,
-			"route_name":      data.RouteName,
-			"description":     "--",
-			"created_at":      utils.Now(),
-			"last_updated_at": utils.Now(),
-		},
-	); err != nil {
-		logx.Errorf("AddListener: Error=%+v", err)
+	if listenerName != "" && listenerName != data.Name {
+		// 更新
+		if _, err := gsql.Update(
+			ctx,
+			dbName,
+			"listeners_update.txt",
+			gin.H{
+				"tenant_id":       tenantID,
+				"listenerName":    listenerName,
+				"listener_name":   data.Name,
+				"listener_port":   data.Port,
+				"protocol":        data.Protocol,
+				"route_name":      data.RouteName,
+				"description":     data.Description,
+				"created_at":      utils.Now(),
+				"last_updated_at": utils.Now(),
+			},
+		); err != nil {
+			logx.Errorf("AddListener: Error=%+v", err)
 
-		return nil, err
+			return nil, err
+		}
+	} else {
+		// 新增或更新
+		if _, err := gsql.Insert(
+			ctx,
+			nil,
+			dbName,
+			"listeners_add.txt",
+			gin.H{
+				"tenant_id":       tenantID,
+				"listener_name":   data.Name,
+				"listener_port":   data.Port,
+				"protocol":        data.Protocol,
+				"route_name":      data.RouteName,
+				"description":     data.Description,
+				"created_at":      utils.Now(),
+				"last_updated_at": utils.Now(),
+			},
+		); err != nil {
+			logx.Errorf("AddListener: Error=%+v", err)
+
+			return nil, err
+		}
 	}
 
 	return &data, nil
@@ -70,10 +96,9 @@ func AddCluster(tenantID string, clusterName string, req requester.AddClusterReq
 		}
 	}()
 
-	if clusterName != "" {
-		if _, err := gsql.Insert(
+	if clusterName != "" && clusterName != req.ClusterName {
+		if _, err := gsql.Update(
 			ctx,
-			tx,
 			dbName,
 			"cluster_update.txt",
 			gin.H{
@@ -395,8 +420,10 @@ func SelectListeners(tenantID string, listererName *string) ([]conf.ListenerConf
 				TenantID:     listener.TenantID,
 				ListenerName: listener.ListenerName,
 				ListenerPort: int(listener.ListenerPort),
+				Protocol:     listener.Protocol,
 				RouteName:    listener.RouteName,
 				Enable:       true,
+				Description:  listener.Description,
 			},
 		)
 	}

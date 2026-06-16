@@ -25,6 +25,7 @@ func PushChanged(c *request.Context, x core.ADSServer) {
 
 func AddListener(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
+	listenerName := c.Query("listenerName")
 
 	if tenantID == "" {
 		c.Failc(413, "%s", "tenantID required")
@@ -40,7 +41,7 @@ func AddListener(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if _, err := service.AddListener(tenantID, payload); err == nil {
+	if _, err := service.AddListener(tenantID, listenerName, payload); err == nil {
 
 		c.OK(true)
 	} else {

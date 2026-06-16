@@ -5,6 +5,7 @@ type ListenerRecord struct {
 	TenantID      string `db:"f_tenant_id" json:"tenant_id"`
 	ListenerName  string `db:"f_listener_name" json:"listener_name"`
 	ListenerPort  uint32 `db:"f_listener_port" json:"listener_port"`
+	Protocol      string `db:"f_protocol" json:"protocol"`
 	RouteName     string `db:"f_route_name" json:"route_name"`
 	Description   string `db:"f_description" json:"description"`
 	CreatedAt     uint64 `db:"f_created_at" json:"created_at"`

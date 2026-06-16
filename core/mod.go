@@ -28,8 +28,8 @@ type ADSServer interface {
 	PushSnapshot(nodeID string) error
 	ListNodes() []NodeInfo
 
-	AddRDsListener(tenantID string, spec *types.ListenerSpec)
-	AddCluster(tenantID string, spec *types.ClusterSpec, endpoints ...types.EndpointSpec)
+	AddRDsListener(tenantID string, listenerName string, spec *types.ListenerSpec)
+	AddCluster(tenantID string, clusterName string, spec *types.ClusterSpec, endpoints ...types.EndpointSpec)
 	AddEndpoint(tenantID string, discoverType string, clusterName string, protocol string, spec ...types.EndpointSpec)
 	AddRoute(tenantID string, routeName string, spec ...types.RouteSpec)
 }

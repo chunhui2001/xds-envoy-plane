@@ -90,6 +90,9 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 			}
 
 			action := &routepb.RouteAction{
+				// ClusterSpecifier: &routepb.RouteAction_ClusterHeader{
+				// 	ClusterHeader: "x-target-cluster",
+				// },
 				ClusterSpecifier: &routepb.RouteAction_Cluster{
 					Cluster: spec.Cluster,
 				},
@@ -101,12 +104,17 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 				action.Timeout = durationpb.New(0)
 			case types.ProtoWS:
 				action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
+					// {UpgradeType: "h2c"},
+					{UpgradeType: "websocket"},
+				}
+			case types.ProtoWSs:
+				action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
 					{UpgradeType: "h2c"},
 					{UpgradeType: "websocket"},
 				}
 			case types.ProtoHTTP:
 				action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
-					{UpgradeType: "h2c"},
+					// {UpgradeType: "h2c"},
 					{UpgradeType: "websocket"},
 				}
 			case types.ProtoHTTPs:

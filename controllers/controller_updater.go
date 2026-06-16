@@ -51,6 +51,7 @@ func AddListenerForm(c *request.Context) {
 
 func AddListenerPost(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
+	listenerName := c.Query("listenerName")
 
 	if tenantID == "" {
 		c.Failc(413, "%s", "tenantID required")
@@ -58,17 +59,22 @@ func AddListenerPost(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	var payload = types.ListenerSpec{}
+	var payload = &types.ListenerSpec{}
 
-	if err := c.BindJSON(&payload); err != nil {
+	if err := c.ShouldBind(&payload); err != nil {
 		c.Failc(413, "Error=%+v", err)
 
 		return
 	}
 
-	if spec, err := service.AddListener(tenantID, payload); err == nil {
-		x.AddRDsListener(tenantID, spec)
-		c.FlashMessage("Listener 更新成功: '" + payload.Name + "'")
+	if spec, err := service.AddListener(tenantID, listenerName, *payload); err == nil {
+		x.AddRDsListener(tenantID, listenerName, spec)
+
+		if listenerName != "" {
+			c.FlashMessage("Listener 更新成功: '" + payload.Name + "'")
+		} else {
+			c.FlashMessage("Listener 创建成功: '" + payload.Name + "'")
+		}
 
 		c.OK(true)
 	} else {
@@ -135,7 +141,7 @@ func AddClusterPost(c *request.Context, x core.ADSServer) {
 	}
 
 	if cls, edpts, err := service.AddCluster(tenantID, clusterName, req); err == nil {
-		x.AddCluster(tenantID, cls, edpts...)
+		x.AddCluster(tenantID, clusterName, cls, edpts...)
 
 		if clusterName != "" {
 			c.FlashMessage("Cluster 更新成功: '" + req.ClusterName + "'")

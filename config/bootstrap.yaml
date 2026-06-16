@@ -1,5 +1,5 @@
 logger:
-  log_level: info
+  log_level: debug
   log_output: console,file
   log_dir: ./logs
   log_file_name: log.log
@@ -21,6 +21,8 @@ server:
   infura_proxy_port_internal: 19870
   infura_proxy_port_external: 19880
   infura_proxy_port_default: 19890
+  tls_cert_file: ./config/server.crt
+  tls_key_file: ./config/server.key
 
 redis:
   # redis_mode: "disable"

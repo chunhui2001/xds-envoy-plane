@@ -5,6 +5,7 @@ INSERT INTO t_listeners
     f_tenant_id,
     f_listener_name,
     f_listener_port,
+    f_protocol,
     f_route_name,
     f_description,
     f_created_at,
@@ -15,6 +16,7 @@ VALUES
     {{ sql_bind .tenant_id $CTX }},
     {{ sql_bind .listener_name $CTX }},
     {{ sql_bind .listener_port $CTX }},
+    {{ sql_bind .protocol $CTX }},
     {{ sql_bind .route_name $CTX }},
     {{ sql_bind .description $CTX }},
     {{ sql_bind .created_at $CTX }},
@@ -23,6 +25,7 @@ VALUES
 ON DUPLICATE KEY UPDATE
     f_tenant_id         = VALUES(f_tenant_id),
     f_listener_port     = VALUES(f_listener_port),
+    f_protocol          = VALUES(f_protocol),
     f_route_name        = VALUES(f_route_name),
     f_description       = VALUES(f_description),
     f_last_updated_at   = VALUES(f_last_updated_at)

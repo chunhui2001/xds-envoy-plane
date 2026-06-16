@@ -8,6 +8,7 @@
 @import "./input-table.css";
 @import "./input-footer.css";
 @import "./input-callout.css";
+@import "./input-file.css";
 
 
 input:where([type="text"]):focus,

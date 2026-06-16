@@ -88,6 +88,9 @@ add column `f_lb_role` varchar(64) NOT NULL default '' COMMENT 'lb_role 用于�
 alter table t_listeners
 add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' after `f_id`;
 
+alter table t_listeners
+add column `f_protocol` varchar(64) NOT NULL default '' COMMENT 'f_protocol' after `f_listener_port`;
+
 alter table t_clusters
 add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' after `f_id`;
 

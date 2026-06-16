@@ -33,7 +33,7 @@
 		name="add_listener_form"
 		method="post"
 		enctype="form-data"
-        action="/AddListener/{% tenantID %}">
+        action="/AddListener/{% tenantID %}{% if isset(currListener) %}?listenerName={% currListener.ListenerName %}{% end %}">
 
         <div class="tw:space-y-1">
             <label for="listener_name" class="cp-label">Listener Name</label>
@@ -95,9 +95,42 @@
             <select id="protocol" name="protocol" class="cp-input">
               <option {% if isset(currListener) && currListener.Protocol == "HTTP" %}selected{% end %}>HTTP</option>
               <option {% if isset(currListener) && currListener.Protocol == "HTTPs" %}selected{% end %}>HTTPs</option>
+              <option {% if isset(currListener) && currListener.Protocol == "HTTP301HTTPs" %}selected{% end %}>HTTP_301_HTTPs</option>
               <option {% if isset(currListener) && currListener.Protocol == "gRPC" %}selected{% end %}>gRPC</option>
               <option {% if isset(currListener) && currListener.Protocol == "gRPCs" %}selected{% end %}>gRPCs</option>
             </select>
+        </div>
+
+        <!--<div class="tw:space-y-1 tls-crt" style='{% if (isset(currListener) && (currListener.Protocol == "HTTP" || currListener.Protocol == "gRPC")) || not isset(currListener) %}display: none;{% end %}'>
+            <label for="tls-crt-file" class="cp-label">.crt</label>
+            <input type="file" id="tls-crt-file" class="cp-input" name="tls-crt-file" />
+
+            <div class="cp-text-validate">
+                <div id="tls-crt-file_validate_container" class="cp-text-error"></div>
+                <div id="tls-crt-file-counter" class="char-counter ok" aria-live="polite">&nbsp;</div>
+            </div>
+        </div>
+
+        <div class="tw:space-y-1 tls-key" style='{% if (isset(currListener) && (currListener.Protocol == "HTTP" || currListener.Protocol == "gRPC")) || not isset(currListener) %}display: none;{% end %}'>
+            <label for="tls-key-file" class="cp-label">.key</label>
+            <input type="file" id="tls-key-file" class="cp-input" name="tls-key-file" />
+
+            <div class="cp-text-validate">
+                <div id="tls-key-file_validate_container" class="cp-text-error"></div>
+                <div id="tls-key-file-counter" class="char-counter ok" aria-live="polite">&nbsp;</div>
+            </div>
+        </div>-->
+
+        <div class="tw:col-span-2 tw:space-y-1">
+            <label for="description" class="cp-label">简介</label>
+            <textarea id="description" name="description" rows="3" class="cp-input tw:m-0"
+                data-count="true"
+                data-max="300"
+                aria-describedby="description-counter">{% if isset(currListener) && isset(currListener.Description) %}{% currListener.Description %}{% end %}</textarea>
+            <div class="tw:col-span-2 cp-text-validate">
+                <div id="description_validate_container" class="cp-text-error"></div>
+                <div id="description-counter" class="char-counter ok" aria-live="polite">0/300</div>
+            </div>
         </div>
 
         {% if isset(currListener) %}
@@ -118,7 +151,20 @@
 {% block scriptBlock() %}
 <script type="text/javascript" src="/RichMedias/js/add_listener.js?v={% now %}"></script>
 <script type="text/javascript">
-  initChoices("#add_listener_form", "#protocol");
+  initChoices("#add_listener_form", "#protocol", null, function(value) {
+    // if (value == "HTTPs" || value == "gRPCs") {
+    //   $(".tls-crt,.tls-key").show();
+    //   // 增加表单验证
+    //   add_tls_crt_file_validation();
+    //   add_tls_key_file_validation();
+    // } else {
+    //   // 清除表单验证
+    //   add_listener_validation.removeField("#tls-crt-file");
+    //   add_listener_validation.removeField("#tls-key-file");
+
+    //   $(".tls-crt,.tls-key").hide();
+    // }
+  });
 
   document.addEventListener('DOMContentLoaded', e => {
       $('#listener_name').autocomplete({
@@ -130,5 +176,13 @@
 
       });
   }, false);
+
+  $(function () {
+    // {% if isset(currListener) && (currListener.Protocol == "HTTPs" || currListener.Protocol == "gRPCs") %}
+    //   // 增加表单验证
+    //   add_tls_crt_file_validation();
+    //   add_tls_key_file_validation();
+    // {% end %}
+  });
 </script>
 {%end%}

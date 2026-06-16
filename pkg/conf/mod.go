@@ -50,6 +50,8 @@ type ServerConf struct {
 	InfuraProxyPortExternal int    `yaml:"infura_proxy_port_external"`
 	InfuraProxyPortDefault  int    `yaml:"infura_proxy_port_default"`
 	HealthServerPort        int    `yaml:"health_server_port"`
+	TLsCertFile             string `yaml:"tls_cert_file"`
+	TLsKeyFile              string `yaml:"tls_key_file"`
 }
 
 type LoggerConf struct {
@@ -96,6 +98,7 @@ type ListenerConf struct {
 	Filters      []string      `yaml:"filters"`
 	Clusters     []ClusterConf `yaml:"clusters"`
 	Protocol     string        `yaml:"protocol"` // http / https
+	Description  string        `yaml:"description"`
 }
 
 type ClusterConf struct {

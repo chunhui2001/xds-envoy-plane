@@ -85,10 +85,20 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 		NormalizePath:              wrapperspb.Bool(true), // /a/../b > /b
 		MergeSlashes:               true,                  // /a//b > /a/b, /eth-mainnet-full// > /eth-mainnet-full/
 		StatPrefix:                 "ingress_" + name,
-		UseRemoteAddress:           wrapperspb.Bool(true),
-		XffNumTrustedHops:          1,
-		StreamIdleTimeout:          durationpb.New(0), // 禁用空闲超时
-		RequestTimeout:             durationpb.New(0), // 禁用单请求超时
+		// 让 Envoy 使用直接连接的客户端 IP（TCP 层的 remote address）来确定真实来源 IP，而不是信任 X-Forwarded-For 头。
+		// - Envoy 会把这个 IP 追加到 X-Forwarded-For 头中，再转发给上游
+		// - 同时会设置 X-Envoy-External-Address 为真实客户端 IP
+		// - 必须开启，否则 Envoy 默认信任请求中已有的 XFF 头，容易被伪造
+		//
+		// 典型场景: 客户端 → LB → Envoy → 上游，
+		// 开启 UseRemoteAddress 后 Envoy 能正确识别 LB 传来的真实客户端 IP，
+		// XffNumTrustedHops=1, 表示信任上游传来的一跳 XFF。
+		UseRemoteAddress: wrapperspb.Bool(true),
+		// 阻止 Envoy 将自己的地址或客户端 IP 追加到 X-Forwarded-For 头。
+		SkipXffAppend:     true,              // 以 TCP remote address 为准，写入 XFF
+		XffNumTrustedHops: 1,                 // 信任 XFF 中倒数第 1 跳（适合前面还有一层 LB 的场景）
+		StreamIdleTimeout: durationpb.New(0), // 禁用空闲超时
+		RequestTimeout:    durationpb.New(0), // 禁用单请求超时
 		Http2ProtocolOptions: &corev3.Http2ProtocolOptions{
 			MaxConcurrentStreams: wrapperspb.UInt32(500),
 		},
@@ -97,6 +107,9 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 		},
 		// 允许升级到 websocket
 		UpgradeConfigs: []*hcmpb.HttpConnectionManager_UpgradeConfig{
+			{
+				UpgradeType: "CONNECT",
+			},
 			{
 				UpgradeType: "websocket",
 			},
@@ -118,9 +131,16 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 						&streamv3.StdoutAccessLog{
 							AccessLogFormat: &streamv3.StdoutAccessLog_LogFormat{
 								LogFormat: &corev3.SubstitutionFormatString{
-									Format: &corev3.SubstitutionFormatString_TextFormat{
-										// TextFormat: `[%START_TIME%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% %BYTES_RECEIVED% %BYTES_SENT% %DURATION% %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(USER-AGENT)%" "%REQ(X-REQUEST-ID)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
-										TextFormat: `[%START_TIME%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% TX:%BYTES_RECEIVED% RX:%BYTES_SENT% %DURATION%ms %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
+									// Format: &corev3.SubstitutionFormatString_TextFormat{
+									// 	// TextFormat: `[%START_TIME%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% %BYTES_RECEIVED% %BYTES_SENT% %DURATION% %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(USER-AGENT)%" "%REQ(X-REQUEST-ID)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
+									// 	TextFormat: `[%START_TIME%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% TX:%BYTES_RECEIVED% RX:%BYTES_SENT% %DURATION%ms %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
+									// },
+									Format: &corev3.SubstitutionFormatString_TextFormatSource{
+										TextFormatSource: &corev3.DataSource{
+											Specifier: &corev3.DataSource_InlineString{
+												InlineString: `[%START_TIME%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% TX:%BYTES_RECEIVED% RX:%BYTES_SENT% %DURATION%ms %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
+											},
+										},
 									},
 								},
 							},

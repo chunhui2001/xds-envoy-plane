@@ -155,6 +155,7 @@ func getListener(
 				Name:      lis.ListenerName,
 				RouteName: lis.RouteName,
 				Port:      uint32(lis.ListenerPort),
+				Protocol:  types.Protocol(lis.Protocol),
 			},
 		)
 

@@ -72,28 +72,75 @@ add_listener_validation.addField("#route_name", [
 ], { errorsContainer: "#route_name_validate_container" });
 
 
+function add_tls_crt_file_validation() {
+  add_listener_validation.addField(
+      "#tls-crt-file",
+      [
+        {
+          rule: "minFilesCount",
+          value: 1,
+          errorMessage: "* 请选择 TLs 证书文件",
+        },
+      ],
+      {
+        errorsContainer: "#tls-crt-file_validate_container",
+      },
+  );
+}
+
+function add_tls_key_file_validation() {
+  add_listener_validation.addField(
+      "#tls-key-file",
+      [
+        {
+          rule: "minFilesCount",
+          value: 1,
+          errorMessage: "* 请选择 TLs 证书文件",
+        },
+      ],
+      {
+        errorsContainer: "#tls-key-file_validate_container",
+      },
+  );
+}
+
 $("#add_listener_form").on('submit', async (event) =>  {
   event.preventDefault();
 
   // 表单验证
   if (!await add_listener_validation.validation.revalidate()) {
+
       return;
   }
 
   var _action=$(event.currentTarget).attr("action");
 
-  const _form_data = {
-      listener_name: $("#listener_name").val(),
-      listener_port: parseInt($("#listener_port").val()),
-      route_name: $("#route_name").val(),
-  };
+  const formData = new FormData();
+
+  formData.append("listener_name", $("#listener_name").val());
+  formData.append("listener_port", parseInt($("#listener_port").val()));
+  formData.append("protocol", $("#protocol").val());
+  formData.append("route_name", $("#route_name").val());
+  formData.append("description", $("#description").val());
+
+  // // 文件
+  // const certFile = $("#tls-crt-file")[0].files[0];
+  // const keyFile = $("#tls-key-file")[0].files[0];
+
+  // if (certFile) {
+  //     formData.append("tls_crt_file", certFile);
+  // }
+
+  // if (keyFile) {
+  //     formData.append("tls_key_file", keyFile);
+  // }
 
   axios({
     method: "POST",
     url: _action,
-    data: _form_data,
+    data: formData,
     // headers: { "Content-Type": "form-data"},
-    headers: { "Content-Type": "application/json" },
+    // headers: { "Content-Type": "application/json" },
   }).then((res) => {
     if (res.data.code != 200) {
       alert("失败: " + res.data.msg)
@@ -101,12 +148,8 @@ $("#add_listener_form").on('submit', async (event) =>  {
       return;
     }
 
-    window.location.href = getQueryString("listenerName", _form_data.listener_name);
+    window.location.href = getQueryString("listenerName", $("#listener_name").val());
   }).catch((err) => {
     console.error("Error", err)
   });
 });
-
-$(function () {
-
-})

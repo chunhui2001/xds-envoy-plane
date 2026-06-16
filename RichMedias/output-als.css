@@ -648,11 +648,6 @@ input, input:hover, input:focus, a {
 .ip-config .choices {
   width: 140px;
 }
-.choices__inner {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-  height: 38px;
-}
 @layer components {
   .cp-text-validate {
     display: flex;
@@ -918,6 +913,45 @@ button:active, a.cp-button:active {
   --tw-font-weight: var(--tw-font-weight-extralight);
   font-weight: var(--tw-font-weight-extralight);
   color: var(--tw-color-blue-700);
+}
+input[type="file"] {
+  width: 100%;
+  cursor: pointer;
+  background-color: var(--tw-color-gray-100);
+  padding: calc(var(--tw-spacing) * 0);
+  font-size: var(--tw-text-sm);
+  line-height: var(--tw-leading, var(--tw-text-sm--line-height));
+  color: var(--tw-color-gray-400);
+  &::file-selector-button {
+    margin-right: calc(var(--tw-spacing) * 4);
+  }
+  &::file-selector-button {
+    border-style: var(--tw-border-style);
+    border-width: 0px;
+  }
+  &::file-selector-button {
+    border-right-style: var(--tw-border-style);
+    border-right-width: 1px;
+  }
+  &::file-selector-button {
+    border-color: var(--tw-color-gray-300);
+  }
+  &::file-selector-button {
+    background-color: var(--tw-color-white);
+  }
+  &::file-selector-button {
+    padding-inline: calc(var(--tw-spacing) * 4);
+  }
+  &::file-selector-button {
+    padding-block: calc(var(--tw-spacing) * 2);
+  }
+  &::file-selector-button {
+    font-size: var(--tw-text-sm);
+    line-height: var(--tw-leading, var(--tw-text-sm--line-height));
+  }
+  &::file-selector-button {
+    color: var(--tw-color-gray-600);
+  }
 }
 input:where([type="text"]):focus, input:where(:not([type])):focus, input:where([type="email"]):focus, input:where([type="url"]):focus, input:where([type="password"]):focus, input:where([type="number"]):focus, input:where([type="date"]):focus, input:where([type="datetime-local"]):focus, input:where([type="month"]):focus, input:where([type="search"]):focus, input:where([type="tel"]):focus, input:where([type="time"]):focus, input:where([type="week"]):focus, select:where([multiple]):focus, textarea:focus, select:focus, .focus .ts-control {
   box-shadow: none;

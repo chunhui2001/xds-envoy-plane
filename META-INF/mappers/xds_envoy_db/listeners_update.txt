@@ -1,0 +1,17 @@
+{{ $CTX := $.CTX }}
+
+update
+    t_listeners
+set
+    f_tenant_id         ={{ sql_bind .tenant_id $CTX }},
+    f_listener_name     ={{ sql_bind .listener_name $CTX }},
+    f_listener_port     ={{ sql_bind .listener_port $CTX }},
+    f_protocol          ={{ sql_bind .protocol $CTX }},
+    f_route_name        ={{ sql_bind .route_name $CTX }},
+    f_description       ={{ sql_bind .description $CTX }},
+    f_last_updated_at   ={{ sql_bind .last_updated_at $CTX }}
+
+where
+    f_tenant_id         ={{ sql_bind .tenant_id      $CTX }} and
+    f_listener_name     ={{ sql_bind .listenerName   $CTX }}
+;

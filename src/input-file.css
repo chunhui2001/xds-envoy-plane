@@ -1,0 +1,21 @@
+
+input[type="file"] {
+  @apply tw:w-full tw:text-sm
+  tw:text-gray-400
+  tw:bg-gray-100
+
+  tw:p-0
+
+  tw:file:mr-4
+  tw:file:py-2
+  tw:file:px-4
+  tw:file:border-0
+  tw:file:border-r
+  tw:file:text-sm
+
+  tw:file:border-gray-300
+  tw:file:bg-white
+  tw:file:text-gray-600
+  tw:cursor-pointer
+  ;
+}

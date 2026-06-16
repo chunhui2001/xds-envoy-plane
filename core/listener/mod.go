@@ -8,12 +8,15 @@ import (
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	listenerpb "github.com/envoyproxy/go-control-plane/envoy/config/listener/v3"
 	routerpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/router/v3"
+	tlsinspectorv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/listener/tls_inspector/v3"
 	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
 	tlsv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/transport_sockets/tls/v3"
+	"github.com/envoyproxy/go-control-plane/pkg/wellknown"
 
 	"xds-envoy-plane/core/filters"
 	"xds-envoy-plane/core/hcm"
 	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/utils"
 )
@@ -119,6 +122,17 @@ func NewRDsListener(
 		FilterChains: buildFilterChains(spec, _hcm),
 	}
 
+	if spec.Protocol.IsTLS() {
+		listener.ListenerFilters = []*listenerpb.ListenerFilter{
+			{
+				Name: wellknown.TLSInspector,
+				ConfigType: &listenerpb.ListenerFilter_TypedConfig{
+					TypedConfig: utils.MustAny(&tlsinspectorv3.TlsInspector{}),
+				},
+			},
+		}
+	}
+
 	logx.Infof("🔌 Added Listener: name=%s, Port=%d, RouteName=%s, Protocol=%s", spec.Name, spec.Port, spec.RouteName, spec.Protocol)
 
 	return listener
@@ -145,7 +159,7 @@ func buildFilterChains(spec types.ListenerSpec, _hcm *hcmpb.HttpConnectionManage
 	// ALPN: 同时支持 h2 (HTTP/2 / gRPC) 和 http/1.1，由客户端协商
 	alpnProtocols := []string{"h2", "http/1.1"}
 
-	if spec.Protocol == types.ProtoGRPCs {
+	if spec.Protocol == types.ProtoGRPCs || spec.Protocol == types.ProtoGRPC {
 		// gRPCs 只走 h2
 		alpnProtocols = []string{"h2"}
 	}
@@ -156,14 +170,20 @@ func buildFilterChains(spec types.ListenerSpec, _hcm *hcmpb.HttpConnectionManage
 			TlsCertificates: []*tlsv3.TlsCertificate{
 				{
 					CertificateChain: &corev3.DataSource{
-						Specifier: &corev3.DataSource_InlineBytes{
-							InlineBytes: spec.TLSCert,
+						Specifier: &corev3.DataSource_Filename{
+							Filename: conf.Conf.Server.TLsCertFile,
 						},
+						// Specifier: &corev3.DataSource_InlineBytes{
+						// 	InlineBytes: spec.TLSCertBytes,
+						// },
 					},
 					PrivateKey: &corev3.DataSource{
-						Specifier: &corev3.DataSource_InlineBytes{
-							InlineBytes: spec.TLSKey,
+						Specifier: &corev3.DataSource_Filename{
+							Filename: conf.Conf.Server.TLsKeyFile,
 						},
+						// Specifier: &corev3.DataSource_InlineBytes{
+						// 	InlineBytes: spec.TLSKeyBytes,
+						// },
 					},
 				},
 			},
@@ -173,7 +193,6 @@ func buildFilterChains(spec types.ListenerSpec, _hcm *hcmpb.HttpConnectionManage
 	return []*listenerpb.FilterChain{
 		{
 			FilterChainMatch: &listenerpb.FilterChainMatch{
-				// 匹配所有 TLS 握手（ServerNames 为空 = 通配）
 				TransportProtocol: "tls",
 			},
 			Filters: []*listenerpb.Filter{hcmFilter},
@@ -183,6 +202,12 @@ func buildFilterChains(spec types.ListenerSpec, _hcm *hcmpb.HttpConnectionManage
 					TypedConfig: utils.MustAny(downstreamTLS),
 				},
 			},
+		},
+		{
+			FilterChainMatch: &listenerpb.FilterChainMatch{
+				TransportProtocol: "raw_buffer",
+			},
+			Filters: []*listenerpb.Filter{hcmFilter},
 		},
 	}
 }

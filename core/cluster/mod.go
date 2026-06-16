@@ -83,17 +83,17 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		cl.IgnoreHealthOnHostRemoval = false
 		cl.CloseConnectionsOnHostHealthFailure = true
 
-		// 是否尊重权威DNS TTL
-		cl.RespectDnsTtl = true
+		// // 是否尊重权威DNS TTL
+		// cl.RespectDnsTtl = true
 
-		// // DNS刷新周期
-		cl.DnsRefreshRate = durationpb.New(3 * time.Second)
+		// // // DNS刷新周期
+		// cl.DnsRefreshRate = durationpb.New(3 * time.Second)
 
-		// DNS失败刷新策略
-		cl.DnsFailureRefreshRate = &clusterpb.Cluster_RefreshRate{
-			BaseInterval: durationpb.New(1 * time.Second),
-			MaxInterval:  durationpb.New(5 * time.Second),
-		}
+		// // DNS失败刷新策略
+		// cl.DnsFailureRefreshRate = &clusterpb.Cluster_RefreshRate{
+		// 	BaseInterval: durationpb.New(1 * time.Second),
+		// 	MaxInterval:  durationpb.New(5 * time.Second),
+		// }
 
 		if len(endpoints) > 0 {
 			cl.LoadAssignment = endpoint.NewEndpoint(
@@ -334,7 +334,7 @@ func buildHttpProtocolOptions(proto types.Protocol) *anypb.Any {
 	var opts *httpv3.HttpProtocolOptions
 
 	switch proto {
-	case types.ProtoGRPC:
+	case types.ProtoGRPC, types.ProtoGRPCs:
 		opts = &httpv3.HttpProtocolOptions{
 			CommonHttpProtocolOptions: &corev3.HttpProtocolOptions{
 				IdleTimeout: durationpb.New(0 * time.Second),

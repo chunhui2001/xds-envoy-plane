@@ -56,11 +56,11 @@ func (x *SotwServer) PushSnapshot(nodeID string) error {
 	return nil
 }
 
-func (x *SotwServer) AddRDsListener(tenantID string, spec *types.ListenerSpec) {
+func (x *SotwServer) AddRDsListener(tenantID string, listenerName string, spec *types.ListenerSpec) {
 	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
 }
 
-func (x *SotwServer) AddCluster(tenantID string, spec *types.ClusterSpec, endpoints ...types.EndpointSpec) {
+func (x *SotwServer) AddCluster(tenantID string, clusterName string, spec *types.ClusterSpec, endpoints ...types.EndpointSpec) {
 	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
 }
 

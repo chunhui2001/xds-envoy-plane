@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/samber/lo"
@@ -376,6 +377,22 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 	listeners := make([]entities.ListenerSpec, 0)
 	routes := make([]entities.RouteConfiguration, 0)
 
+	ff := func(listenersMap map[string]any) *entities.ListenerSpec {
+		if l, ok := listenersMap["listener"].(map[string]any); ok {
+			e := entities.ListenerSpec{
+				ListererType:  "static",
+				ListenerName:  l["name"].(string),
+				SocketAddress: getListenerAddress(l),
+				RouteNames:    getListenerRouteConfig(l),
+				Protocol:      getListenerProtocols(l),
+			}
+
+			return &e
+		}
+
+		return nil
+	}
+
 	for _, c := range raw {
 		configsMap, ok := c.(map[string]any)
 
@@ -387,15 +404,8 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 			if raw, ok := configsMap["static_listeners"].([]any); ok {
 				for _, c := range raw {
 					if listenersMap, ok := c.(map[string]any); ok {
-						if l, ok := listenersMap["listener"].(map[string]any); ok {
-							e := entities.ListenerSpec{
-								ListererType:  "static",
-								ListenerName:  l["name"].(string),
-								SocketAddress: getListenerAddress(l),
-								RouteNames:    getListenerRouteConfig(l["name"].(string), l),
-							}
-
-							listeners = append(listeners, e)
+						if e := ff(listenersMap); e != nil {
+							listeners = append(listeners, *e)
 						}
 					}
 				}
@@ -405,15 +415,8 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 				for _, c := range raw {
 					if listenersMap, ok := c.(map[string]any); ok {
 						if as, ok := listenersMap["active_state"].(map[string]any); ok {
-							if l, ok := as["listener"].(map[string]any); ok {
-								e := entities.ListenerSpec{
-									ListererType:  "dynamic",
-									ListenerName:  l["name"].(string),
-									SocketAddress: getListenerAddress(l),
-									RouteNames:    getListenerRouteConfig(l["name"].(string), l),
-								}
-
-								listeners = append(listeners, e)
+							if e := ff(as); e != nil {
+								listeners = append(listeners, *e)
 							}
 						}
 					}
@@ -434,9 +437,8 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 			for _, item := range result.StaticRouteConfigs {
 				for i := range item.RouteConfig.VirtualHosts {
 					for j := range item.RouteConfig.VirtualHosts[i].Routes {
-						if item.RouteConfig.VirtualHosts[i].Routes[j].Match != nil && item.RouteConfig.VirtualHosts[i].Routes[j].Match.Headers != nil {
-							_headers := item.RouteConfig.VirtualHosts[i].Routes[j].Match.Headers
-							logx.Infof("StaticRouteConfigs, item.RouteConfig.VirtualHosts=%s", utils.ToJsonString(_headers))
+						if item.RouteConfig.VirtualHosts[i].Routes[j].Match.Path == "/favicon.ico" {
+							// ...
 						}
 					}
 				}
@@ -476,6 +478,7 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 										} else {
 											item.RouteConfig.VirtualHosts[i].Routes[j].Match.Prefix = _match
 										}
+
 										item.RouteConfig.VirtualHosts[i].Routes[j].Route.PrefixRewrite = "/"
 									}
 								}
@@ -511,7 +514,7 @@ func getListenerAddress(l map[string]any) string {
 	return fmt.Sprintf("%s:%.0f", addressAny["address"], addressAny["port_value"])
 }
 
-func getListenerRouteConfig(listenerName string, l map[string]any) string {
+func getListenerRouteConfig(l map[string]any) string {
 	filterChainsAny := l["filter_chains"].([]any)
 	routeName := ""
 	var filterMap map[string]any = nil
@@ -581,4 +584,92 @@ func getListenerRouteConfig(listenerName string, l map[string]any) string {
 	}
 
 	return routeName
+}
+
+func getListenerProtocols(l map[string]any) string {
+	filterChainsAny := l["filter_chains"].([]any)
+	var protocols = make([]string, 0)
+
+	for _, c := range filterChainsAny {
+		filterChainsMap, ok := c.(map[string]any)
+
+		if !ok {
+
+			continue
+		}
+
+		filter_chain_match, ok := filterChainsMap["filter_chain_match"].(map[string]any)
+
+		if !ok {
+
+			continue
+		}
+
+		transport_protocol, ok := filter_chain_match["transport_protocol"].(string)
+
+		if !ok {
+
+			continue
+		}
+
+		if transport_protocol == "tls" {
+			protocols = append(protocols, "HTTPs")
+		}
+
+		if transport_protocol == "raw_buffer" {
+			protocols = append(protocols, "HTTP")
+		}
+	}
+
+	if len(protocols) > 0 {
+		_protocols := make([]string, 0)
+
+		if slices.Contains(protocols, "HTTP") {
+			_protocols = append(_protocols, "HTTP")
+		}
+
+		if slices.Contains(protocols, "HTTPs") {
+			_protocols = append(_protocols, "HTTPs")
+		}
+
+		return strings.Join(_protocols, "+")
+	}
+
+	for _, c := range filterChainsAny {
+		filterChainsMap, ok := c.(map[string]any)
+
+		if !ok {
+
+			continue
+		}
+
+		filters, ok := filterChainsMap["filters"].([]any)
+
+		if !ok {
+
+			continue
+		}
+
+		for _, c := range filters {
+			_map, ok := c.(map[string]any)
+
+			if !ok {
+
+				continue
+			}
+
+			_name, ok := _map["name"].(string)
+
+			if !ok {
+
+				continue
+			}
+
+			if _name == "envoy.filters.network.http_connection_manager" {
+				return "HTTP"
+			}
+		}
+	}
+
+	return ""
 }

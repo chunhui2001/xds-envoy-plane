@@ -15,9 +15,3 @@
 .ip-config .choices {
     width: 140px;
 }
-
-.choices__inner{
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-    height: 38px;
-}

@@ -7,8 +7,9 @@ const (
 	ProtoHTTPs Protocol = "HTTPs"
 	ProtoGRPC  Protocol = "gRPC"
 	ProtoGRPCs Protocol = "gRPCs"
-	ProtoWS    Protocol = "ws"
-	ProtoRaw   Protocol = "raw"
+	ProtoWS    Protocol = "WS"
+	ProtoWSs   Protocol = "WSs"
+	// ProtoRaw   Protocol = "raw"
 )
 
 func (p Protocol) IsTLS() bool {
@@ -16,13 +17,16 @@ func (p Protocol) IsTLS() bool {
 }
 
 type ListenerSpec struct {
-	TenantID  string   `json:"tenant_id"`
-	Name      string   `json:"listener_name"`
-	Port      uint32   `json:"listener_port"`
-	RouteName string   `json:"route_name"`
-	Protocol  Protocol `json:"protocol"` // "HTTP" | "gRPC" | "HTTPs" | "gRPCs"
-	TLSCert   []byte   `json:"tls_cert"` // TLS 证书内容(前端上传), IsTLS() 时生效
-	TLSKey    []byte   `json:"tls_key"`  // TLS 私钥内容(前端上传), IsTLS() 时生效
+	TenantID  string   `json:"tenant_id" form:"tenant_id"`
+	Name      string   `json:"listener_name" form:"listener_name"`
+	Port      uint32   `json:"listener_port" form:"listener_port"`
+	RouteName string   `json:"route_name" form:"route_name"`
+	Protocol  Protocol `json:"protocol" form:"protocol"` // "HTTP" | "gRPC" | "HTTPs" | "gRPCs"
+	// TLSCertFile  string   `json:"-" form:"-"`
+	// TLSKeyFile   string   `json:"-" form:"-"`
+	// TLSCertBytes []byte   `json:"-" form:"-"` // TLS 证书内容(前端上传), IsTLS() 时生效
+	// TLSKeyBytes  []byte   `json:"-" form:"-"` // TLS 私钥内容(前端上传), IsTLS() 时生效
+	Description string `json:"description" form:"description"`
 }
 
 type ClusterSpec struct {

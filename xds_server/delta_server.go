@@ -56,33 +56,41 @@ func (x *DeltaServer) PushSnapshot(nodeID string) error {
 	return nil
 }
 
-func (x *DeltaServer) AddRDsListener(tenantID string, spec *types.ListenerSpec) {
+func (x *DeltaServer) AddRDsListener(tenantID string, listenerName string, spec *types.ListenerSpec) {
 	if spec != nil {
 		for _, nodeID := range x.Callback.GetNodeIDs(tenantID) {
+			if listenerName != "" && listenerName != spec.Name {
+				x.Session.GetNodes().DeleteListener(nodeID, listenerName)
+			}
+
 			if err := x.Session.GetNodes().UpdateListener(nodeID, spec.Name, listener.NewRDsListener(*spec)); err != nil {
 				logx.Errorf("Error=%+v", err)
 			} else {
-				logx.Infof("AddRDsListener: TenantID=%s, ListenerName=%s, RouteName=%s", spec.TenantID, spec.Name, spec.RouteName)
+				logx.Infof("AddRDsListener: TenantID=%s, ListenerName=%s, RouteName=%s", tenantID, spec.Name, spec.RouteName)
 			}
 		}
 	}
 }
 
-func (x *DeltaServer) AddCluster(tenantID string, spec *types.ClusterSpec, endpoints ...types.EndpointSpec) {
+func (x *DeltaServer) AddCluster(tenantID string, clusterName string, spec *types.ClusterSpec, endpoints ...types.EndpointSpec) {
 	for _, nodeID := range x.Callback.GetNodeIDs(tenantID) {
+
+		if clusterName != "" && clusterName != spec.ClusterName {
+			x.Session.GetNodes().DeleteCluster(nodeID, clusterName)
+			x.Session.GetNodes().DeleteEndpoint(nodeID, clusterName)
+		}
+
 		if err := x.Session.GetNodes().UpdateCluster(nodeID, spec.ClusterName, cluster.NewCluster(*spec, endpoints...)); err != nil {
 			logx.Errorf("Error=%+v", err)
 		}
 
 		if strings.ToLower(spec.DiscoverType) == "eds" {
-			for _, edpt := range endpoints {
-				if err := x.Session.GetNodes().UpdateEndpoint(
-					nodeID,
-					spec.ClusterName,
-					endpoint.NewEndpoint(spec.ClusterName, spec.DiscoverType, string(spec.Protocol), edpt),
-				); err != nil {
-					logx.Errorf("Error=%+v", err)
-				}
+			if err := x.Session.GetNodes().UpdateEndpoint(
+				nodeID,
+				spec.ClusterName,
+				endpoint.NewEndpoint(spec.ClusterName, spec.DiscoverType, string(spec.Protocol), endpoints...),
+			); err != nil {
+				logx.Errorf("Error=%+v", err)
 			}
 		}
 	}
@@ -90,28 +98,24 @@ func (x *DeltaServer) AddCluster(tenantID string, spec *types.ClusterSpec, endpo
 
 func (x *DeltaServer) AddEndpoint(tenantID string, discoverType string, clusterName string, protocol string, spec ...types.EndpointSpec) {
 	for _, nodeID := range x.Callback.GetNodeIDs(tenantID) {
-		for _, edpt := range spec {
-			if err := x.Session.GetNodes().UpdateEndpoint(
-				nodeID,
-				clusterName,
-				endpoint.NewEndpoint(clusterName, discoverType, protocol, edpt),
-			); err != nil {
-				logx.Errorf("Error=%+v", err)
-			}
+		if err := x.Session.GetNodes().UpdateEndpoint(
+			nodeID,
+			clusterName,
+			endpoint.NewEndpoint(clusterName, discoverType, protocol, spec...),
+		); err != nil {
+			logx.Errorf("Error=%+v", err)
 		}
 	}
 }
 
 func (x *DeltaServer) AddRoute(tenantID string, routeName string, spec ...types.RouteSpec) {
 	for _, nodeID := range x.Callback.GetNodeIDs(tenantID) {
-		for _, r := range spec {
-			if err := x.Session.GetNodes().UpdateRoute(
-				nodeID,
-				routeName,
-				route.NewRoute(routeName, r),
-			); err != nil {
-				logx.Errorf("Error=%+v", err)
-			}
+		if err := x.Session.GetNodes().UpdateRoute(
+			nodeID,
+			routeName,
+			route.NewRoute(routeName, spec...),
+		); err != nil {
+			logx.Errorf("Error=%+v", err)
 		}
 	}
 }
