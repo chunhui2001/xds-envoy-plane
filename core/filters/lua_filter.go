@@ -53,7 +53,7 @@ function envoy_on_request(request_handle)
 end
 
 function envoy_on_response(response_handle)
-  -- response_handle:logInfo("hello response")
+  -- response_handle:logInfo("hello response 11")
 end
 `
 	luaConfig := &luapb.Lua{
@@ -93,7 +93,11 @@ end
 function envoy_on_response(response_handle)
   local headers = response_handle:headers()
   headers:remove("x-envoy-upstream-service-time")
-  -- headers:add("x-lua-test", "ok")
+  headers:remove("x-envoy-expected-rq-timeout-ms")
+  headers:remove("x-envoy-external-address")
+  headers:add("x-testing", "ok1")
+
+  -- response_handle:logInfo("hello response 22")
 end
 `
 	luaConfig := &luapb.Lua{

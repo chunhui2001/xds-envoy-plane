@@ -102,16 +102,16 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 			switch spec.Protocol {
 			case types.ProtoGRPC:
 				action.Timeout = durationpb.New(0)
-			case types.ProtoWS:
-				action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
-					// {UpgradeType: "h2c"},
-					{UpgradeType: "websocket"},
-				}
-			case types.ProtoWSs:
-				action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
-					{UpgradeType: "h2c"},
-					{UpgradeType: "websocket"},
-				}
+			// case types.ProtoWS:
+			// 	action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
+			// 		// {UpgradeType: "h2c"},
+			// 		{UpgradeType: "websocket"},
+			// 	}
+			// case types.ProtoWSs:
+			// 	action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
+			// 		{UpgradeType: "h2c"},
+			// 		{UpgradeType: "websocket"},
+			// 	}
 			case types.ProtoHTTP:
 				action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
 					// {UpgradeType: "h2c"},

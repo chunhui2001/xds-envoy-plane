@@ -77,6 +77,28 @@ func NewDirectHcm(name string, routeName string, routes map[string]string) *hcmp
 }
 
 func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
+	_filters := make([]*hcmpb.HttpFilter, 0)
+
+	// _filters = append(_filters, filters.MaxRequestBytesFilter())
+	_filters = append(_filters, filters.BuildLuaRpcFilter())
+	_filters = append(_filters, filters.ExtAuthzFilter())
+	_filters = append(_filters, filters.BuildLuaHeaderFilter())
+	// _filters = append(_filters, filters.BuildWasmHTTPFilter("xds_log_filter", utils.Join(utils.RootDir(), "./META-INF", "xds_log_wasm.wasm")))
+	_filters = append(_filters, filters.RlsFilter())
+	// _filters = append(_filters, filters.RbacHTTPFilter())
+	_filters = append(_filters, filters.ExtProcFilter())
+	// _filters = append(_filters, filters.CompressorFilter())
+
+	_filters = append(
+		_filters,
+		&hcmpb.HttpFilter{
+			Name: "envoy.filters.http.router",
+			ConfigType: &hcmpb.HttpFilter_TypedConfig{
+				TypedConfig: utils.MustAny(&routerpb.Router{}),
+			},
+		},
+	)
+
 	hcm := &hcmpb.HttpConnectionManager{
 		CodecType:                  hcmpb.HttpConnectionManager_AUTO,
 		ServerName:                 "nginx",
@@ -85,6 +107,7 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 		NormalizePath:              wrapperspb.Bool(true), // /a/../b > /b
 		MergeSlashes:               true,                  // /a//b > /a/b, /eth-mainnet-full// > /eth-mainnet-full/
 		StatPrefix:                 "ingress_" + name,
+
 		// 让 Envoy 使用直接连接的客户端 IP（TCP 层的 remote address）来确定真实来源 IP，而不是信任 X-Forwarded-For 头。
 		// - Envoy 会把这个 IP 追加到 X-Forwarded-For 头中，再转发给上游
 		// - 同时会设置 X-Envoy-External-Address 为真实客户端 IP
@@ -114,14 +137,6 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 				UpgradeType: "websocket",
 			},
 		},
-		RouteSpecifier: &hcmpb.HttpConnectionManager_Rds{
-			Rds: &hcmpb.Rds{
-				RouteConfigName: routeName,
-				ConfigSource: &corev3.ConfigSource{
-					ConfigSourceSpecifier: &corev3.ConfigSource_Ads{},
-				},
-			},
-		},
 		AccessLog: []*accesslogv3.AccessLog{
 			filters.AccessLogALS(),
 			{
@@ -132,13 +147,13 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 							AccessLogFormat: &streamv3.StdoutAccessLog_LogFormat{
 								LogFormat: &corev3.SubstitutionFormatString{
 									// Format: &corev3.SubstitutionFormatString_TextFormat{
-									// 	// TextFormat: `[%START_TIME%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% %BYTES_RECEIVED% %BYTES_SENT% %DURATION% %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(USER-AGENT)%" "%REQ(X-REQUEST-ID)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
-									// 	TextFormat: `[%START_TIME%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% TX:%BYTES_RECEIVED% RX:%BYTES_SENT% %DURATION%ms %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
+									// 	// TextFormat: `[%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% %BYTES_RECEIVED% %BYTES_SENT% %DURATION% %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(USER-AGENT)%" "%REQ(X-REQUEST-ID)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
+									// 	TextFormat: `[%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% TX:%BYTES_RECEIVED% RX:%BYTES_SENT% %DURATION%ms %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
 									// },
 									Format: &corev3.SubstitutionFormatString_TextFormatSource{
 										TextFormatSource: &corev3.DataSource{
 											Specifier: &corev3.DataSource_InlineString{
-												InlineString: `[%START_TIME%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% TX:%BYTES_RECEIVED% RX:%BYTES_SENT% %DURATION%ms %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
+												InlineString: `[%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% TX:%BYTES_RECEIVED% RX:%BYTES_SENT% %DURATION%ms %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
 											},
 										},
 									},
@@ -178,10 +193,52 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 		},
 	}
 
+	hcm.RouteSpecifier = &hcmpb.HttpConnectionManager_Rds{
+		Rds: &hcmpb.Rds{
+			RouteConfigName: routeName,
+			ConfigSource: &corev3.ConfigSource{
+				ConfigSourceSpecifier: &corev3.ConfigSource_Ads{},
+			},
+		},
+	}
+
+	hcm.HttpFilters = _filters
+
 	// 错误页面
 	applyLocalReplyConfig(hcm)
 
 	return hcm
+}
+
+func Apply301Redirect() *hcmpb.HttpConnectionManager_RouteConfig {
+	return &hcmpb.HttpConnectionManager_RouteConfig{
+		RouteConfig: &routepb.RouteConfiguration{
+			Name: "redirect_route",
+			VirtualHosts: []*routepb.VirtualHost{
+				{
+					Name:    "redirect_to_https",
+					Domains: []string{"*"},
+					Routes: []*routepb.Route{
+						{
+							Match: &routepb.RouteMatch{
+								PathSpecifier: &routepb.RouteMatch_Prefix{
+									Prefix: "/",
+								},
+							},
+							Action: &routepb.Route_Redirect{
+								Redirect: &routepb.RedirectAction{
+									SchemeRewriteSpecifier: &routepb.RedirectAction_HttpsRedirect{
+										HttpsRedirect: true,
+									},
+									ResponseCode: routepb.RedirectAction_MOVED_PERMANENTLY,
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
 }
 
 func applyLocalReplyConfig(hcmConfig *hcmpb.HttpConnectionManager) {
@@ -253,7 +310,7 @@ func errorMapper(flags []string, code uint32, title string) *hcmpb.ResponseMappe
 <p>Cluster: %UPSTREAM_CLUSTER%</p>
 <p>Client IP: %DOWNSTREAM_REMOTE_ADDRESS%</p>
 <p>Error Flags: %RESPONSE_FLAGS%</p>
-<p>Time: %START_TIME%</p>
+<p>Time: [%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%]</p>
 </body>
 </html>
 `,

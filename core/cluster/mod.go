@@ -278,7 +278,7 @@ func buildUpstreamTlsContext(cl types.ClusterSpec) *tlsv3.UpstreamTlsContext {
 	// 	return cl.buildUpstreamTlsContextSDS()
 	// }
 
-	if !cl.Protocol.IsTLS() {
+	if cl.Protocol == types.ProtoHTTP || cl.Protocol == types.ProtoGRPC || string(cl.Protocol) == "" {
 
 		return nil
 	}

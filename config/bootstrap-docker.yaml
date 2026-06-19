@@ -12,6 +12,8 @@ server:
   # server_mode: sotw
   server_mode: delta
   server_docker: true
+  #server_time_zone: UTC
+  server_time_zone: Asia/Shanghai
   xds_server_port: 18100
   xds_plane_port: 8000
   shadow_server_port: 16374

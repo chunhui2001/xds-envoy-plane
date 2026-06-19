@@ -66,7 +66,7 @@ add_cluster_validation.addField("#host_write_literal", [
   },
   {
     rule: 'customRegexp',
-    value: /^(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}|(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?))$/,
+    value: /^(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}|[a-zA-Z0-9_-][a-zA-Z0-9_.-]*|(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?))$/,
     errorMessage: '* 请输入有效的域名或IP地址（如：example.com 或 192.168.1.1）',
   },
 ], { errorsContainer: "#host_write_literal_validate_container" });
@@ -142,7 +142,7 @@ function add_ip_address_validation(index) {
     },
     {
       rule: 'customRegexp',
-      value: /^(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}|[a-zA-Z0-9_-]{2,}|(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?))$/,
+      value: /^(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}|[a-zA-Z0-9_-][a-zA-Z0-9_.-]*|(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?))$/,
       errorMessage: '* 请输入有效的域名或IP地址（如：example.com 或 192.168.1.1）',
     },
   ], { errorsContainer: "#ip_address-" + index + "_validate_container" });

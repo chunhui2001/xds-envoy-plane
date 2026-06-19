@@ -22,8 +22,8 @@ services:
       - "18230:8000"  # plane 控制面端口
       - "19873:19873" # infura service 端口
     environment:
-      - TZ=UTC
-      #- TZ=Asia/Shanghai
+      #- TZ=UTC
+      - TZ=Asia/Shanghai
       - WORK_ROOT=/app/xds-envoy-plane
     #entrypoint: ["/bin/sh", "-c", "while true; do echo 1 >/dev/null 2>/dev/null; sleep 1; done"]
     entrypoint: ["/app/xds-envoy-plane/xds-envoy-plane-linux-amd64", "-c", "/app/xds-envoy-plane/config/bootstrap-docker.yaml"]

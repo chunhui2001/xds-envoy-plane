@@ -7,14 +7,14 @@ const (
 	ProtoHTTPs Protocol = "HTTPs"
 	ProtoGRPC  Protocol = "gRPC"
 	ProtoGRPCs Protocol = "gRPCs"
-	ProtoWS    Protocol = "WS"
-	ProtoWSs   Protocol = "WSs"
+	// ProtoWS    Protocol = "WS"
+	// ProtoWSs   Protocol = "WSs"
 	// ProtoRaw   Protocol = "raw"
 )
 
-func (p Protocol) IsTLS() bool {
-	return p == ProtoHTTPs || p == ProtoGRPCs
-}
+// func (p Protocol) IsTLS() bool {
+// 	return p == ProtoHTTPs || p == ProtoGRPCs
+// }
 
 type ListenerSpec struct {
 	TenantID  string   `json:"tenant_id" form:"tenant_id"`

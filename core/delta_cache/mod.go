@@ -37,12 +37,6 @@ func (m *DeltaCache) OnStreamRequest(node *core.NodeInfo) error {
 	tenantID := node.TenantID
 	res := xds_builder.ReBuild(tenantID)
 
-	for _, lis := range res.Listeners {
-		if err := m.nodes.UpdateListener(node.NodeID, lis.Name, lis); err != nil {
-			logx.Errorf("UpdateListener-Failed: NodeID=%s, ListenerName=%s, Error=%+v", node.NodeID, lis.Name, err)
-		}
-	}
-
 	for _, cls := range res.Clusters {
 		if err := m.nodes.UpdateCluster(node.NodeID, cls.Name, cls); err != nil {
 			logx.Errorf("UpdateCluster-Failed: NodeID=%s, ListenerName=%s, Error=%+v", node.NodeID, cls.Name, err)
@@ -58,6 +52,12 @@ func (m *DeltaCache) OnStreamRequest(node *core.NodeInfo) error {
 	for _, route := range res.Routes {
 		if err := m.nodes.UpdateRoute(node.NodeID, route.Name, route); err != nil {
 			logx.Errorf("UpdateRoute-Failed: NodeID=%s, ListenerName=%s, Error=%+v", node.NodeID, route.Name, err)
+		}
+	}
+
+	for _, lis := range res.Listeners {
+		if err := m.nodes.UpdateListener(node.NodeID, lis.Name, lis); err != nil {
+			logx.Errorf("UpdateListener-Failed: NodeID=%s, ListenerName=%s, Error=%+v", node.NodeID, lis.Name, err)
 		}
 	}
 

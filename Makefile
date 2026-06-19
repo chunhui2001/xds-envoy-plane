@@ -42,6 +42,15 @@ tw:
 	npx tailwindcss -i ./src/input-add-route.css -o ./RichMedias/output-add-route.css $(w)
 	npx tailwindcss -i ./src/input-upstream.css -o ./RichMedias/output-upstream.css $(w)
 
+### 删除所有缓存的依赖包
+# clear modcache
+clear:
+	go clean --modcache
+	rm -rf `go env GOPATH`/bin/$(APP_NAME)
+	@#rm -rf `go env GOPATH`/bin/*
+	rm -rf dist gin-bin
+	docker image prune -a -f
+
 udeps:
 	@echo "✅ 1. 查看当前可升级依赖"
 	go list -u -m all
@@ -52,6 +61,10 @@ udeps:
 
 	# 一次性清除所有上述缓存, 一个绝对纯净的环境
 	@#go clean -cache -modcache -testcache -fuzzcache
+
+	# Go 没有内置“一键升级到所有最新 Major Version”的命令。
+	# go install github.com/oligot/go-mod-upgrade@latest
+	#@ go-mod-upgrade
 
 	@echo "✅ 3. 清理未使用的依赖"
 	go mod tidy

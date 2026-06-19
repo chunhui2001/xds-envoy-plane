@@ -74,7 +74,7 @@ func cliResolver() {
 		os.Setenv("TZ", c.Server.ServerTimeZone)
 	}
 
-	log.Printf("Config: File=%s", Cli.ConfigFile)
+	log.Printf("Config: File=%s, Timezone=%s", Cli.ConfigFile, c.Server.ServerTimeZone)
 
 	info()
 }
