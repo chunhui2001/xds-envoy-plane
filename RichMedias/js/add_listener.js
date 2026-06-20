@@ -121,19 +121,8 @@ $("#add_listener_form").on('submit', async (event) =>  {
   formData.append("listener_port", parseInt($("#listener_port").val()));
   formData.append("protocol", $("#protocol").val());
   formData.append("route_name", $("#route_name").val());
+  formData.append("network_rbac_allow", $("#network_rbac_allow").val());
   formData.append("description", $("#description").val());
-
-  // // 文件
-  // const certFile = $("#tls-crt-file")[0].files[0];
-  // const keyFile = $("#tls-key-file")[0].files[0];
-
-  // if (certFile) {
-  //     formData.append("tls_crt_file", certFile);
-  // }
-
-  // if (keyFile) {
-  //     formData.append("tls_key_file", keyFile);
-  // }
 
   axios({
     method: "POST",

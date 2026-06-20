@@ -122,8 +122,8 @@
         </div>-->
 
         <div class="tw:space-y-1">
-            <label for="description" class="cp-label">IP 直连 [envoy.filters.network.rbac]</label>
-            <textarea id="ip_range" name="ip_range" rows="18" class="cp-input tw:m-0"
+            <label for="network_rbac_allow" class="cp-label">IP 直连白名单 [envoy.filters.network.rbac]</label>
+            <textarea id="network_rbac_allow" name="network_rbac_allow" rows="10" class="cp-input tw:m-0"
                 data-count="true"
                 data-max="30000"
                 placeholder="# https://www.cloudflare.com/ips-v4
@@ -151,11 +151,10 @@
 2405:8100::/32
 2a06:98c0::/29
 2c0f:f248::/32"
-                aria-describedby="ip_range-counter">
-</textarea>
+                aria-describedby="network_rbac_allow-counter">{% if isset(currListener) %}{% currListener.NetworkRbacAllow %}{% end %}</textarea>
             <div class="tw:col-span-2 cp-text-validate">
-                <div id="ip_range_validate_container" class="cp-text-error"></div>
-                <div id="ip_range-counter" class="char-counter ok" aria-live="polite">0/30000</div>
+                <div id="network_rbac_allow_validate_container" class="cp-text-error"></div>
+                <div id="network_rbac_allow-counter" class="char-counter ok" aria-live="polite">0/30000</div>
             </div>
         </div>
 

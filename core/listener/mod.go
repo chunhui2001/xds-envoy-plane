@@ -11,6 +11,7 @@ import (
 	tlsv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/transport_sockets/tls/v3"
 	"github.com/envoyproxy/go-control-plane/pkg/wellknown"
 
+	"xds-envoy-plane/core/filters"
 	"xds-envoy-plane/core/hcm"
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/conf"
@@ -26,7 +27,8 @@ func applyFilterChains(spec types.ListenerSpec) []*listenerpb.FilterChain {
 		return []*listenerpb.FilterChain{
 			{
 				Filters: []*listenerpb.Filter{
-					&listenerpb.Filter{
+					filters.RbacNetworkFilter(spec.NetworkRbacAllow),
+					{
 						Name: "envoy.filters.network.http_connection_manager",
 						ConfigType: &listenerpb.Filter_TypedConfig{
 							TypedConfig: utils.MustAny(
@@ -81,13 +83,20 @@ func applyFilterChains(spec types.ListenerSpec) []*listenerpb.FilterChain {
 		_hcmHttp.RouteSpecifier = hcm.Apply301Redirect()
 	}
 
-	return []*listenerpb.FilterChain{
-		{
+	_filterChain := make([]*listenerpb.FilterChain, 0)
+
+	_filterChain = append(
+		_filterChain,
+		&listenerpb.FilterChain{
 			FilterChainMatch: &listenerpb.FilterChainMatch{
 				TransportProtocol: "tls",
+				// ServerNames: []string{
+				// 	spec.Host, // 👈 加这个
+				// },
 			},
 			Filters: []*listenerpb.Filter{
-				&listenerpb.Filter{
+				filters.RbacNetworkFilter(spec.NetworkRbacAllow),
+				{
 					Name: "envoy.filters.network.http_connection_manager",
 					ConfigType: &listenerpb.Filter_TypedConfig{
 						TypedConfig: utils.MustAny(_hcmHttps),
@@ -101,12 +110,17 @@ func applyFilterChains(spec types.ListenerSpec) []*listenerpb.FilterChain {
 				},
 			},
 		},
-		{
+	)
+
+	_filterChain = append(
+		_filterChain,
+		&listenerpb.FilterChain{
 			FilterChainMatch: &listenerpb.FilterChainMatch{
 				TransportProtocol: "raw_buffer",
 			},
 			Filters: []*listenerpb.Filter{
-				&listenerpb.Filter{
+				filters.RbacNetworkFilter(spec.NetworkRbacAllow),
+				{
 					Name: "envoy.filters.network.http_connection_manager",
 					ConfigType: &listenerpb.Filter_TypedConfig{
 						TypedConfig: utils.MustAny(_hcmHttp),
@@ -114,7 +128,9 @@ func applyFilterChains(spec types.ListenerSpec) []*listenerpb.FilterChain {
 				},
 			},
 		},
-	}
+	)
+
+	return _filterChain
 }
 
 func NewDirectListener(
@@ -178,7 +194,10 @@ func NewRDsListener(
 		// 防止客户端发送超大 header / body
 		// 防止慢读攻击
 		// 防止内存被单连接吃爆
-		PerConnectionBufferLimitBytes: wrapperspb.UInt32(1024 * 1024 * 1024), // 1GiB
+		// PerConnectionBufferLimitBytes: 不直接限制上传大小
+		// 但会影响：连接在 Envoy 内部缓存 request/response 的能力 → 从而影响大文件上传是否顺畅
+		// PerConnectionBufferLimitBytes: wrapperspb.UInt32(4 * 1024 * 1024), // 4MB, 推荐: 64KB ~ 4MB
+		PerConnectionBufferLimitBytes: wrapperspb.UInt32(1024 * 1024 * 1024), // 1024MB, 推荐: 64KB ~ 4MB
 		Address: &corev3.Address{
 			Address: &corev3.Address_SocketAddress{
 				SocketAddress: &corev3.SocketAddress{
@@ -189,18 +208,15 @@ func NewRDsListener(
 				},
 			},
 		},
-		FilterChains: applyFilterChains(spec),
-	}
-
-	if spec.Protocol == types.ProtoHTTPs || spec.Protocol == types.ProtoGRPCs || string(spec.Protocol) == "HTTP301HTTPs" {
-		listener.ListenerFilters = []*listenerpb.ListenerFilter{
+		ListenerFilters: []*listenerpb.ListenerFilter{
 			{
 				Name: wellknown.TLSInspector,
 				ConfigType: &listenerpb.ListenerFilter_TypedConfig{
 					TypedConfig: utils.MustAny(&tlsinspectorv3.TlsInspector{}),
 				},
 			},
-		}
+		},
+		FilterChains: applyFilterChains(spec),
 	}
 
 	logx.Infof("🔌 Added Listener: name=%s, Port=%d, RouteName=%s, Protocol=%s", spec.Name, spec.Port, spec.RouteName, spec.Protocol)

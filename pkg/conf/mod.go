@@ -90,15 +90,16 @@ type ClickHouseConf struct {
 }
 
 type ListenerConf struct {
-	TenantID     string        `json:"tenant_id"`
-	ListenerName string        `yaml:"listener_name"`
-	ListenerPort int           `yaml:"listener_port"`
-	RouteName    string        `yaml:"route_name"`
-	Enable       bool          `yaml:"enable"`
-	Filters      []string      `yaml:"filters"`
-	Clusters     []ClusterConf `yaml:"clusters"`
-	Protocol     string        `yaml:"protocol"` // http / https
-	Description  string        `yaml:"description"`
+	TenantID         string        `json:"tenant_id"`
+	ListenerName     string        `yaml:"listener_name"`
+	ListenerPort     int           `yaml:"listener_port"`
+	RouteName        string        `yaml:"route_name"`
+	Enable           bool          `yaml:"enable"`
+	Filters          []string      `yaml:"filters"`
+	Clusters         []ClusterConf `yaml:"clusters"`
+	Protocol         string        `yaml:"protocol"` // http / https
+	NetworkRbacAllow string        `yaml:"network_rbac_allow"`
+	Description      string        `yaml:"description"`
 }
 
 type ClusterConf struct {

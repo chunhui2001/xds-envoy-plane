@@ -17,16 +17,13 @@ const (
 // }
 
 type ListenerSpec struct {
-	TenantID  string   `json:"tenant_id" form:"tenant_id"`
-	Name      string   `json:"listener_name" form:"listener_name"`
-	Port      uint32   `json:"listener_port" form:"listener_port"`
-	RouteName string   `json:"route_name" form:"route_name"`
-	Protocol  Protocol `json:"protocol" form:"protocol"` // "HTTP" | "gRPC" | "HTTPs" | "gRPCs"
-	// TLSCertFile  string   `json:"-" form:"-"`
-	// TLSKeyFile   string   `json:"-" form:"-"`
-	// TLSCertBytes []byte   `json:"-" form:"-"` // TLS 证书内容(前端上传), IsTLS() 时生效
-	// TLSKeyBytes  []byte   `json:"-" form:"-"` // TLS 私钥内容(前端上传), IsTLS() 时生效
-	Description string `json:"description" form:"description"`
+	TenantID         string   `json:"tenant_id" form:"tenant_id"`
+	Name             string   `json:"listener_name" form:"listener_name"`
+	Port             uint32   `json:"listener_port" form:"listener_port"`
+	RouteName        string   `json:"route_name" form:"route_name"`
+	Protocol         Protocol `json:"protocol" form:"protocol"`                     // "HTTP" | "gRPC" | "HTTPs" | "gRPCs"
+	NetworkRbacAllow string   `json:"network_rbac_allow" form:"network_rbac_allow"` // ip直连
+	Description      string   `json:"description" form:"description"`
 }
 
 type ClusterSpec struct {

@@ -79,7 +79,7 @@ func NewDirectHcm(name string, routeName string, routes map[string]string) *hcmp
 func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 	_filters := make([]*hcmpb.HttpFilter, 0)
 
-	// _filters = append(_filters, filters.MaxRequestBytesFilter())
+	_filters = append(_filters, filters.MaxRequestBytesFilter())
 	_filters = append(_filters, filters.BuildLuaRpcFilter())
 	_filters = append(_filters, filters.ExtAuthzFilter())
 	_filters = append(_filters, filters.BuildLuaHeaderFilter())

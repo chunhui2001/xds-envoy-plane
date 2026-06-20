@@ -17,6 +17,7 @@ func MaxRequestBytesFilter() *hcmpb.HttpFilter {
 		ConfigType: &hcmpb.HttpFilter_TypedConfig{
 			TypedConfig: utils.MustAny(&bufferpb.Buffer{
 				MaxRequestBytes: wrapperspb.UInt32(3 * 1024 * 1024 * 1024), // 3GiB
+				// MaxRequestBytes: wrapperspb.UInt32(0), // disable limit
 			}),
 		},
 	}
