@@ -151,12 +151,14 @@ func getListener(
 
 		l := listener.NewRDsListener(
 			types.ListenerSpec{
-				TenantID:         lis.TenantID,
-				Name:             lis.ListenerName,
-				RouteName:        lis.RouteName,
-				Port:             uint32(lis.ListenerPort),
-				NetworkRbacAllow: lis.NetworkRbacAllow,
-				Protocol:         types.Protocol(lis.Protocol),
+				TenantID:            lis.TenantID,
+				Name:                lis.ListenerName,
+				RouteName:           lis.RouteName,
+				Port:                uint32(lis.ListenerPort),
+				NetworkRbacAllow:    lis.NetworkRbacAllow,
+				HTTPRbacAllow:       lis.HTTPRbacAllow,
+				HTTPRbacBlockUserIP: lis.HTTPRbacBlockUserIP,
+				Protocol:            types.Protocol(lis.Protocol),
 			},
 		)
 

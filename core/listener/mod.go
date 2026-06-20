@@ -32,7 +32,7 @@ func applyFilterChains(spec types.ListenerSpec) []*listenerpb.FilterChain {
 						Name: "envoy.filters.network.http_connection_manager",
 						ConfigType: &listenerpb.Filter_TypedConfig{
 							TypedConfig: utils.MustAny(
-								hcm.NewRdsHcm(spec.Name, spec.RouteName),
+								hcm.NewRdsHcm(spec),
 							),
 						},
 					},
@@ -76,8 +76,8 @@ func applyFilterChains(spec types.ListenerSpec) []*listenerpb.FilterChain {
 		},
 	}
 
-	_hcmHttps := hcm.NewRdsHcm(spec.Name, spec.RouteName)
-	_hcmHttp := hcm.NewRdsHcm(spec.Name, spec.RouteName)
+	_hcmHttps := hcm.NewRdsHcm(spec)
+	_hcmHttp := hcm.NewRdsHcm(spec)
 
 	if spec.Protocol == "HTTP301HTTPs" {
 		_hcmHttp.RouteSpecifier = hcm.Apply301Redirect()

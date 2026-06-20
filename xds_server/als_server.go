@@ -18,13 +18,10 @@ import (
 	"xds-envoy-plane/entities"
 	"xds-envoy-plane/service"
 
-	// "xds-envoy-plane/pkg/glk"
 	"xds-envoy-plane/pkg/glk"
-	_ "xds-envoy-plane/pkg/glk"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/redix"
-	"xds-envoy-plane/pkg/utils"
-	// "xds-envoy-plane/service"
+	// "xds-envoy-plane/pkg/utils"
 )
 
 func NewAccessLogServer(port int) *AccessLogServer {
@@ -204,9 +201,9 @@ func processLog(item entities.AccessLogItem) {
 	}
 
 	if userKey == "" {
-		if utils.SampleLogByKey(item.RequestID, 100) {
-			logx.Infof(`Access - "%s"`, item.String())
-		}
+		// if utils.SampleLogByKey(item.RequestID, 100) {
+		logx.Infof(`Access - "%s"`, item.String())
+		// }
 
 		return
 	}

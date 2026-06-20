@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"xds-envoy-plane/core/filters"
+	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/utils"
 )
 
@@ -76,16 +77,22 @@ func NewDirectHcm(name string, routeName string, routes map[string]string) *hcmp
 	}
 }
 
-func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
+func NewRdsHcm(spec types.ListenerSpec) *hcmpb.HttpConnectionManager {
 	_filters := make([]*hcmpb.HttpFilter, 0)
 
-	_filters = append(_filters, filters.MaxRequestBytesFilter())
+	if spec.HTTPRbacBlockUserIP != "" {
+		_filters = append(_filters, filters.RbacHTTPFilterDenyBlacklist(spec.HTTPRbacBlockUserIP))
+	}
+
+	if spec.HTTPRbacAllow != "" {
+		_filters = append(_filters, filters.RbacHTTPFilterAllowCloudflare(spec.HTTPRbacAllow))
+	}
+
+	// _filters = append(_filters, filters.MaxRequestBytesFilter())
 	_filters = append(_filters, filters.BuildLuaRpcFilter())
 	_filters = append(_filters, filters.ExtAuthzFilter())
 	_filters = append(_filters, filters.BuildLuaHeaderFilter())
-	// _filters = append(_filters, filters.BuildWasmHTTPFilter("xds_log_filter", utils.Join(utils.RootDir(), "./META-INF", "xds_log_wasm.wasm")))
 	_filters = append(_filters, filters.RlsFilter())
-	// _filters = append(_filters, filters.RbacHTTPFilter())
 	_filters = append(_filters, filters.ExtProcFilter())
 	// _filters = append(_filters, filters.CompressorFilter())
 
@@ -106,7 +113,7 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 		GenerateRequestId:          wrapperspb.Bool(true),
 		NormalizePath:              wrapperspb.Bool(true), // /a/../b > /b
 		MergeSlashes:               true,                  // /a//b > /a/b, /eth-mainnet-full// > /eth-mainnet-full/
-		StatPrefix:                 "ingress_" + name,
+		StatPrefix:                 "ingress_" + spec.Name,
 
 		// 让 Envoy 使用直接连接的客户端 IP（TCP 层的 remote address）来确定真实来源 IP，而不是信任 X-Forwarded-For 头。
 		// - Envoy 会把这个 IP 追加到 X-Forwarded-For 头中，再转发给上游
@@ -153,7 +160,7 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 									Format: &corev3.SubstitutionFormatString_TextFormatSource{
 										TextFormatSource: &corev3.DataSource{
 											Specifier: &corev3.DataSource_InlineString{
-												InlineString: `[%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% TX:%BYTES_RECEIVED% RX:%BYTES_SENT% %DURATION%ms %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
+												InlineString: `[%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% TX:%BYTES_RECEIVED% RX:%BYTES_SENT% %DURATION%ms %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "X-FORWARDED-FOR:%REQ(X-FORWARDED-FOR)%" "DOWNSTREAM_REMOTE_ADDRESS:[%DOWNSTREAM_REMOTE_ADDRESS%]" "AUTHORITY:%REQ(:AUTHORITY)%" "UPSTREAM_HOST:%UPSTREAM_HOST%"` + "\r\n",
 											},
 										},
 									},
@@ -168,18 +175,22 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 				ConfigType: &accesslogv3.AccessLog_TypedConfig{
 					TypedConfig: utils.MustAny(
 						&filelog.FileAccessLog{
-							Path: "/tmp/envoy_" + name + "_access.log",
+							Path: "/tmp/envoy_" + spec.Name + "_access.log",
 							AccessLogFormat: &filelog.FileAccessLog_LogFormat{
 								LogFormat: &corev3.SubstitutionFormatString{
 									Format: &corev3.SubstitutionFormatString_JsonFormat{
 										JsonFormat: &structpb.Struct{
 											Fields: map[string]*structpb.Value{
-												"method":        structpb.NewStringValue("%REQ(:METHOD)%"),
-												"path":          structpb.NewStringValue("%REQ(:PATH)%"),
-												"protocol":      structpb.NewStringValue("%PROTOCOL%"),
-												"response_code": structpb.NewStringValue("%RESPONSE_CODE%"),
-												"duration_ms":   structpb.NewStringValue("%DURATION%"),
-												"upstream_host": structpb.NewStringValue("%UPSTREAM_HOST%"),
+												"@timestamp":                structpb.NewStringValue("%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%"),
+												"method":                    structpb.NewStringValue("%REQ(:METHOD)%"),
+												"path":                      structpb.NewStringValue("%REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%"),
+												"protocol":                  structpb.NewStringValue("%PROTOCOL%"),
+												"response_code":             structpb.NewStringValue("%RESPONSE_CODE%"),
+												"response_flags":            structpb.NewStringValue("%RESPONSE_FLAGS%"),
+												"x_forwarded_for":           structpb.NewStringValue("%REQ(X-FORWARDED-FOR)%"),
+												"DOWNSTREAM_REMOTE_ADDRESS": structpb.NewStringValue("%DOWNSTREAM_REMOTE_ADDRESS%"),
+												"duration_ms":               structpb.NewStringValue("%DURATION%"),
+												"upstream_host":             structpb.NewStringValue("%UPSTREAM_HOST%"),
 												// "grpc_status":   structpb.NewStringValue("%GRPC_STATUS%"),
 											},
 										},
@@ -195,7 +206,7 @@ func NewRdsHcm(name string, routeName string) *hcmpb.HttpConnectionManager {
 
 	hcm.RouteSpecifier = &hcmpb.HttpConnectionManager_Rds{
 		Rds: &hcmpb.Rds{
-			RouteConfigName: routeName,
+			RouteConfigName: spec.RouteName,
 			ConfigSource: &corev3.ConfigSource{
 				ConfigSourceSpecifier: &corev3.ConfigSource_Ads{},
 			},
@@ -245,7 +256,38 @@ func applyLocalReplyConfig(hcmConfig *hcmpb.HttpConnectionManager) {
 	hcmConfig.LocalReplyConfig = &hcmpb.LocalReplyConfig{
 		Mappers: []*hcmpb.ResponseMapper{
 			// 403 - RBAC / authz
-			// errorMapper([]string{"AP"}, 403, "Auth Panic"),
+			// LH UH UT LR UR UF UC UO NR DI FI RL UAEX RLSE DC URX SI IH DPE UMSDR RFCF NFCF DT UPE NC OM DF DO DR UDO
+			// | Flag  | 全称                                   | 含义                   | 常见场景                 |
+			// | ----- | ------------------------------------ | -------------------- | -------------------- |
+			// | LH    | Local Health failure                 | 本地健康检查失败             | upstream 不健康         |
+			// | UH    | Upstream connection failure          | 上游连接失败               | 连不上后端                |
+			// | UT    | Upstream timeout                     | 上游超时                 | 请求超时                 |
+			// | UF    | Upstream overflow                    | 上游过载/拒绝              | 限流/连接池满              |
+			// | UC    | Upstream connection termination      | 上游连接被关闭              | upstream reset       |
+			// | UO    | Upstream overflow (queue)            | 队列溢出                 | upstream backlog     |
+			// | NR    | No route found                       | 找不到路由                | route_config miss    |
+			// | DI    | Direct response issued               | 直接返回                 | local_reply          |
+			// | FI    | Failed injection                     | filter 注入失败          | filter error         |
+			// | RL    | Rate limited                         | 被限流                  | rate limit filter    |
+			// | UAEX  | Upstream auth extension failure      | ext_authz失败          | 外部鉴权拒绝               |
+			// | RLSE  | Rate limit service error             | 限流服务错误               | RLS异常                |
+			// | DC    | Downstream connection termination    | 客户端断开连接              | client abort         |
+			// | URX   | Upstream retry overflow              | 重试超限                 | retry exhausted      |
+			// | SI    | Shadow upstream invalid              | shadow cluster error | 灰度异常                 |
+			// | IH    | Invalid HTTP request                 | 非法 HTTP 请求           | malformed request    |
+			// | DPE   | Downstream protocol error            | 协议错误                 | HTTP2/gRPC异常         |
+			// | UMSDR | Upstream max stream duration reached | 流超时                  | HTTP2 stream timeout |
+			// | RFCF  | Route fallback config failure        | route fallback失败     | route config         |
+			// | NFCF  | No filter chain found                | 找不到 filter chain     | listener mismatch    |
+			// | DT    | Downstream termination               | 客户端断开                | client disconnect    |
+			// | UPE   | Upstream pending exceeded            | pending queue满       | upstream backlog     |
+			// | NC    | No cluster                           | 找不到 cluster          | cluster miss         |
+			// | OM    | Out of memory                        | 内存不足                 | OOM                  |
+			// | DF    | Downstream filter error              | filter处理失败           | RBAC/Lua错误           |
+			// | DO    | Denied by RBAC/other filter          | **被拒绝（重点）**          | RBAC deny            |
+			// | DR    | Direct response reject               | 直接拒绝响应               | local reject         |
+			// | UDO   | Upstream disconnect overflow         | upstream断开溢出         | connection flood     |
+			errorMapper([]string{"DO"}, 403, "Access Forbidden"),
 			// 404 - No Route
 			errorMapper([]string{"NR"}, 404, "Not Found"),
 			// 521 - Upstream connect failure

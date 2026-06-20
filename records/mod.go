@@ -1,16 +1,18 @@
 package records
 
 type ListenerRecord struct {
-	ID               uint64 `db:"f_id" json:"id"`
-	TenantID         string `db:"f_tenant_id" json:"tenant_id"`
-	ListenerName     string `db:"f_listener_name" json:"listener_name"`
-	ListenerPort     uint32 `db:"f_listener_port" json:"listener_port"`
-	Protocol         string `db:"f_protocol" json:"protocol"`
-	RouteName        string `db:"f_route_name" json:"route_name"`
-	NetworkRbacAllow string `db:"f_network_rbac_allow" json:"network_rbac_allow"`
-	Description      string `db:"f_description" json:"description"`
-	CreatedAt        uint64 `db:"f_created_at" json:"created_at"`
-	LastUpdatedAt    uint64 `db:"f_last_updated_at" json:"last_updated_at"`
+	ID                  uint64 `db:"f_id" json:"id"`
+	TenantID            string `db:"f_tenant_id" json:"tenant_id"`
+	ListenerName        string `db:"f_listener_name" json:"listener_name"`
+	ListenerPort        uint32 `db:"f_listener_port" json:"listener_port"`
+	Protocol            string `db:"f_protocol" json:"protocol"`
+	RouteName           string `db:"f_route_name" json:"route_name"`
+	NetworkRbacAllow    string `db:"f_network_rbac_allow" json:"network_rbac_allow"`
+	HTTPRbacAllow       string `db:"f_http_rbac_allow" json:"http_rbac_allow"`
+	HTTPRbacBlockUserIP string `db:"f_http_rbac_block_user_ip" json:"http_rbac_block_user_ip"`
+	Description         string `db:"f_description" json:"description"`
+	CreatedAt           uint64 `db:"f_created_at" json:"created_at"`
+	LastUpdatedAt       uint64 `db:"f_last_updated_at" json:"last_updated_at"`
 }
 
 type ClusterRecord struct {

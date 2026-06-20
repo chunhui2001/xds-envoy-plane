@@ -28,7 +28,9 @@ CREATE TABLE `t_listeners` (
   `f_listener_name` varchar(64) NOT NULL default '' COMMENT 'f_listener_name',
   `f_listener_port` int unsigned NOT NULL default '0' COMMENT 'f_listener_port',
   `f_route_name` varchar(64) NOT NULL default '' COMMENT 'f_route_name',
-  `f_network_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'f_protocol',
+  `f_network_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'f_network_rbac_allow',
+  `f_http_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'f_http_rbac_allow',
+  `f_http_rbac_block_user_ip` varchar(4096) NOT NULL default '' COMMENT 'f_http_rbac_block_user_ip',
   `f_description` varchar(300) NOT NULL default '' COMMENT '描述信息',
   `f_created_at` bigint unsigned NOT NULL default '0' COMMENT '创建时间',
   `f_last_updated_at` bigint unsigned NOT NULL default '0' COMMENT '最后更新时间',
@@ -94,6 +96,12 @@ add column `f_protocol` varchar(64) NOT NULL default '' COMMENT 'f_protocol' aft
 
 alter table t_listeners
 add column `f_network_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'ip直连' after `f_route_name`;
+
+alter table t_listeners
+add column `f_http_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'ip直连' after `f_network_rbac_allow`;
+
+alter table t_listeners
+add column `f_http_rbac_block_user_ip` varchar(4096) NOT NULL default '' COMMENT 'f_http_rbac_block_user_ip' after `f_http_rbac_allow`;
 
 alter table t_clusters
 add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' after `f_id`;

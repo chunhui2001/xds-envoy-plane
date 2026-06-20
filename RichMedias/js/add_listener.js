@@ -122,6 +122,8 @@ $("#add_listener_form").on('submit', async (event) =>  {
   formData.append("protocol", $("#protocol").val());
   formData.append("route_name", $("#route_name").val());
   formData.append("network_rbac_allow", $("#network_rbac_allow").val());
+  formData.append("http_rbac_allow", $("#http_rbac_allow").val());
+  formData.append("http_rbac_block_user_ip", $("#http_rbac_block_user_ip").val());
   formData.append("description", $("#description").val());
 
   axios({

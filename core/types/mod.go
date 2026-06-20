@@ -7,23 +7,18 @@ const (
 	ProtoHTTPs Protocol = "HTTPs"
 	ProtoGRPC  Protocol = "gRPC"
 	ProtoGRPCs Protocol = "gRPCs"
-	// ProtoWS    Protocol = "WS"
-	// ProtoWSs   Protocol = "WSs"
-	// ProtoRaw   Protocol = "raw"
 )
 
-// func (p Protocol) IsTLS() bool {
-// 	return p == ProtoHTTPs || p == ProtoGRPCs
-// }
-
 type ListenerSpec struct {
-	TenantID         string   `json:"tenant_id" form:"tenant_id"`
-	Name             string   `json:"listener_name" form:"listener_name"`
-	Port             uint32   `json:"listener_port" form:"listener_port"`
-	RouteName        string   `json:"route_name" form:"route_name"`
-	Protocol         Protocol `json:"protocol" form:"protocol"`                     // "HTTP" | "gRPC" | "HTTPs" | "gRPCs"
-	NetworkRbacAllow string   `json:"network_rbac_allow" form:"network_rbac_allow"` // ip直连
-	Description      string   `json:"description" form:"description"`
+	TenantID            string   `json:"tenant_id" form:"tenant_id"`
+	Name                string   `json:"listener_name" form:"listener_name"`
+	Port                uint32   `json:"listener_port" form:"listener_port"`
+	RouteName           string   `json:"route_name" form:"route_name"`
+	Protocol            Protocol `json:"protocol" form:"protocol"`                     // "HTTP" | "gRPC" | "HTTPs" | "gRPCs"
+	NetworkRbacAllow    string   `json:"network_rbac_allow" form:"network_rbac_allow"` // ip直连
+	HTTPRbacAllow       string   `json:"http_rbac_allow" form:"http_rbac_allow"`
+	HTTPRbacBlockUserIP string   `json:"http_rbac_block_user_ip" form:"http_rbac_block_user_ip"`
+	Description         string   `json:"description" form:"description"`
 }
 
 type ClusterSpec struct {
