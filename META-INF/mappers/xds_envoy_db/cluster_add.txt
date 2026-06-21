@@ -10,6 +10,8 @@ INSERT INTO t_clusters
     f_host_write_literal,
     f_health_check_uri,
     f_health_check_enable,
+    f_http_auth_uname,
+    f_http_auth_passd,
     f_description,
     f_created_at,
     f_last_updated_at
@@ -24,6 +26,8 @@ VALUES
     {{ sql_bind .host_write_literal $CTX }},
     {{ sql_bind .health_check_uri $CTX }},
     {{ sql_bind .health_check_enable $CTX }},
+    {{ sql_bind .http_auth_uname $CTX }},
+    {{ sql_bind .http_auth_passd $CTX }},
     {{ sql_bind .description $CTX }},
     {{ sql_bind .created_at $CTX }},
     {{ sql_bind .last_updated_at $CTX }}
@@ -35,6 +39,8 @@ ON DUPLICATE KEY UPDATE
     f_host_write_literal    = VALUES(f_host_write_literal),
     f_health_check_uri      = VALUES(f_health_check_uri),
     f_health_check_enable   = VALUES(f_health_check_enable),
+    f_http_auth_uname       = VALUES(f_http_auth_uname),
+    f_http_auth_passd       = VALUES(f_http_auth_passd),
     f_description           = VALUES(f_description),
     f_last_updated_at       = VALUES(f_last_updated_at)
 ;

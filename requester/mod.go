@@ -33,6 +33,12 @@ type AddClusterRequest struct {
 	// 是否启用健康检查
 	HealthCheckEnable bool `json:"health_check_enable" form:"health_check_enable" comment:"是否启用健康检查"`
 
+	// Http Authorization [用户名]
+	HttpAuthUname string `json:"http_auth_uname" form:"http_auth_uname" binding:"omitempty" comment:"Http Authorization [用户名]"`
+
+	// Http Authorization [密码]
+	HttpAuthPassd string `json:"http_auth_passd" form:"http_auth_passd" binding:"omitempty" comment:"Http Authorization [密码]"`
+
 	// 描述信息
 	Description string `json:"description" form:"description" binding:"omitempty,max=500" comment:"描述信息"`
 }

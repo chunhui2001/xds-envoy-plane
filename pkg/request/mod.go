@@ -50,15 +50,15 @@ func (c *Context) OK(data any) {
 }
 
 func (c *Context) Fail(err any) {
-	c.JSON(200, gin.H{"code": 400, "msgs": err})
+	c.JSON(500, gin.H{"code": 400, "msgs": err})
 }
 
 func (c *Context) Failf(format string, err ...any) {
-	c.JSON(200, gin.H{"code": 400, "msg": fmt.Sprintf(format, err...)})
+	c.JSON(500, gin.H{"code": 400, "msg": fmt.Sprintf(format, err...)})
 }
 
 func (c *Context) Failc(code int, format string, err ...any) {
-	c.JSON(400, gin.H{"code": code, "msg": fmt.Sprintf(format, err...)})
+	c.JSON(500, gin.H{"code": code, "msg": fmt.Sprintf(format, err...)})
 }
 
 func (c *Context) Text(s any) {

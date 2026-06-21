@@ -8,7 +8,6 @@ import (
 
 type UserInfo struct {
 	// Principal string
-	Service   string
 	UserID    string
 	ApiKEY    string
 	Network   string
@@ -17,6 +16,13 @@ type UserInfo struct {
 	LbRole    string
 	// Path      string
 	// Authority string
+	Cluster *ClusterSpen
+}
+
+type ClusterSpen struct {
+	ServiceName   string
+	HttpAuthUname string
+	HttpAuthPassd string
 }
 
 // 每个 Envoy 的状态

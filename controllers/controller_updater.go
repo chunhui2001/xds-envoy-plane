@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"fmt"
 	"sort"
 
 	"github.com/gin-gonic/gin"
@@ -151,6 +152,8 @@ func AddClusterPost(c *request.Context, x core.ADSServer) {
 
 		c.OK(true)
 	} else {
+		c.FlashMessage(fmt.Sprintf("Cluster 创建失败: '%s', Error=%+v", req.ClusterName, err))
+
 		c.Failc(500, "%+v", err)
 	}
 }

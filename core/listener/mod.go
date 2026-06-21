@@ -197,7 +197,7 @@ func NewRDsListener(
 		// PerConnectionBufferLimitBytes: 不直接限制上传大小
 		// 但会影响：连接在 Envoy 内部缓存 request/response 的能力 → 从而影响大文件上传是否顺畅
 		// PerConnectionBufferLimitBytes: wrapperspb.UInt32(4 * 1024 * 1024), // 4MB, 推荐: 64KB ~ 4MB
-		PerConnectionBufferLimitBytes: wrapperspb.UInt32(1024 * 1024 * 1024), // 1024MB, 推荐: 64KB ~ 4MB
+		PerConnectionBufferLimitBytes: wrapperspb.UInt32(4 * 1024 * 1024), // 1024MB, 推荐: 64KB ~ 4MB
 		Address: &corev3.Address{
 			Address: &corev3.Address_SocketAddress{
 				SocketAddress: &corev3.SocketAddress{

@@ -192,6 +192,8 @@ $("#add_cluster_form").on('submit', async (event) =>  {
       ip_configs: ipConfigs,
       health_check_uri: $("#health_check_uri").val(),
       health_check_enable: $("#health_check_yes").is(":checked"),
+      http_auth_uname: $("#http_auth_uname").val(),
+      http_auth_passd: $("#http_auth_passd").val(),
       description: $("#description").val()
   };
 
@@ -204,12 +206,16 @@ $("#add_cluster_form").on('submit', async (event) =>  {
   }).then((res) => {
     if (res.data.code != 200) {
       alert("失败: " + res.data.msg)
+
       return;
     }
 
     window.location.href = getQueryString("clusterName", _form_data.cluster_name);
   }).catch((err) => {
     console.error("Error", err)
+    alert("失败: " + err)
+
+    return;
   });
 });
 

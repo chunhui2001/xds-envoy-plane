@@ -103,15 +103,17 @@ func getClusters(tenantID string, clusters []conf.ClusterConf) *resource.Resourc
 
 		cl := cluster.NewCluster(
 			types.ClusterSpec{
-				TenantID:     cls.TenantID,
-				ClusterName:  cls.ClusterName,
-				ServiceName:  cls.ServiceName,
-				Host:         cls.HostName,
-				Port:         uint32(cls.Port),
-				DiscoverType: cls.DiscoverType,
-				Protocol:     types.Protocol(cls.Protocol),
-				SNI:          cls.HostWriteLiteral,
-				HealthCheck:  healthCheck,
+				TenantID:      cls.TenantID,
+				ClusterName:   cls.ClusterName,
+				ServiceName:   cls.ServiceName,
+				Host:          cls.HostName,
+				Port:          uint32(cls.Port),
+				DiscoverType:  cls.DiscoverType,
+				Protocol:      types.Protocol(cls.Protocol),
+				SNI:           cls.HostWriteLiteral,
+				HealthCheck:   healthCheck,
+				HttpAuthUname: cls.HttpAuthUname,
+				HttpAuthPassd: cls.HttpAuthPassd,
 			}, endpoints...,
 		)
 

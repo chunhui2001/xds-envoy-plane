@@ -59,12 +59,18 @@ udeps:
 	go get -u ./...
 	@#go get -u -d ./...
 
-	# 一次性清除所有上述缓存, 一个绝对纯净的环境
+	@# 一次性清除所有上述缓存, 一个绝对纯净的环境
 	@#go clean -cache -modcache -testcache -fuzzcache
 
-	# Go 没有内置“一键升级到所有最新 Major Version”的命令。
-	# go install github.com/oligot/go-mod-upgrade@latest
-	#@ go-mod-upgrade
+	@# Go 没有内置“一键升级到所有最新 Major Version”的命令。
+	@# go install github.com/oligot/go-mod-upgrade@latest
+	@#@ go-mod-upgrade
+	@#
+	@# 查看版本
+	@# go list -m --versions github.com/envoyproxy/go-control-plane
+
+	@# 查看文档
+	@# go doc github.com/envoyproxy/go-control-plane/envoy/config/route/v3
 
 	@echo "✅ 3. 清理未使用的依赖"
 	go mod tidy

@@ -1,5 +1,5 @@
 logger:
-  log_level: debug
+  log_level: info
   log_output: console,file
   log_dir: ./logs
   log_file_name: log.log

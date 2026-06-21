@@ -122,7 +122,9 @@ type ClusterConf struct {
 	Routers       []RouterConf     `yaml:"routers"`
 	Endpoints     []EndpointConf   `yaml:"endpoints,omitempty"`
 	HealthCheck   *HealthCheckConf `yaml:"health_check,omitempty"`
-	Description   string
+	HttpAuthUname string           `yaml:"http_auth_uname"`
+	HttpAuthPassd string           `yaml:"http_auth_passd"`
+	Description   string           `yaml:"description"`
 }
 
 type RouterConf struct {

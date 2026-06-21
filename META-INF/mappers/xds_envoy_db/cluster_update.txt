@@ -10,6 +10,8 @@ set
     f_host_write_literal    ={{ sql_bind .host_write_literal    $CTX }},
     f_health_check_uri      ={{ sql_bind .health_check_uri      $CTX }},
     f_health_check_enable   ={{ sql_bind .health_check_enable   $CTX }},
+    f_http_auth_uname       ={{ sql_bind .http_auth_uname       $CTX }},
+    f_http_auth_passd       ={{ sql_bind .http_auth_passd       $CTX }},
     f_description           ={{ sql_bind .description           $CTX }},
     f_last_updated_at       ={{ sql_bind .last_updated_at       $CTX }}
 

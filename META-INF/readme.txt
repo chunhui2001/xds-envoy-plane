@@ -48,6 +48,8 @@ CREATE TABLE `t_clusters` (
   `f_host_write_literal` varchar(64) NOT NULL default '' COMMENT 'f_host_write_literal',
   `f_health_check_uri` varchar(64) NOT NULL default '' COMMENT '健康检查路径',
   `f_health_check_enable` TINYINT(1) NOT NULL default '0' COMMENT '是否启用健康检查',
+  `f_http_auth_uname` varchar(64) NOT NULL default '' COMMENT 'f_http_auth_uname',
+  `f_http_auth_passd` varchar(64) NOT NULL default '' COMMENT 'f_http_auth_passd',
   `f_description` varchar(300) NOT NULL default '' COMMENT '描述信息',
   `f_created_at` bigint unsigned NOT NULL default '0' COMMENT '创建时间',
   `f_last_updated_at` bigint unsigned NOT NULL default '0' COMMENT '最后更新时间',
@@ -105,6 +107,10 @@ add column `f_http_rbac_block_user_ip` varchar(4096) NOT NULL default '' COMMENT
 
 alter table t_clusters
 add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' after `f_id`;
+
+alter table t_clusters
+add column `f_http_auth_uname` varchar(64) NOT NULL default '' COMMENT 'f_http_auth_uname' after `f_health_check_enable`,
+add column `f_http_auth_passd` varchar(64) NOT NULL default '' COMMENT 'f_http_auth_passd' after `f_http_auth_uname`;
 
 alter table t_endpoints
 add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' after `f_id`;

@@ -182,14 +182,19 @@ func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigur
 			}
 
 			if spec.ServiceName != "" {
+				_fields := make(map[string]*structpb.Value, 0)
+				_fields["service_name"] = structpb.NewStringValue(spec.ServiceName)
+				_fields["http_auth_uname"] = structpb.NewStringValue("admin")
+				_fields["http_auth_passd"] = structpb.NewStringValue("1111")
+
+				_metadata := make(map[string]*structpb.Struct, 0)
+
+				_metadata["als.access_log.rt"] = &structpb.Struct{
+					Fields: _fields,
+				}
+
 				_route.Metadata = &corev3.Metadata{
-					FilterMetadata: map[string]*structpb.Struct{
-						"als.access_log.rt": {
-							Fields: map[string]*structpb.Value{
-								"service_name": structpb.NewStringValue(spec.ServiceName),
-							},
-						},
-					},
+					FilterMetadata: _metadata,
 				}
 			}
 

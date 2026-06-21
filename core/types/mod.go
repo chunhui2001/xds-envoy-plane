@@ -22,17 +22,17 @@ type ListenerSpec struct {
 }
 
 type ClusterSpec struct {
-	TenantID     string           `json:"tenant_id"`
-	ClusterName  string           `json:"cluster_name"`
-	ServiceName  string           `json:"service_name"`
-	Host         string           `json:"address_host"`
-	Port         uint32           `json:"port_value"`
-	DiscoverType string           `json:"discover_type"` // dns OR eds
-	Protocol     Protocol         `json:"protocol"`      // "http" | "grpc" | "https"
-	HealthCheck  *HealthCheckSpec `json:"health_check"`  // 健康检查路径
-	SNI          string           `json:"sni"`
-	// InsecureSkipVerify bool             `json:"insecure_skip_verify"`
-	// UseSDS             bool             `json:"use_sds"`
+	TenantID      string           `json:"tenant_id"`
+	ClusterName   string           `json:"cluster_name"`
+	ServiceName   string           `json:"service_name"`
+	Host          string           `json:"address_host"`
+	Port          uint32           `json:"port_value"`
+	DiscoverType  string           `json:"discover_type"` // dns OR eds
+	Protocol      Protocol         `json:"protocol"`      // "http" | "grpc" | "https"
+	HealthCheck   *HealthCheckSpec `json:"health_check"`  // 健康检查路径
+	HttpAuthUname string           `json:"http_auth_uname" comment:"Http Authorization [用户名]"`
+	HttpAuthPassd string           `json:"http_auth_passd" comment:"Http Authorization [密码]"`
+	SNI           string           `json:"sni"`
 }
 
 type EndpointSpec struct {

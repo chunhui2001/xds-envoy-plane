@@ -117,6 +117,8 @@ func AddCluster(tenantID string, clusterName string, req requester.AddClusterReq
 				"host_write_literal":  req.HostWriteLiteral,
 				"health_check_uri":    req.HealthCheckUri,
 				"health_check_enable": req.HealthCheckEnable,
+				"http_auth_uname":     req.HttpAuthUname,
+				"http_auth_passd":     req.HttpAuthPassd,
 				"description":         req.Description,
 				"last_updated_at":     utils.Now(),
 			},
@@ -126,6 +128,9 @@ func AddCluster(tenantID string, clusterName string, req requester.AddClusterReq
 
 			return nil, nil, err
 		}
+
+		// 更新 Route ServiceName
+		// TODO
 	} else {
 		if _, err := gsql.Insert(
 			ctx,
@@ -141,6 +146,8 @@ func AddCluster(tenantID string, clusterName string, req requester.AddClusterReq
 				"host_write_literal":  req.HostWriteLiteral,
 				"health_check_uri":    req.HealthCheckUri,
 				"health_check_enable": req.HealthCheckEnable,
+				"http_auth_uname":     req.HttpAuthUname,
+				"http_auth_passd":     req.HttpAuthPassd,
 				"description":         req.Description,
 				"created_at":          utils.Now(),
 				"last_updated_at":     utils.Now(),
@@ -178,6 +185,8 @@ func AddCluster(tenantID string, clusterName string, req requester.AddClusterReq
 			Log:    "/tmp/logs/health.log",
 			Enable: req.HealthCheckEnable,
 		},
+		HttpAuthUname: req.HttpAuthUname,
+		HttpAuthPassd: req.HttpAuthPassd,
 	}
 
 	edpts := make([]types.EndpointSpec, 0)
@@ -496,7 +505,9 @@ func SelectClusters(tenantID string, clusterName *string) ([]conf.ClusterConf, e
 					Path:   cls.HealthCheckURI,
 					Enable: Int8ToBool(cls.HealthCheckEnable),
 				},
-				Description: cls.Description,
+				HttpAuthUname: cls.HttpAuthUname,
+				HttpAuthPassd: cls.HttpAuthPassd,
+				Description:   cls.Description,
 			},
 		)
 	}

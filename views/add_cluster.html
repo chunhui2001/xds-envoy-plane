@@ -186,6 +186,51 @@
             </div>
         </div>
 
+        <div class="tw:space-y-1">
+            <label for="http_auth_uname" class="cp-label">Http Authorization [用户名]</label>
+            <input id="http_auth_uname" name="http_auth_uname" type="text" class="cp-input"
+                data-count="true"
+                data-max="50"
+                autocomplete="off"
+                value='{% if isset(currCluster) %}{% currCluster.HttpAuthUname %}{% end %}'
+                aria-describedby="http_auth_uname-counter"
+                placeholder="请输入用户名" />
+
+            <div class="cp-text-validate">
+                <div id="http_auth_uname_uri_validate_container" class="cp-text-error"></div>
+                <div id="http_auth_uname-counter" class="char-counter ok" aria-live="polite">0/50</div>
+            </div>
+        </div>
+
+        <div class="tw:space-y-1">
+            <label for="http_auth_passd" class="cp-label">Http Authorization [密码]</label>
+            <div style="position: relative; display: flex; align-items: center;">
+                <input id="http_auth_passd" name="http_auth_passd" type="password" class="cp-input"
+                    data-count="true"
+                    data-max="50"
+                    autocomplete="off"
+                    value='{% if isset(currCluster) %}{% currCluster.HttpAuthPassd %}{% end %}'
+                    aria-describedby="http_auth_passd-counter"
+                    placeholder="请输入密码" />
+
+                <i id="toggle_http_auth_passd" class="bi bi-eye" style="
+                    position: absolute;
+                    right: 8px;
+                    background: none;
+                    border: none;
+                    cursor: pointer;
+                    padding: 0;
+                    display: flex;
+                    align-items: center;
+                "></i>
+            </div>
+
+            <div class="cp-text-validate">
+                <div id="http_auth_passd_uri_validate_container" class="cp-text-error"></div>
+                <div id="http_auth_passd-counter" class="char-counter ok" aria-live="polite">0/50</div>
+            </div>
+        </div>
+
         <div class="tw:col-span-2 tw:space-y-1">
           <label for="description" class="cp-label">简介</label>
           <textarea id="description" name="description" rows="3" class="cp-input tw:m-0"
@@ -290,5 +335,21 @@
 
       });
   }, false);
+
+  $(function() {
+    document.getElementById('toggle_http_auth_passd').addEventListener('click', function () {
+        const input = document.getElementById('http_auth_passd');
+
+        if (input.type === 'password') {
+            input.type = 'text';
+            $(this).removeClass("bi-eye");
+            $(this).addClass("bi-eye-slash");
+        } else {
+            input.type = 'password';
+            $(this).addClass("bi-eye");
+            $(this).removeClass("bi-eye-slash");
+        }
+    });
+  });
 </script>
 {%end%}

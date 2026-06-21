@@ -2,7 +2,9 @@ package xds_server
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
+	"fmt"
 	"log"
 	"net/url"
 	"regexp"
@@ -54,7 +56,7 @@ func (s *AuthorizationServer) Check(
 	userInfo, err := applyUserInfo(req)
 
 	if utils.SampleLog(100) {
-		logx.Infof("authority=%s, userId=%s, userRole=%s, userToken=%s, apiKey=%s, service=%s, path=%s", authority, userInfo.UserID, userInfo.UserRole, userInfo.UserToken, userInfo.ApiKEY, userInfo.Service, path)
+		logx.Infof("authority=%s, userId=%s, userRole=%s, userToken=%s, apiKey=%s, service=%s, path=%s", authority, userInfo.UserID, userInfo.UserRole, userInfo.UserToken, userInfo.ApiKEY, userInfo.Cluster.ServiceName, path)
 	}
 
 	if err != nil {
@@ -85,6 +87,7 @@ func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 		ApiKEY:   user_token,
 		Network:  network,
 		UserRole: "role_anonymous",
+		Cluster:  &entities.ClusterSpen{},
 	}
 
 	md := attrs.GetRouteMetadataContext().GetFilterMetadata() // 元数据
@@ -96,9 +99,20 @@ func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 	}
 
 	fields := meta.GetFields()
-	userInfo.Service = fields["service_name"].GetStringValue()
 
-	if userInfo.Service == "infura_service" && userInfo.ApiKEY == "" {
+	if val, ok := fields["service_name"]; ok {
+		userInfo.Cluster.ServiceName = val.GetStringValue()
+	}
+
+	if val, ok := fields["http_auth_uname"]; ok {
+		userInfo.Cluster.HttpAuthUname = val.GetStringValue()
+	}
+
+	if val, ok := fields["http_auth_passd"]; ok {
+		userInfo.Cluster.HttpAuthPassd = val.GetStringValue()
+	}
+
+	if userInfo.Cluster.ServiceName == "infura_service" && userInfo.ApiKEY == "" {
 		// /eth-mainnet-full/ddd
 		// /eth-mainnet-full/ddd?asdf=asd
 		// /{network}/{apiKey}?asdf=asd
@@ -116,12 +130,12 @@ func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 		userInfo.ApiKEY = matches[2]
 	}
 
-	if userInfo.Service == "infura_service" && userInfo.ApiKEY == "" {
+	if userInfo.Cluster.ServiceName == "infura_service" && userInfo.ApiKEY == "" {
 
 		return userInfo, errors.New("401 Unauthorized")
 	}
 
-	if userInfo.Service == "infura_service" && userInfo.ApiKEY != "" {
+	if userInfo.Cluster.ServiceName == "infura_service" && userInfo.ApiKEY != "" {
 		// 根据 apiKey 查询 userid
 		if user, err := service.QueryUserByApiKey(userInfo.ApiKEY, userInfo.Network); err != nil {
 
@@ -199,6 +213,18 @@ func allow(userInfo *entities.UserInfo) (*authv3.CheckResponse, error) {
 		)
 	}
 
+	if userInfo.Cluster != nil {
+		if userInfo.Cluster.HttpAuthUname != "" {
+			_s1 := fmt.Sprintf("%s:%s", userInfo.Cluster.HttpAuthUname, userInfo.Cluster.HttpAuthPassd)
+			_s2 := base64.StdEncoding.EncodeToString([]byte(_s1))
+
+			_headers = append(
+				_headers,
+				_func("Authorization", fmt.Sprintf("Basic %s", _s2)),
+			)
+		}
+	}
+
 	return &authv3.CheckResponse{
 		Status: &status.Status{
 			Code: int32(codes.OK),
@@ -207,7 +233,7 @@ func allow(userInfo *entities.UserInfo) (*authv3.CheckResponse, error) {
 			Fields: map[string]*structpb.Value{
 				"user_id":      structpb.NewStringValue(userInfo.UserID),
 				"user_role":    structpb.NewStringValue(userInfo.UserRole),
-				"service_name": structpb.NewStringValue(userInfo.Service),
+				"service_name": structpb.NewStringValue(userInfo.Cluster.ServiceName),
 			},
 		},
 		HttpResponse: &authv3.CheckResponse_OkResponse{
@@ -227,7 +253,7 @@ func deny(msg string, userInfo *entities.UserInfo, code int32) (*authv3.CheckRes
 			Fields: map[string]*structpb.Value{
 				"user_id":      structpb.NewStringValue(userInfo.UserID),
 				"user_role":    structpb.NewStringValue(userInfo.UserRole),
-				"service_name": structpb.NewStringValue(userInfo.Service),
+				"service_name": structpb.NewStringValue(userInfo.Cluster.ServiceName),
 			},
 		},
 		HttpResponse: &authv3.CheckResponse_DeniedResponse{

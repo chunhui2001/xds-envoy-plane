@@ -25,6 +25,8 @@ type ClusterRecord struct {
 	HostWriteLiteral  string `db:"f_host_write_literal" json:"host_write_literal"`
 	HealthCheckURI    string `db:"f_health_check_uri" json:"health_check_uri"`
 	HealthCheckEnable int8   `db:"f_health_check_enable" json:"health_check_enable"`
+	HttpAuthUname     string `db:"f_http_auth_uname" json:"http_auth_uname"`
+	HttpAuthPassd     string `db:"f_http_auth_passd" json:"http_auth_passd"`
 	Description       string `db:"f_description" json:"description"`
 	CreatedAt         uint64 `db:"f_created_at" json:"created_at"`
 	LastUpdatedAt     uint64 `db:"f_last_updated_at" json:"last_updated_at"`
