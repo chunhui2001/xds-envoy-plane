@@ -1,9 +1,18 @@
 {{ $CTX := $.CTX }}
 
 select
-    *
+    a.*,
+    b.f_http_auth_uname,
+    b.f_http_auth_passd
 from
-    t_routes
+    t_routes a
+inner join
+    t_clusters b
+on
+    a.f_cluster_name = b.f_cluster_name
 where
-    f_tenant_id={{ sql_bind .tenant_id $CTX }}
+    a.f_tenant_id={{ sql_bind .tenant_id $CTX }}
+    {{ if .clusterName }}
+    and a.f_cluster_name={{ sql_bind .clusterName $CTX }}
+    {{ end }}
 ;

@@ -60,9 +60,11 @@ type EndpointRecord struct {
 type RouteRecord struct {
 	ID               uint64 `db:"f_id" json:"id"` // 主键
 	TenantID         string `db:"f_tenant_id" json:"tenant_id"`
-	RouteName        string `db:"f_route_name" json:"route_name"`                 // 路由名称
-	ClusterName      string `db:"f_cluster_name" json:"cluster_name"`             // 集群名称
-	ServiceName      string `db:"f_service_name" json:"service_name"`             // 服务名称
+	RouteName        string `db:"f_route_name" json:"route_name"`     // 路由名称
+	ClusterName      string `db:"f_cluster_name" json:"cluster_name"` // 集群名称
+	ServiceName      string `db:"f_service_name" json:"service_name"` // 服务名称
+	HttpAuthUname    string `db:"f_http_auth_uname" json:"http_auth_uname"`
+	HttpAuthPassd    string `db:"f_http_auth_passd" json:"http_auth_passd"`
 	Protocol         string `db:"f_protocol" json:"protocol"`                     // 协议
 	HostWriteLiteral string `db:"f_host_write_literal" json:"host_write_literal"` // 域名转发
 	RouteConfig      string `db:"f_route_config" json:"route_config"`             // match, rewrite

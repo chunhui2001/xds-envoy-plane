@@ -131,9 +131,12 @@ func AddClusterPost(c *request.Context, x core.ADSServer) {
 		return
 	}
 
+	var exists *conf.ClusterConf
+
 	if clusterName != "" {
 		if list, _ := service.SelectClusters(tenantID, &clusterName); len(list) > 0 {
 			clusterName = list[0].ClusterName
+			exists = &list[0]
 		} else {
 			c.FlashMessage("无效的 cluster 名字: '" + clusterName + "'")
 
@@ -141,8 +144,8 @@ func AddClusterPost(c *request.Context, x core.ADSServer) {
 		}
 	}
 
-	if cls, edpts, err := service.AddCluster(tenantID, clusterName, req); err == nil {
-		x.AddCluster(tenantID, clusterName, cls, edpts...)
+	if cls, edpts, updateRoute, err := service.AddCluster(tenantID, exists, req); err == nil {
+		x.AddCluster(tenantID, clusterName, cls, updateRoute, edpts...)
 
 		if clusterName != "" {
 			c.FlashMessage("Cluster 更新成功: '" + req.ClusterName + "'")

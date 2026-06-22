@@ -60,7 +60,7 @@ func (x *SotwServer) AddRDsListener(tenantID string, listenerName string, spec *
 	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
 }
 
-func (x *SotwServer) AddCluster(tenantID string, clusterName string, spec *types.ClusterSpec, endpoints ...types.EndpointSpec) {
+func (x *SotwServer) AddCluster(tenantID string, clusterName string, spec *types.ClusterSpec, updateRoutes map[string][]types.RouteSpec, endpoints ...types.EndpointSpec) {
 	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
 }
 

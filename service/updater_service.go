@@ -82,14 +82,14 @@ func AddListener(tenantID string, listenerName string, data types.ListenerSpec) 
 	return &data, nil
 }
 
-func AddCluster(tenantID string, clusterName string, req requester.AddClusterRequest) (*types.ClusterSpec, []types.EndpointSpec, error) {
+func AddCluster(tenantID string, clusterName *conf.ClusterConf, req requester.AddClusterRequest) (*types.ClusterSpec, []types.EndpointSpec, map[string][]types.RouteSpec, error) {
 	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
 	defer cancelFunc()
 
 	tx, err := gsql.BeginTx(ctx, dbName)
 
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	// 确保事务回滚或提交
@@ -102,14 +102,19 @@ func AddCluster(tenantID string, clusterName string, req requester.AddClusterReq
 		}
 	}()
 
-	if clusterName != "" && clusterName != req.ClusterName {
+	var updateRoutes map[string][]types.RouteSpec
+
+	if clusterName != nil && (clusterName.ClusterName != req.ClusterName ||
+		clusterName.HttpAuthUname != req.HttpAuthUname ||
+		clusterName.HttpAuthPassd != req.HttpAuthPassd) {
+
 		if _, err := gsql.Update(
 			ctx,
 			dbName,
 			"cluster_update.txt",
 			gin.H{
 				"tenant_id":           tenantID,
-				"clusterName":         clusterName,
+				"clusterName":         clusterName.ClusterName,
 				"cluster_name":        req.ClusterName,
 				"service_name":        req.ServiceName,
 				"protocol":            req.Protocol,
@@ -126,11 +131,13 @@ func AddCluster(tenantID string, clusterName string, req requester.AddClusterReq
 			logx.Errorf("AddCluster: Error=%+v", err)
 			tx.Rollback()
 
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 
 		// 更新 Route ServiceName
-		// TODO
+		if updates, err := UpdateRouteCluster(tenantID, req.ClusterName, req.ServiceName, clusterName.ClusterName); err == nil {
+			updateRoutes = updates
+		}
 	} else {
 		if _, err := gsql.Insert(
 			ctx,
@@ -156,7 +163,7 @@ func AddCluster(tenantID string, clusterName string, req requester.AddClusterReq
 			logx.Errorf("AddCluster: Error=%+v", err)
 			tx.Rollback()
 
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 	}
 
@@ -165,7 +172,7 @@ func AddCluster(tenantID string, clusterName string, req requester.AddClusterReq
 	if err != nil {
 		tx.Rollback()
 
-		return nil, nil, err
+		return nil, nil, nil, err
 	} else {
 		tx.Commit()
 	}
@@ -212,7 +219,7 @@ func AddCluster(tenantID string, clusterName string, req requester.AddClusterReq
 		}
 	}
 
-	return cls, edpts, nil
+	return cls, edpts, updateRoutes, nil
 }
 
 func DeleteEndpoints(clusterName string, endpoints []map[string]any) error {
@@ -314,10 +321,12 @@ func AddRoute(tenantID string, req requester.AddRouteRequest) (string, []types.R
 
 			if m, ok := _maps[item.ClusterName]; !ok {
 				_maps[item.ClusterName] = &types.RouteSpec{
-					TenantID:    tenantID,
-					Cluster:     item.ClusterName,
-					ServiceName: cl.ServiceName,
-					Protocol:    types.Protocol(cl.Protocol),
+					TenantID:      tenantID,
+					Cluster:       item.ClusterName,
+					ServiceName:   cl.ServiceName,
+					HttpAuthUname: cl.HttpAuthUname,
+					HttpAuthPassd: cl.HttpAuthUname,
+					Protocol:      types.Protocol(cl.Protocol),
 					// Envoy 转发时 upstream 收到的请求头不符合 WebSocket policy
 					HostRewrite:   cl.HostWriteLiteral,
 					RetryPolicy:   "5xx,connect-failure,refused-stream",
@@ -352,6 +361,26 @@ func AddRoute(tenantID string, req requester.AddRouteRequest) (string, []types.R
 	}
 
 	return req.RouteName, payloads, nil
+}
+
+func UpdateRouteCluster(tenantID string, clusterName string, serviceName string, oldClusterName string) (map[string][]types.RouteSpec, error) {
+	newId, err := gsql.Update(
+		context.Background(),
+		dbName,
+		"route_update_cluster_name.txt",
+		gin.H{
+			"tenant_id":    tenantID,
+			"clusterName":  oldClusterName,
+			"cluster_name": clusterName,
+			"service_name": serviceName,
+		},
+	)
+
+	if newId > 0 || err == nil {
+		return SelectRoutes(tenantID, clusterName)
+	}
+
+	return nil, err
 }
 
 func SaveRoute(tenantID string, routeName string, data map[string]*types.RouteSpec) (int64, error) {
@@ -531,13 +560,20 @@ func SelectClusters(tenantID string, clusterName *string) ([]conf.ClusterConf, e
 	return specs, nil
 }
 
-func SelectRoutes(tenantID string) (map[string][]types.RouteSpec, error) {
+func SelectRoutes(tenantID string, clusterName string) (map[string][]types.RouteSpec, error) {
+	params := gin.H{
+		"tenant_id":   tenantID,
+		"clusterName": clusterName,
+	}
+
+	if clusterName != "" {
+		params["clusterName"] = clusterName
+	}
+
 	_routesRow, err := gsql.SelectRows[records.RouteRecord](
 		dbName,
 		"route_select_all.txt",
-		gin.H{
-			"tenant_id": tenantID,
-		},
+		params,
 	)
 
 	if err != nil {
@@ -564,6 +600,8 @@ func SelectRoutes(tenantID string) (map[string][]types.RouteSpec, error) {
 				TenantID:      r.TenantID,
 				Cluster:       r.ClusterName,
 				ServiceName:   r.ServiceName,
+				HttpAuthUname: r.HttpAuthUname,
+				HttpAuthPassd: r.HttpAuthPassd,
 				Protocol:      types.Protocol(r.Protocol),
 				HostRewrite:   r.HostWriteLiteral,
 				RetryPolicy:   "5xx,connect-failure,refused-stream",

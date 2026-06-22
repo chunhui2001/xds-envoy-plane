@@ -113,6 +113,8 @@ func Update(ctx context.Context, dbname string, tplName string, params map[strin
 	sqlStr, binds, err := _client.RenderSQL(tplName, params)
 
 	if err != nil {
+		logx.Errorf("MySQL-Update-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
 		return 0, err
 	}
 

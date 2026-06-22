@@ -49,6 +49,8 @@ type RouteSpec struct {
 	// Name          string            `json:"route_name"`
 	Cluster       string            `json:"cluster_name"`
 	ServiceName   string            `json:"service_name"`
+	HttpAuthUname string            `json:"http_auth_uname"`
+	HttpAuthPassd string            `json:"http_auth_passd"`
 	RouteMapping  map[string]string `json:"route_mapping"`
 	Protocol      Protocol          `json:"protocol"`
 	TimeoutSec    int               `json:"timeout_sec"`    // 0 = default, grpc 强制 override

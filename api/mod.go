@@ -4,6 +4,7 @@ import (
 	"context"
 	"xds-envoy-plane/core"
 	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/request"
 	"xds-envoy-plane/requester"
 	"xds-envoy-plane/service"
@@ -67,9 +68,12 @@ func AddCluster(c *request.Context, x core.ADSServer) {
 		return
 	}
 
+	var exists *conf.ClusterConf
+
 	if clusterName != "" {
 		if list, _ := service.SelectClusters(tenantID, &clusterName); len(list) > 0 {
 			clusterName = list[0].ClusterName
+			exists = &list[0]
 		} else {
 			c.Failc(413, "无效的 cluster 名字: %s", clusterName)
 
@@ -77,7 +81,7 @@ func AddCluster(c *request.Context, x core.ADSServer) {
 		}
 	}
 
-	if _, _, err := service.AddCluster(tenantID, clusterName, req); err == nil {
+	if _, _, _, err := service.AddCluster(tenantID, exists, req); err == nil {
 
 		c.OK(true)
 	} else {

@@ -229,8 +229,11 @@ func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigu
 			if spec.ServiceName != "" {
 				_fields := make(map[string]*structpb.Value, 0)
 				_fields["service_name"] = structpb.NewStringValue(spec.ServiceName)
-				_fields["http_auth_uname"] = structpb.NewStringValue("admin")
-				_fields["http_auth_passd"] = structpb.NewStringValue("1111")
+
+				if spec.HttpAuthUname != "" {
+					_fields["http_auth_uname"] = structpb.NewStringValue(spec.HttpAuthUname)
+					_fields["http_auth_passd"] = structpb.NewStringValue(spec.HttpAuthPassd)
+				}
 
 				_metadata := make(map[string]*structpb.Struct, 0)
 

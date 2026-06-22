@@ -46,7 +46,7 @@ func buildFromDB(tenantID string) *resource.Resources {
 	_routes := make(map[string]*routepb.RouteConfiguration, 0)
 
 	// 从数据库加载 routes
-	if routes, _ := service.SelectRoutes(tenantID); routes != nil {
+	if routes, _ := service.SelectRoutes(tenantID, ""); routes != nil {
 		for routeName, r := range routes {
 			_r := route.NewRoute1(routeName, r...)
 
@@ -233,6 +233,8 @@ func getListener(
 					TenantID:      cls.TenantID,
 					Cluster:       cls.ClusterName,
 					ServiceName:   cls.ServiceName,
+					HttpAuthUname: cls.HttpAuthUname,
+					HttpAuthPassd: cls.HttpAuthPassd,
 					Protocol:      types.Protocol(cls.Protocol),
 					HostRewrite:   cls.HostWriteLiteral,
 					RetryPolicy:   cls.RetryPolicy,
