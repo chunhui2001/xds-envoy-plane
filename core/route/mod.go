@@ -20,7 +20,52 @@ import (
 	"xds-envoy-plane/pkg/logx"
 )
 
-func NewRoute(routeName string, specs ...types.RouteSpec) *routepb.RouteConfiguration {
+func NewRoute0(routeName string) *routepb.RouteConfiguration {
+	routes := make([]*routepb.Route, 0)
+
+	routes = append(
+		routes,
+		&routepb.Route{
+			Name: routeName,
+			Match: &routepb.RouteMatch{
+				PathSpecifier: &routepb.RouteMatch_Path{
+					Path: "/",
+				},
+			},
+			Action: &routepb.Route_DirectResponse{
+				DirectResponse: &routepb.DirectResponseAction{
+					Status: 200,
+					Body: &corev3.DataSource{
+						Specifier: &corev3.DataSource_InlineString{
+							InlineString: "ok",
+						},
+					},
+				},
+			},
+			ResponseHeadersToAdd: []*corev3.HeaderValueOption{
+				{
+					Header: &corev3.HeaderValue{
+						Key:   "content-type",
+						Value: "text/plain; charset=utf-8",
+					},
+				},
+			},
+		},
+	)
+
+	return &routepb.RouteConfiguration{
+		Name: routeName,
+		VirtualHosts: []*routepb.VirtualHost{
+			{
+				Name:    "default_vhost",
+				Domains: []string{"*"},
+				Routes:  routes,
+			},
+		},
+	}
+}
+
+func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfiguration {
 	routes := make([]*routepb.Route, 0)
 
 	for _, spec := range specs {

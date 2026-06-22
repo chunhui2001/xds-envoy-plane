@@ -48,9 +48,15 @@ func buildFromDB(tenantID string) *resource.Resources {
 	// 从数据库加载 routes
 	if routes, _ := service.SelectRoutes(tenantID); routes != nil {
 		for routeName, r := range routes {
-			_r := route.NewRoute(routeName, r...)
+			_r := route.NewRoute1(routeName, r...)
 
 			_routes[routeName] = _r
+		}
+	}
+
+	if routeNames, err := service.SelectListenersEmptyRoutes(tenantID); err == nil {
+		for _, name := range routeNames {
+			_routes[name] = route.NewRoute0(name)
 		}
 	}
 
@@ -237,7 +243,7 @@ func getListener(
 			)
 		}
 
-		r := route.NewRoute(lis.RouteName, routes...)
+		r := route.NewRoute1(lis.RouteName, routes...)
 
 		_routes[r.Name] = r
 	}

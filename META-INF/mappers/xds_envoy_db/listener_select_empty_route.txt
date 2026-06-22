@@ -1,0 +1,10 @@
+{{ $CTX := $.CTX }}
+
+select
+    f_route_name
+from
+    t_listeners
+where
+    f_tenant_id={{ sql_bind .tenantID $CTX }}
+    and f_route_name not in (select f_route_name from t_routes)
+    ;

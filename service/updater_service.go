@@ -449,6 +449,22 @@ func SelectListeners(tenantID string, listererName *string) ([]conf.ListenerConf
 	return specs, nil
 }
 
+func SelectListenersEmptyRoutes(tenantID string) ([]string, error) {
+	routeNames, err := gsql.SelectRows[string](
+		dbName,
+		"listener_select_empty_route.txt",
+		gin.H{
+			"tenantID": tenantID,
+		},
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return routeNames, nil
+}
+
 func SelectClusters(tenantID string, clusterName *string) ([]conf.ClusterConf, error) {
 	clusters, err := gsql.SelectRows[records.ClusterRecord](
 		dbName,
