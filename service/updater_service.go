@@ -82,6 +82,23 @@ func AddListener(tenantID string, listenerName string, data types.ListenerSpec) 
 	return &data, nil
 }
 
+func DelListener(tenantID string, listenerName string) error {
+	_, err := gsql.Delete(
+		context.Background(),
+		dbName,
+		"listeners_delete.txt",
+		gin.H{
+			"tenant_id":    tenantID,
+			"listenerName": listenerName,
+		})
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func AddCluster(tenantID string, clusterName *conf.ClusterConf, req requester.AddClusterRequest) (*types.ClusterSpec, []types.EndpointSpec, map[string][]types.RouteSpec, error) {
 	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
 	defer cancelFunc()

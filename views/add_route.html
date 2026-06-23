@@ -89,14 +89,14 @@
   <label for="route_map-match_prefix-{{ id }}" class="cp-label">Match Prefix</label>
   <input id="route_map-match_prefix-{{ id }}" name="route_configs['{{ id }}'][match_prefix]" type="text" class="cp-input"
       data-count="true"
-      data-max="25"
+      data-max="425"
       aria-describedby="route_map_match_prefix{{ id }}-counter"
       value="{{ match }}"
       placeholder="/match_prefix" />
 
   <div class="cp-text-validate">
       <div id="route_map_match_prefix{{ id }}_validate_container" class="cp-text-error"></div>
-      <div id="route_map_match_prefix{{ id }}-counter" class="char-counter ok" aria-live="polite">0/25</div>
+      <div id="route_map_match_prefix{{ id }}-counter" class="char-counter ok" aria-live="polite">0/425</div>
   </div>
 </div>
 
@@ -105,7 +105,7 @@
     <div class="tw:flex tw:justify-around tw:items-center tw:space-x-2">
         <input id="route_map-rewrite-{{ id }}" name="route_configs['{{ id }}'][rewrite]" type="text" class="cp-input"
             data-count="true"
-            data-max="25"
+            data-max="425"
             aria-describedby="route_map_rewrite{{ id }}-counter"
             value="{{ rewrite }}"
             placeholder="/" />
@@ -115,7 +115,7 @@
 
     <div class="cp-text-validate">
         <div id="route_map_rewrite{{ id }}_validate_container" class="cp-text-error"></div>
-        <div id="route_map_rewrite{{ id }}-counter" class="char-counter ok" aria-live="polite" style="margin-right: 65px;">0/25</div>
+        <div id="route_map_rewrite{{ id }}-counter" class="char-counter ok" aria-live="polite" style="margin-right: 65px;">0/425</div>
     </div>
 </div>
 </script>

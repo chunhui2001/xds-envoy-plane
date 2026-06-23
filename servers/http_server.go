@@ -58,6 +58,10 @@ func RunHTTPServer(port int, x core.ADSServer) {
 		controllers.AddListenerPost(c, x)
 	})
 
+	r.DELETE("/del-listener/:tenantID", func(c *request.Context) {
+		controllers.DelListener(c, x)
+	})
+
 	r.GET("/AddCluster/:tenantID", func(c *request.Context) {
 		controllers.AddClusterForm(c)
 	})

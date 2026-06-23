@@ -72,7 +72,14 @@ func (x *DeltaServer) AddRDsListener(tenantID string, listenerName string, spec 
 
 				logx.Infof("AddRDsListener: TenantID=%s, ListenerName=%s, RouteName=%s", tenantID, spec.Name, spec.RouteName)
 			}
+
 		}
+	}
+}
+
+func (x *DeltaServer) DelRDsListener(tenantID string, listenerName string) {
+	for _, nodeID := range x.Callback.GetNodeIDs(tenantID) {
+		x.Session.GetNodes().DeleteListener(nodeID, listenerName)
 	}
 }
 

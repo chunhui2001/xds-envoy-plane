@@ -17,6 +17,8 @@ services:
     image: chunhui2001/ubuntu_25.10:golang_1.26
     hostname: xds-envoy-plane
     restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "18100:18100" # xds cluster 端口
       - "18230:8000"  # plane 控制面端口

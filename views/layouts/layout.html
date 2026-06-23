@@ -57,6 +57,20 @@
               return url.toString();
             }
 
+            function delQueryString(queryName) {
+              const url = new URL(window.location.href);
+
+              url.searchParams.delete(queryName);
+
+              window.history.replaceState({}, "", url);
+            }
+
+            function readQueryString(name) {
+              const url = new URL(window.location.href);
+
+              return url.searchParams.get(name);
+            }
+
             const render = (template, data) => {
 
                 return Handlebars.compile(template)(data)

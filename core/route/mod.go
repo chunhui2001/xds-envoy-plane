@@ -25,6 +25,34 @@ func NewRoute0(routeName string) *routepb.RouteConfiguration {
 
 	routes = append(
 		routes,
+
+		// envoy 支持的替换变量（Command Operators）很多，
+		&routepb.Route{
+			Name: routeName,
+			Match: &routepb.RouteMatch{
+				PathSpecifier: &routepb.RouteMatch_Path{
+					Path: "/CommandOperators",
+				},
+			},
+			Action: &routepb.Route_DirectResponse{
+				DirectResponse: &routepb.DirectResponseAction{
+					Status: 200,
+					Body: &corev3.DataSource{
+						Specifier: &corev3.DataSource_InlineString{
+							InlineString: commandOperatorsHTML,
+						},
+					},
+				},
+			},
+			ResponseHeadersToAdd: []*corev3.HeaderValueOption{
+				{
+					Header: &corev3.HeaderValue{
+						Key:   "content-type",
+						Value: "text/html; charset=utf-8",
+					},
+				},
+			},
+		},
 		&routepb.Route{
 			Name: routeName,
 			Match: &routepb.RouteMatch{
@@ -495,3 +523,56 @@ func ApplyRateLimits(cluster string, action *routepb.RouteAction) {
 		// },
 	}
 }
+
+const commandOperatorsHTML = `<!DOCTYPE html><html lang=zh><head><meta charset=UTF-8><title>Envoy Operators</title><style>body{font:13px monospace;background:#1e1e1e;color:#d4d4d4;padding:16px}h1{color:#569cd6}h2{color:#9cdcfe;margin-top:20px;border-left:3px solid #569cd6;padding-left:6px}table{border-collapse:collapse;width:100%;margin-bottom:12px}th{background:#2d2d2d;color:#9cdcfe;padding:6px 10px;text-align:left;border:1px solid #3c3c3c}td{padding:5px 10px;border:1px solid #3c3c3c}tr:nth-child(even)td{background:#252526}code{color:#4ec9b0}</style></head><body>
+<h1>Envoy Command Operators</h1>
+<h2>请求</h2><table><tr><th>变量</th><th>说明</th></tr>
+<tr><td><code>%REQ(:METHOD)%</code></td><td>GET/POST</td></tr>
+<tr><td><code>%REQ(:PATH)%</code></td><td>路径含query</td></tr>
+<tr><td><code>%REQ(:AUTHORITY)%</code></td><td>Host header</td></tr>
+<tr><td><code>%REQ(:SCHEME)%</code></td><td>http/https</td></tr>
+<tr><td><code>%REQ(X-FORWARDED-FOR)%</code></td><td>客户端真实IP</td></tr>
+<tr><td><code>%REQ(X-REQUEST-ID)%</code></td><td>追踪ID</td></tr>
+<tr><td><code>%REQ(USER-AGENT)%</code></td><td>UA</td></tr>
+<tr><td><code>%PROTOCOL%</code></td><td>HTTP/1.1 HTTP/2</td></tr>
+<tr><td><code>%BYTES_RECEIVED%</code></td><td>请求体字节数</td></tr>
+<tr><td><code>%REQUEST_DURATION%</code></td><td>收完请求体耗时ms</td></tr></table>
+<h2>响应</h2><table><tr><th>变量</th><th>说明</th></tr>
+<tr><td><code>%RESPONSE_CODE%</code></td><td>状态码200/502</td></tr>
+<tr><td><code>%RESPONSE_CODE_DETAILS%</code></td><td>详情 via_upstream</td></tr>
+<tr><td><code>%RESPONSE_FLAGS%</code></td><td>标志位 DO/NR/UH/UT</td></tr>
+<tr><td><code>%BYTES_SENT%</code></td><td>响应体字节数</td></tr>
+<tr><td><code>%RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)%</code></td><td>上游耗时ms</td></tr>
+<tr><td><code>%RESPONSE_DURATION%</code></td><td>首字节耗时ms</td></tr>
+<tr><td><code>%RESPONSE_TX_DURATION%</code></td><td>发完响应耗时ms</td></tr></table>
+<h2>上游</h2><table><tr><th>变量</th><th>说明</th></tr>
+<tr><td><code>%UPSTREAM_HOST%</code></td><td>上游ip:port</td></tr>
+<tr><td><code>%UPSTREAM_CLUSTER%</code></td><td>cluster名</td></tr>
+<tr><td><code>%UPSTREAM_LOCAL_ADDRESS%</code></td><td>Envoy连上游本地地址</td></tr>
+<tr><td><code>%UPSTREAM_TRANSPORT_FAILURE_REASON%</code></td><td>传输层失败原因</td></tr></table>
+<h2>下游连接</h2><table><tr><th>变量</th><th>说明</th></tr>
+<tr><td><code>%DOWNSTREAM_REMOTE_ADDRESS%</code></td><td>客户端ip:port</td></tr>
+<tr><td><code>%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%</code></td><td>客户端纯IP</td></tr>
+<tr><td><code>%DOWNSTREAM_LOCAL_ADDRESS%</code></td><td>Envoy监听地址</td></tr>
+<tr><td><code>%DOWNSTREAM_TLS_SNI%</code></td><td>SNI域名</td></tr>
+<tr><td><code>%CONNECTION_ID%</code></td><td>TCP连接ID</td></tr></table>
+<h2>时间</h2><table><tr><th>变量</th><th>说明</th></tr>
+<tr><td><code>%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%</code></td><td>自定义时间戳</td></tr>
+<tr><td><code>%DURATION%</code></td><td>总耗时ms</td></tr></table>
+<h2>路由/元数据</h2><table><tr><th>变量</th><th>说明</th></tr>
+<tr><td><code>%ROUTE_NAME%</code></td><td>route名</td></tr>
+<tr><td><code>%DYNAMIC_METADATA(ns:key)%</code></td><td>动态元数据</td></tr>
+<tr><td><code>%GRPC_STATUS%</code></td><td>gRPC状态OK/UNAVAILABLE</td></tr></table>
+<h2>Response Flags</h2><table><tr><th>Flag</th><th>说明</th></tr>
+<tr><td><code>DO</code></td><td>RBAC拒绝</td></tr>
+<tr><td><code>NR</code></td><td>无匹配路由</td></tr>
+<tr><td><code>UH</code></td><td>上游无健康节点</td></tr>
+<tr><td><code>UF</code></td><td>上游连接失败</td></tr>
+<tr><td><code>UC</code></td><td>上游连接重置</td></tr>
+<tr><td><code>UT</code></td><td>上游超时</td></tr>
+<tr><td><code>UO</code></td><td>上游队列溢出</td></tr>
+<tr><td><code>RL</code></td><td>限流</td></tr>
+<tr><td><code>UAEX</code></td><td>ext_authz拒绝</td></tr>
+<tr><td><code>DC</code></td><td>客户端断开</td></tr>
+<tr><td><code>NC</code></td><td>无cluster</td></tr></table>
+</body></html>`

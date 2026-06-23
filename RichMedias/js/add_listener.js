@@ -113,7 +113,20 @@ $("#add_listener_form").on('submit', async (event) =>  {
       return;
   }
 
+  const submitter = event.originalEvent.submitter;
+  const value = submitter ? submitter.value : null;
+
   var _action=$(event.currentTarget).attr("action");
+
+  if (value == "update") {
+    // 更新
+    if (!confirm("确定更新吗？")) {
+
+      return
+    }
+
+    _action = _action + "?listenerName=" + readQueryString("listenerName");
+  }
 
   const formData = new FormData();
 
@@ -144,3 +157,19 @@ $("#add_listener_form").on('submit', async (event) =>  {
     console.error("Error", err)
   });
 });
+
+$(function () {
+  $("#listener_name").on("blur", function () {
+    const url = new URL(window.location.href);
+
+    if (readQueryString("listenerName") != "") {
+      if (readQueryString("listenerName") != $(this).val()) {
+        // 显示新建按钮
+        $('button[type="submit"][value="create"]').show();
+      } else {
+        // 隐藏新建按钮
+        $('button[type="submit"][value="create"]').hide();
+      }
+    }
+  });
+})

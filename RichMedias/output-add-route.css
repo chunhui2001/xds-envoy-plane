@@ -1,4 +1,4 @@
-/*! tailwindcss v4.2.2 | MIT License | https://tailwindcss.com */
+/*! tailwindcss v4.3.1 | MIT License | https://tailwindcss.com */
 @layer properties;
 @layer theme, base, components, utilities;
 @layer theme {
@@ -8,6 +8,7 @@
     --tw-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
       "Courier New", monospace;
     --tw-color-red-700: oklch(50.5% 0.213 27.518);
+    --tw-color-red-800: oklch(44.4% 0.177 26.899);
     --tw-color-amber-600: oklch(66.6% 0.179 58.318);
     --tw-color-emerald-500: oklch(69.6% 0.17 162.48);
     --tw-color-sky-50: oklch(97.7% 0.013 236.62);
@@ -207,7 +208,7 @@
     grid-column: span 3 / span 3;
   }
   .tw\:m-0 {
-    margin: calc(var(--tw-spacing) * 0);
+    margin: 0;
   }
   .tw\:m-4 {
     margin: calc(var(--tw-spacing) * 4);
@@ -222,7 +223,7 @@
     margin-top: calc(var(--tw-spacing) * 7);
   }
   .tw\:mr-0 {
-    margin-right: calc(var(--tw-spacing) * 0);
+    margin-right: 0;
   }
   .tw\:mb-2 {
     margin-bottom: calc(var(--tw-spacing) * 2);
@@ -237,7 +238,7 @@
     margin-bottom: calc(var(--tw-spacing) * 8);
   }
   .tw\:ml-0 {
-    margin-left: calc(var(--tw-spacing) * 0);
+    margin-left: 0;
   }
   .tw\:flex {
     display: flex;
@@ -300,7 +301,7 @@
     justify-content: flex-end;
   }
   .tw\:gap-1 {
-    gap: calc(var(--tw-spacing) * 1);
+    gap: var(--tw-spacing);
   }
   .tw\:gap-2 {
     gap: calc(var(--tw-spacing) * 2);
@@ -311,15 +312,15 @@
   .tw\:space-y-1 {
     :where(& > :not(:last-child)) {
       --tw-space-y-reverse: 0;
-      margin-block-start: calc(calc(var(--tw-spacing) * 1) * var(--tw-space-y-reverse));
-      margin-block-end: calc(calc(var(--tw-spacing) * 1) * calc(1 - var(--tw-space-y-reverse)));
+      margin-block-start: calc(var(--tw-spacing) * var(--tw-space-y-reverse));
+      margin-block-end: calc(var(--tw-spacing) * calc(1 - var(--tw-space-y-reverse)));
     }
   }
   .tw\:space-x-1 {
     :where(& > :not(:last-child)) {
       --tw-space-x-reverse: 0;
-      margin-inline-start: calc(calc(var(--tw-spacing) * 1) * var(--tw-space-x-reverse));
-      margin-inline-end: calc(calc(var(--tw-spacing) * 1) * calc(1 - var(--tw-space-x-reverse)));
+      margin-inline-start: calc(var(--tw-spacing) * var(--tw-space-x-reverse));
+      margin-inline-end: calc(var(--tw-spacing) * calc(1 - var(--tw-space-x-reverse)));
     }
   }
   .tw\:space-x-2 {
@@ -449,19 +450,19 @@
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
   .tw\:p-1 {
-    padding: calc(var(--tw-spacing) * 1);
+    padding: var(--tw-spacing);
   }
   .tw\:p-1\.5 {
     padding: calc(var(--tw-spacing) * 1.5);
   }
   .tw\:px-1 {
-    padding-inline: calc(var(--tw-spacing) * 1);
+    padding-inline: var(--tw-spacing);
   }
   .tw\:px-2 {
     padding-inline: calc(var(--tw-spacing) * 2);
   }
   .tw\:py-1 {
-    padding-block: calc(var(--tw-spacing) * 1);
+    padding-block: var(--tw-spacing);
   }
   .tw\:py-1\.5 {
     padding-block: calc(var(--tw-spacing) * 1.5);
@@ -576,7 +577,7 @@
   }
   .tw\:sm\:p-0 {
     @media (width >= 40rem) {
-      padding: calc(var(--tw-spacing) * 0);
+      padding: 0;
     }
   }
   .tw\:dark\:data-checked\:bg-gray-700 {
@@ -603,7 +604,7 @@
 }
 @layer components {
   .cp-label {
-    margin-left: calc(var(--tw-spacing) * 1);
+    margin-left: var(--tw-spacing);
     display: block;
     font-size: var(--tw-text-sm);
     line-height: var(--tw-leading, var(--tw-text-sm--line-height));
@@ -681,7 +682,7 @@ input, input:hover, input:focus, a {
     align-items: center;
     border-radius: var(--tw-radius-sm);
     padding-inline: calc(var(--tw-spacing) * 2.5);
-    padding-block: calc(var(--tw-spacing) * 1);
+    padding-block: var(--tw-spacing);
     color: var(--tw-color-white);
     -webkit-user-select: none;
     user-select: none;
@@ -691,6 +692,9 @@ input, input:hover, input:focus, a {
   }
   .cp-button.secondary {
     background-color: var(--tw-color-gray-500);
+  }
+  .cp-button.danger {
+    background-color: var(--tw-color-red-700);
   }
 }
 button, button:hover, button:focus, select:hover, select:focus, textarea:hover, textarea:focus, pre, pre:hover, pre:focus {
@@ -712,7 +716,7 @@ button:active, a.cp-button:active {
 }
 .cp-table > thead {
   position: sticky;
-  top: calc(var(--tw-spacing) * 0);
+  top: 0;
   z-index: 10;
   border-bottom-style: var(--tw-border-style);
   border-bottom-width: 1px;
@@ -859,7 +863,7 @@ button:active, a.cp-button:active {
       }
     }
     @media (width >= 40rem) {
-      padding: calc(var(--tw-spacing) * 0);
+      padding: 0;
     }
     @media (prefers-color-scheme: dark) {
       &[data-checked] {
@@ -918,7 +922,7 @@ input[type="file"] {
   width: 100%;
   cursor: pointer;
   background-color: var(--tw-color-gray-100);
-  padding: calc(var(--tw-spacing) * 0);
+  padding: 0;
   font-size: var(--tw-text-sm);
   line-height: var(--tw-leading, var(--tw-text-sm--line-height));
   color: var(--tw-color-gray-400);

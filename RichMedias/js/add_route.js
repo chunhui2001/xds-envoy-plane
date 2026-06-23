@@ -65,12 +65,12 @@ function add_route_from_validation(index) {
     },
     {
       rule: 'maxLength',
-      value: 25,
-      errorMessage: '* Match Prefix 不能超过25个字符',
+      value: 425,
+      errorMessage: '* Match Prefix 不能超过425个字符',
     },
     {
       rule: 'customRegexp',
-      value: new RegExp('^/[a-zA-Z0-9_/-]*$'),
+      value: new RegExp('^[\/^][\\w\\W]*$'),
       errorMessage: '* 请输入有效的路径（如：/info）',
     },
   ], { errorsContainer: "#route_map_match_prefix" + index + "_validate_container" });
@@ -85,12 +85,12 @@ function add_route_to_validation(index) {
     },
     {
       rule: 'maxLength',
-      value: 25,
-      errorMessage: '* Rewrite 不能超过25个字符',
+      value: 425,
+      errorMessage: '* Rewrite 不能超过425个字符',
     },
     {
       rule: 'customRegexp',
-      value: new RegExp('^/[a-zA-Z0-9_/-]*$'),
+      value: new RegExp('^[\/^$][\\w\\W]*$'),
       errorMessage: '* 请输入有效的路径（如：/）',
     },
   ], { errorsContainer: "#route_map_rewrite" + index + "_validate_container" });

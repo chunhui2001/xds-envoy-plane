@@ -229,11 +229,11 @@ func (lb *LoadBalancer) HealthCheck() {
 				ok := lb.checkBackend(b)
 				b.SetAlive(ok)
 
-				if ok {
-					// log.Printf("health check OK: %s", b.URL)
-				} else {
-					logx.Errorf("health check FAIL: %s", b.URL)
-				}
+				// if ok {
+				// 	// log.Printf("health check OK: %s", b.URL)
+				// } else {
+				// 	logx.Errorf("health check FAIL: %s", b.URL)
+				// }
 			}(backend)
 		}
 	}
@@ -261,6 +261,50 @@ func (lb *LoadBalancer) checkBackend(b *Backend) bool {
 	return resp.StatusCode >= 200 && resp.StatusCode < 500
 }
 
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+	size   int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+func (r *statusRecorder) Write(b []byte) (int, error) {
+	n, err := r.ResponseWriter.Write(b)
+	r.size += n
+	return n, err
+}
+
+func accessLogMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rec, r)
+
+		if r.RequestURI == "/info" {
+			return
+		}
+
+		peerIP := r.RemoteAddr                    // TCP 直连对端地址（ip:port）
+		realIP := r.Header.Get("X-Forwarded-For") // 优先取 X-Forwarded-For（经过 LB/Envoy 转发后的真实客户端 IP），没有则从 RemoteAddr 拆出纯 IP
+
+		if realIP == "" {
+			realIP, _, _ = net.SplitHostPort(r.RemoteAddr)
+		}
+
+		logx.Infof("Access %s peer='%s' rid='%s' \"%s %s %s\" %d %dB %s",
+			realIP, peerIP,
+			r.Header.Get("x-request-id"),
+			r.Method, r.RequestURI, r.Proto,
+			rec.status, rec.size,
+			time.Since(start),
+		)
+	})
+}
+
 func RunInfuraServer(port int, upstreams []string) {
 	lb := NewLoadBalancer(upstreams)
 
@@ -278,5 +322,5 @@ func RunInfuraServer(port int, upstreams []string) {
 	addr := fmt.Sprintf(":%d", port)
 
 	log.Printf("🖥️  Infura Load balancer listening on %s", addr)
-	log.Fatal(http.ListenAndServe(addr, mux))
+	log.Fatal(http.ListenAndServe(addr, accessLogMiddleware(mux)))
 }

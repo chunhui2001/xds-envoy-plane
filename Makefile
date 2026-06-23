@@ -7,6 +7,7 @@ zone 		?=UTC
 GIT_HASH 	?=$(shell git rev-parse HEAD)
 COMMITER 	?=$(shell git log -1 --pretty=format:'%ae')
 TIME 		?=$(shell date +%s)
+BUILD_IMAGE 	?=chunhui2001/ubuntu_25.10:golang_1.26
 
 CGO_ENABLED ?=0
 GOPROXY 	?=go env -w GO111MODULE=on && go env -w GOPROXY=https://goproxy.cn,direct
@@ -94,9 +95,15 @@ Built1:
 Built2:
 	env GOOS=linux  GOARCH=amd64 CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-linux-amd64 ./main.go
 
+Build0:
+	docker rm -f build_$(APP_NAME) >/dev/null 2>&1 && \
+	docker run --platform linux/amd64 -dit -v $(PWD):/app:rw --entrypoint="top" -P --name build_$(APP_NAME) $(BUILD_IMAGE) >/dev/null 2>&1
+
 Build:
-	docker run --platform linux/amd64 --rm -it -v $(PWD):/app:rw --name build_$(APP_NAME) chunhui2001/ubuntu_25.10:golang_1.26 /bin/bash -c 'cd /app && make -f Makefile Built2' -m 4g
-	@#docker run --platform linux/amd64 -dit -v $(PWD):/app:rw --name build_$(APP_NAME) chunhui2001/ubuntu_25.10:golang_1.26
+	docker run --platform linux/amd64 --rm -it -v $(PWD):/app:rw --name build_$(APP_NAME) $(BUILD_IMAGE) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 8g
+
+Bundle:
+	docker exec -it build_$(APP_NAME) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 16g
 
 ### 通过容器启动
 up:

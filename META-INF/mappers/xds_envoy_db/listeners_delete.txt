@@ -1,0 +1,8 @@
+{{ $CTX := $.CTX }}
+
+delete from
+    t_listeners
+where
+    f_tenant_id         ={{ sql_bind .tenant_id      $CTX }} and
+    f_listener_name     ={{ sql_bind .listenerName   $CTX }}
+;

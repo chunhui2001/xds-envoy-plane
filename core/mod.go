@@ -29,6 +29,8 @@ type ADSServer interface {
 	ListNodes() []NodeInfo
 
 	AddRDsListener(tenantID string, listenerName string, spec *types.ListenerSpec)
+	DelRDsListener(tenantID string, listenerName string)
+
 	AddCluster(tenantID string, clusterName string, spec *types.ClusterSpec, updateRoutes map[string][]types.RouteSpec, endpoints ...types.EndpointSpec)
 	AddEndpoint(tenantID string, discoverType string, clusterName string, protocol string, spec ...types.EndpointSpec)
 	AddRoute(tenantID string, routeName string, spec ...types.RouteSpec)

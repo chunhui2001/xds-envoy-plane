@@ -17,6 +17,10 @@
     .cp-button.secondary {
         @apply  tw:bg-gray-500;
     }
+
+    .cp-button.danger {
+        @apply  tw:bg-red-700;
+    }
 }
 
 /** customer: BUTTON; **/

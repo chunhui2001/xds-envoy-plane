@@ -83,6 +83,25 @@ func AddListenerPost(c *request.Context, x core.ADSServer) {
 	}
 }
 
+func DelListener(c *request.Context, x core.ADSServer) {
+	tenantID := c.Param("tenantID")
+	listenerName := c.Query("listenerName")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	if err := service.DelListener(tenantID, listenerName); err == nil {
+		x.DelRDsListener(tenantID, listenerName)
+
+		c.OK(true)
+	} else {
+		c.Failc(500, "%+v", err)
+	}
+}
+
 func AddClusterForm(c *request.Context) {
 	tenantID := c.Param("tenantID")
 	clusterName := c.Query("clusterName")
