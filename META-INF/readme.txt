@@ -76,6 +76,7 @@ CREATE TABLE `t_routes` (
   `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id',
   `f_route_name` varchar(64) NOT NULL default '' COMMENT 'f_route_name',
   `f_cluster_name` varchar(64) NOT NULL default '' COMMENT 'f_cluster_name',
+  `f_cluster_weight` int unsigned NOT NULL default '0' COMMENT '路由权重',
   `f_service_name` varchar(64) NOT NULL default '' COMMENT 'f_service_name',
   `f_protocol` varchar(64) NOT NULL default '' COMMENT '协议',
   `f_host_write_literal` varchar(64) NOT NULL default '' COMMENT '域名转发',
@@ -120,3 +121,6 @@ add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' a
 
 alter table t_routes
 add column `f_lb_roles` varchar(64) NOT NULL default '' COMMENT 'f_lb_roles' after `f_host_write_literal`;
+
+alter table t_routes
+add column `f_cluster_weight` int unsigned NOT NULL default '0' COMMENT '路由权重' after `f_cluster_name`;

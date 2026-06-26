@@ -90,11 +90,11 @@ func NewRdsHcm(spec types.ListenerSpec) *hcmpb.HttpConnectionManager {
 
 	// _filters = append(_filters, filters.MaxRequestBytesFilter())
 	_filters = append(_filters, filters.BuildLuaTargetClusterFilter())
-	_filters = append(_filters, filters.BuildLuaRpcFilter())
+	// _filters = append(_filters, filters.BuildLuaRpcFilter())
 	_filters = append(_filters, filters.ExtAuthzFilter())
-	_filters = append(_filters, filters.BuildLuaHeaderFilter())
+	// _filters = append(_filters, filters.BuildLuaHeaderFilter())
 	_filters = append(_filters, filters.RlsFilter())
-	_filters = append(_filters, filters.ExtProcFilter())
+	// _filters = append(_filters, filters.ExtProcFilter())
 	// _filters = append(_filters, filters.CompressorFilter())
 
 	_filters = append(

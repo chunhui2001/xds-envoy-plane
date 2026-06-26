@@ -52,6 +52,30 @@ function add_route_cluster_name_validation(index) {
   ], { errorsContainer: "#route_map-cluster_name" + index + "_validate_container" });
 }
 
+function add_cluster_weight_validation(index) {
+  add_route_validation.addField("#route_map-cluster-weight-" + index, [
+    {
+      rule: 'required',
+      errorMessage: '* 权重 不能为空',
+    },
+    {
+      rule: 'minLength',
+      value: 1,
+      errorMessage: '* 权重 至少需要1个字符',
+    },
+    {
+      rule: 'maxLength',
+      value: 3,
+      errorMessage: '* 权重 不能超过3个字符',
+    },
+    {
+      rule: 'customRegexp',
+      value: new RegExp('^[0-9]{1,3}$'),
+      errorMessage: '* 只能输入数字',
+    },
+  ], { errorsContainer: "#route_map_cluster-weight" + index + "_validate_container" });
+}
+
 function add_route_from_validation(index) {
   add_route_validation.addField("#route_map-match_prefix-" + index, [
     {
@@ -144,20 +168,18 @@ $("#add_route_form").on('submit', async (event) =>  {
   var _action=$(event.currentTarget).attr("action");
   var routeConfigs = []
 
-  $(".route-config").each((index, element) => {
-      if ((index + 3) % 3 != 0) {
-        return true;
-      }
-
+  $(".route-config-wapper").each((index, element) => {
       const $element = $(element);
       const cluster_name = $element.find('select').val();
+      const cluster_weight = $($element).next().find('input[type="text"]').val();
       const match_prefix = $($element).next().find('input[type="text"]').val();
       const rewrite_to = $($element).next().next().find('input[type="text"]').val();
 
       // 验证数据
-      if (cluster_name && match_prefix) {
+      if (cluster_name && cluster_weight && match_prefix) {
         routeConfigs.push({
             cluster_name: cluster_name,
+            cluster_weight: parseInt(cluster_weight),
             match_prefix: match_prefix,
             rewrite_to: rewrite_to
         })
@@ -165,6 +187,7 @@ $("#add_route_form").on('submit', async (event) =>  {
   });
 
   if (routeConfigs.length == 0) {
+
     return
   }
 
@@ -213,8 +236,8 @@ function renderAndReInitValidate(id, clusterNames, clusterName, key, rewrite, co
 
   var $dom = $(htmlString);
 
-  if ($('.route-config:last').length) {
-    $('.route-config:last').after($dom);
+  if ($('.route-config-wapper:last').length) {
+    $('.route-config-wapper:last').after($dom);
   } else {
     $('.route_name-wapper').after($dom);
   }
@@ -224,6 +247,7 @@ function renderAndReInitValidate(id, clusterNames, clusterName, key, rewrite, co
 
   // 增加表单字段验证
   add_route_cluster_name_validation(id)
+  add_cluster_weight_validation(id)
   add_route_from_validation(id);
   add_route_to_validation(id);
 

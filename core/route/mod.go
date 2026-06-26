@@ -163,8 +163,22 @@ func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigu
 				// ClusterSpecifier: &routepb.RouteAction_ClusterHeader{
 				// 	ClusterHeader: "x-target-cluster",
 				// },
-				ClusterSpecifier: &routepb.RouteAction_Cluster{
-					Cluster: spec.Cluster,
+				// ClusterSpecifier: &routepb.RouteAction_Cluster{
+				// 	Cluster: spec.Cluster,
+				// },
+				ClusterSpecifier: &routepb.RouteAction_WeightedClusters{
+					WeightedClusters: &routepb.WeightedCluster{
+						Clusters: []*routepb.WeightedCluster_ClusterWeight{
+							{
+								Name:   spec.Cluster,
+								Weight: wrapperspb.UInt32(100),
+							},
+							// {
+							//     Name:   "chain-public",
+							//     Weight: wrapperspb.UInt32(0),
+							// },
+						},
+					},
 				},
 				Timeout: durationpb.New(0),
 			}

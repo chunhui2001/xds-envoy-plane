@@ -30,7 +30,7 @@
     <h1 class="tw:text-5xl tw:ml-0 tw:mt-7 tw:mb-7">Add Route <b>{% tenantID %}</b></h1>
 
     <form
-        class="tw:max-w-4xl tw:grid tw:grid-cols-3 tw:gap-4"
+        class="tw:max-w-4xl"
         id="add_route_form"
 		name="add_route_form"
 		method="post"
@@ -58,7 +58,7 @@
                 </div>
             </div>
 
-            <div class="tw:col-span-3 tw:flex tw:justify-end tw:space-x-1">
+            <div class="tw:col-span-3 tw:flex tw:justify-end tw:space-x-1 tw:mt-8">
                 <a href="/" class="cp-button secondary">返回</a>
                 <button type="submit" class="cp-button primary">提交</button>
             </div>
@@ -69,54 +69,71 @@
 {% block scriptBlock() %}
 
 <script type="text/template" id="__tmpl2">
-<div class="tw:space-y-1 route-config" id="{{ id }}">
-  <label for="route_map-cluster_name-{{ id }}" class="cp-label">Cluster Name</label>
-  <div>
-      <select id="route_map-cluster_name-{{ id }}" name="route_configs['{{ id }}'][cluster_name]" class="clusterNameSelect">
-        <option value="">请选择</option>
-        {{#each clusterNames}}
-          <option value="{{this}}">{{this}}</option>
-        {{/each}}
-      </select>
-  </div>
-  <div class="cp-text-validate">
-      <div id="route_map-cluster_name{{ id }}_validate_container" class="cp-text-error"></div>
-      <div id="route_map-cluster_name{{ id }}-counter" class="char-counter ok" aria-live="polite">0/50</div>
-  </div>
-</div>
-
-<div class="tw:space-y-1 route-config">
-  <label for="route_map-match_prefix-{{ id }}" class="cp-label">Match Prefix</label>
-  <input id="route_map-match_prefix-{{ id }}" name="route_configs['{{ id }}'][match_prefix]" type="text" class="cp-input"
-      data-count="true"
-      data-max="425"
-      aria-describedby="route_map_match_prefix{{ id }}-counter"
-      value="{{ match }}"
-      placeholder="/match_prefix" />
-
-  <div class="cp-text-validate">
-      <div id="route_map_match_prefix{{ id }}_validate_container" class="cp-text-error"></div>
-      <div id="route_map_match_prefix{{ id }}-counter" class="char-counter ok" aria-live="polite">0/425</div>
-  </div>
-</div>
-
-<div class="tw:space-y-1 route-config">
-    <label for="route_map-rewrite-{{ id }}" class="cp-label">Rewrite</label>
-    <div class="tw:flex tw:justify-around tw:items-center tw:space-x-2">
-        <input id="route_map-rewrite-{{ id }}" name="route_configs['{{ id }}'][rewrite]" type="text" class="cp-input"
-            data-count="true"
-            data-max="425"
-            aria-describedby="route_map_rewrite{{ id }}-counter"
-            value="{{ rewrite }}"
-            placeholder="/" />
-        <i id="add_route_span" class="bi bi-plus-circle-fill tw:text-2xl" data-index='{{ id }}'></i>
-        <i class="remove_route_span bi bi-dash-circle-dotted tw:text-2xl" data-index='{{ id }}'></i>
+<div class="route-config-wapper tw:w-full tw:flex tw:items-start tw:gap-2">
+  <div class="tw:space-y-1 route-config" style="width: 280px;" id="{{ id }}">
+    <label for="route_map-cluster_name-{{ id }}" class="cp-label">Cluster Name</label>
+    <div>
+        <select id="route_map-cluster_name-{{ id }}" name="route_configs['{{ id }}'][cluster_name]" class="clusterNameSelect">
+          <option value="">请选择</option>
+          {{#each clusterNames}}
+            <option value="{{this}}">{{this}}</option>
+          {{/each}}
+        </select>
     </div>
+    <div class="cp-text-validate">
+        <div id="route_map-cluster_name{{ id }}_validate_container" class="cp-text-error"></div>
+        <div id="route_map-cluster_name{{ id }}-counter" class="char-counter ok" aria-live="polite">0/50</div>
+    </div>
+  </div>
+
+  <div class="tw:space-y-1 tw:flex-1 route-config">
+    <label for="route_map-cluster-weight-{{ id }}" class="cp-label">权重</label>
+    <input id="route_map-cluster-weight-{{ id }}" name="route_configs['{{ id }}'][cluster-weight]" type="text" class="cp-input"
+        data-count="true"
+        data-max="3"
+        aria-describedby="route_map_cluster-weight{{ id }}-counter"
+        value=""
+        placeholder="100" />
 
     <div class="cp-text-validate">
-        <div id="route_map_rewrite{{ id }}_validate_container" class="cp-text-error"></div>
-        <div id="route_map_rewrite{{ id }}-counter" class="char-counter ok" aria-live="polite" style="margin-right: 65px;">0/425</div>
+        <div id="route_map_cluster-weight{{ id }}_validate_container" class="cp-text-error"></div>
+        <div id="route_map_cluster-weight{{ id }}-counter" class="char-counter ok" aria-live="polite">0/3</div>
     </div>
+  </div>
+
+  <div class="tw:space-y-1 route-config" style="width: 220px;">
+    <label for="route_map-match_prefix-{{ id }}" class="cp-label">Match Prefix</label>
+    <input id="route_map-match_prefix-{{ id }}" name="route_configs['{{ id }}'][match_prefix]" type="text" class="cp-input"
+        data-count="true"
+        data-max="425"
+        aria-describedby="route_map_match_prefix{{ id }}-counter"
+        value="{{ match }}"
+        placeholder="/match_prefix" />
+
+    <div class="cp-text-validate">
+        <div id="route_map_match_prefix{{ id }}_validate_container" class="cp-text-error"></div>
+        <div id="route_map_match_prefix{{ id }}-counter" class="char-counter ok" aria-live="polite">0/425</div>
+    </div>
+  </div>
+
+  <div class="tw:space-y-1 route-config" style="width: 200px;">
+      <label for="route_map-rewrite-{{ id }}" class="cp-label">Rewrite</label>
+      <div class="tw:flex tw:justify-around tw:items-center tw:space-x-2">
+          <input id="route_map-rewrite-{{ id }}" name="route_configs['{{ id }}'][rewrite]" type="text" class="cp-input"
+              data-count="true"
+              data-max="425"
+              aria-describedby="route_map_rewrite{{ id }}-counter"
+              value="{{ rewrite }}"
+              placeholder="/" />
+          <i id="add_route_span" class="bi bi-plus-circle-fill tw:text-2xl" data-index='{{ id }}'></i>
+          <i class="remove_route_span bi bi-dash-circle-dotted tw:text-2xl" data-index='{{ id }}'></i>
+      </div>
+
+      <div class="cp-text-validate">
+          <div id="route_map_rewrite{{ id }}_validate_container" class="cp-text-error"></div>
+          <div id="route_map_rewrite{{ id }}-counter" class="char-counter ok" aria-live="polite" style="margin-right: 65px;">0/425</div>
+      </div>
+  </div>
 </div>
 </script>
 <script type="text/javascript" src="/RichMedias/js/add_route.js?v={% now %}"></script>
