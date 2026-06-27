@@ -1,0 +1,21 @@
+{{ $CTX := $.CTX }}
+{{ $tenantID := .tenantID }}
+{{ $routeName := .routeName }}
+{{ $clusterName := .clusterName }}
+
+update
+    t_routes
+set
+    f_route_name            ={{ sql_bind .route.route_name            $CTX }},
+    f_cluster_name          ={{ sql_bind .route.cluster_name          $CTX }},
+    f_service_name          ={{ sql_bind .route.service_name          $CTX }},
+    f_cluster_weight        ={{ sql_bind .route.cluster_weight        $CTX }},
+    f_protocol              ={{ sql_bind .route.protocol              $CTX }},
+    f_host_write_literal    ={{ sql_bind .route.host_write_literal    $CTX }},
+    f_route_config          ={{ sql_bind .route.route_config          $CTX }},
+    f_last_updated_at       ={{ sql_bind .route.last_updated_at       $CTX }}
+where
+    f_tenant_id             = {{ sql_bind $tenantID             $CTX }}
+    and f_route_name        = {{ sql_bind $routeName            $CTX }}
+    and f_cluster_name      = {{ sql_bind $clusterName            $CTX }}
+;

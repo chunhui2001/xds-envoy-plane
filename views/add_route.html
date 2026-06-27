@@ -27,6 +27,16 @@
 
 {%- block documentBody()%}
 <div class="tw:max-w-4xl tw:w-full tw:mx-auto">
+    <div class="flash_message">
+        {% if isset(__FLASH_MESSAGE) %}
+        <div class="bd-callout">
+          <p>
+              {% __FLASH_MESSAGE %}
+          </p>
+        </div>
+        {% end %}
+    </div>
+
     <h1 class="tw:text-5xl tw:ml-0 tw:mt-7 tw:mb-7">Add Route <b>{% tenantID %}</b></h1>
 
     <form
@@ -35,7 +45,7 @@
 		name="add_route_form"
 		method="post"
 		enctype="form-data"
-        action='/AddRoute/{% tenantID %}{% if isset(currRouteName) && currRouteName != "" %}?routeName={% currRouteName %}{% end %}'>
+        action='/AddRoute/{% tenantID %}'>
             <div class="tw:col-span-3 tw:space-y-1 route_name-wapper">
                 <input id="route_name" name="route_name" type="text" class="cp-input"
                     data-count="true"
@@ -48,7 +58,7 @@
 
                 <datalist id="route-options">
                     {% range index, value := allRoutes %}
-                        <option>{% value %}</option>
+                        <option value="{% value %}">{% value %}</option>
                     {% end %}
                 </datalist>
 
@@ -60,7 +70,9 @@
 
             <div class="tw:col-span-3 tw:flex tw:justify-end tw:space-x-1 tw:mt-8">
                 <a href="/" class="cp-button secondary">返回</a>
-                <button type="submit" class="cp-button primary">提交</button>
+                <button style="display: {% if isset(currRouteName) %}block{% else %}none{% end %};" type="submit" class="cp-button primary" value="update">更新</button>
+                <button style="display: {% if not isset(currRouteName) %}block{% else %}none{% end %};" type="submit" class="cp-button primary" value="create">新建</button>
+                <button style="display: {% if isset(currRouteName) %}block{% else %}none{% end %};" class="cp-button danger" value="delete">删除</button>
             </div>
     </form>
 </div>
@@ -70,10 +82,10 @@
 
 <script type="text/template" id="__tmpl2">
 <div class="route-config-wapper tw:w-full tw:flex tw:items-start tw:gap-2">
-  <div class="tw:space-y-1 route-config" style="width: 280px;" id="{{ id }}">
+  <div class="tw:space-y-1 route-config" style="width: 260px;" id="{{ id }}">
     <label for="route_map-cluster_name-{{ id }}" class="cp-label">Cluster Name</label>
     <div>
-        <select id="route_map-cluster_name-{{ id }}" name="route_configs['{{ id }}'][cluster_name]" class="clusterNameSelect">
+        <select id="route_map-cluster_name-{{ id }}" name="route_configs['{{ id }}'][cluster_name]" class="clusterName">
           <option value="">请选择</option>
           {{#each clusterNames}}
             <option value="{{this}}">{{this}}</option>
@@ -88,11 +100,11 @@
 
   <div class="tw:space-y-1 tw:flex-1 route-config">
     <label for="route_map-cluster-weight-{{ id }}" class="cp-label">权重</label>
-    <input id="route_map-cluster-weight-{{ id }}" name="route_configs['{{ id }}'][cluster-weight]" type="text" class="cp-input"
+    <input id="route_map-cluster-weight-{{ id }}" name="route_configs['{{ id }}'][cluster-weight]" type="text" class="cp-input clusterWeight"
         data-count="true"
         data-max="3"
         aria-describedby="route_map_cluster-weight{{ id }}-counter"
-        value=""
+        value="{{ clusterWeight }}"
         placeholder="100" />
 
     <div class="cp-text-validate">
@@ -103,7 +115,7 @@
 
   <div class="tw:space-y-1 route-config" style="width: 220px;">
     <label for="route_map-match_prefix-{{ id }}" class="cp-label">Match Prefix</label>
-    <input id="route_map-match_prefix-{{ id }}" name="route_configs['{{ id }}'][match_prefix]" type="text" class="cp-input"
+    <input id="route_map-match_prefix-{{ id }}" name="route_configs['{{ id }}'][match_prefix]" type="text" class="cp-input matchPrefix"
         data-count="true"
         data-max="425"
         aria-describedby="route_map_match_prefix{{ id }}-counter"
@@ -119,7 +131,7 @@
   <div class="tw:space-y-1 route-config" style="width: 200px;">
       <label for="route_map-rewrite-{{ id }}" class="cp-label">Rewrite</label>
       <div class="tw:flex tw:justify-around tw:items-center tw:space-x-2">
-          <input id="route_map-rewrite-{{ id }}" name="route_configs['{{ id }}'][rewrite]" type="text" class="cp-input"
+          <input id="route_map-rewrite-{{ id }}" name="route_configs['{{ id }}'][rewrite]" type="text" class="cp-input rewriteTo"
               data-count="true"
               data-max="425"
               aria-describedby="route_map_rewrite{{ id }}-counter"
@@ -153,6 +165,21 @@ $(function() {
   {% if isset(currRouteName) && currRouteName != "" %}
   get_routes_by_name("{% tenantID %}", clusterNames, "{% currRouteName %}");
   {% end %}
+
+
+  $("#add_route_form #route_name").on("input", function () {
+    const url = new URL(window.location.href);
+
+    if (readQueryString("routeName") != "") {
+      if (readQueryString("routeName") != $(this).val()) {
+        // 显示新建按钮
+        $('#add_route_form button[type="submit"][value="create"]').show();
+      } else {
+        // 隐藏新建按钮
+        $('#add_route_form button[type="submit"][value="create"]').hide();
+      }
+    }
+  });
 })
 
 
@@ -167,5 +194,34 @@ document.addEventListener('DOMContentLoaded', e => {
       // console.log("input", $(this).val())
     });
 }, false);
+
+
+$(function () {
+  $('#add_route_form button[value="delete"]').on("click", function (event) {
+    event.preventDefault();
+
+    if (!confirm("确定删除吗？")) {
+
+      return
+    }
+
+    {% if isset(currRouteName) && currRouteName != "" %}
+    axios({
+      method: "DELETE",
+      url: "/del-route/{% tenantID %}" + "?routeName={% currRouteName %}",
+    }).then((res) => {
+      if (res.data.code != 200) {
+        alert("失败: " + res.data.msg)
+
+        return;
+      }
+
+      window.location.href = "/";
+    }).catch((err) => {
+      console.error("Error", err)
+    });
+    {% end %}
+  })
+});
 </script>
 {%end%}

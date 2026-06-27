@@ -93,73 +93,220 @@ func NewRoute0(routeName string) *routepb.RouteConfiguration {
 	}
 }
 
-func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfiguration {
-	routes := make([]*routepb.Route, 0)
+func applyMatchRewriteGrpc(route *routepb.Route, spec types.RouteSpec, prefix string) {
+	if spec.Protocol != types.ProtoGRPC {
+		return
+	}
 
-	for _, spec := range specs {
-		for prefix, rewrite := range spec.RouteMapping {
-			_match := &routepb.RouteMatch{}
+	route.GetRoute().PrefixRewrite = "/"
 
-			if spec.Protocol == types.ProtoGRPC {
-				_match.Grpc = &routepb.RouteMatch_GrpcRouteMatchOptions{} // 只匹配 gRPC 请求
-				_match.PathSpecifier = &routepb.RouteMatch_Prefix{
-					Prefix: "/",
-				}
+	route.Match.Grpc = &routepb.RouteMatch_GrpcRouteMatchOptions{} // 只匹配 gRPC 请求
+	route.Match.PathSpecifier = &routepb.RouteMatch_Prefix{
+		Prefix: "/",
+	}
 
-				if prefix != "" && prefix != "/" {
-					_match.Headers = append(
-						_match.Headers,
-						&routepb.HeaderMatcher{
-							Name:                      "network",
-							TreatMissingHeaderAsEmpty: true,
-							HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
-								StringMatch: &matcherv3.StringMatcher{
-									MatchPattern: &matcherv3.StringMatcher_SafeRegex{
-										SafeRegex: &matcherv3.RegexMatcher{
-											// Regex: "^([\\s\\S]*|:::" + strings.TrimPrefix(prefix, "/") + ")$",
-											// Regex: "^([^:]*|:::" + strings.TrimPrefix(prefix, "/") + ")$",
-											Regex: ":::" + strings.TrimPrefix(prefix, "/"),
-										},
-									},
-								},
-							},
+	route.Match.Headers = append(
+		route.Match.Headers,
+		&routepb.HeaderMatcher{
+			Name:                      "network",
+			TreatMissingHeaderAsEmpty: true,
+			HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
+				StringMatch: &matcherv3.StringMatcher{
+					MatchPattern: &matcherv3.StringMatcher_SafeRegex{
+						SafeRegex: &matcherv3.RegexMatcher{
+							// Regex: "^([\\s\\S]*|:::" + strings.TrimPrefix(prefix, "/") + ")$",
+							// Regex: "^([^:]*|:::" + strings.TrimPrefix(prefix, "/") + ")$",
+							Regex: ":::" + strings.TrimPrefix(prefix, "/"),
 						},
-					)
-				}
+					},
+				},
+			},
+		},
+	)
+}
+
+func applyRouteHeaderMatch(route *routepb.Route, spec types.RouteSpec) {
+	if len(spec.Headers) == 0 {
+		return
+	}
+
+	// 只有 apikey=my-secret-key 才匹配该 route
+	// Headers: []*routepb.HeaderMatcher{
+	// 	{
+	// 		Name: "apikey",
+	// 		HeaderMatchSpecifier: &routepb.HeaderMatcher_ExactMatch{
+	// 			ExactMatch: "my-secret-key",
+	// 		},
+	// 	},
+	// },
+	for k, v := range spec.Headers {
+		route.Match.Headers = append(
+			route.Match.Headers,
+			&routepb.HeaderMatcher{
+				Name: k,
+				HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
+					StringMatch: &matcherv3.StringMatcher{
+						MatchPattern: &matcherv3.StringMatcher_Prefix{
+							Prefix: v,
+						},
+					},
+				},
+			},
+		)
+	}
+}
+
+func applyRouteUpgrade(route *routepb.Route, spec types.RouteSpec) {
+	if spec.TimeoutSec > 0 {
+		route.GetRoute().Timeout = durationpb.New(time.Duration(spec.TimeoutSec) * time.Second)
+	}
+
+	switch spec.Protocol {
+	case types.ProtoGRPC:
+		route.GetRoute().Timeout = durationpb.New(0)
+	case types.ProtoHTTP:
+		route.GetRoute().UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
+			{UpgradeType: "websocket"},
+		}
+	case types.ProtoHTTPs:
+		route.GetRoute().UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
+			{UpgradeType: "h2c"},
+			{UpgradeType: "websocket"},
+		}
+	default:
+		// ..
+	}
+}
+
+func applyRouteMatchRewrite(route *routepb.Route, prefix string, rewrite string) {
+	route.Match.PathSpecifier = &routepb.RouteMatch_Prefix{
+		Prefix: prefix,
+	}
+
+	if prefix == "/" && rewrite != "" {
+		route.Match.PathSpecifier = &routepb.RouteMatch_Prefix{
+			Prefix: prefix,
+		}
+
+		route.GetRoute().RegexRewrite = &matcherv3.RegexMatchAndSubstitute{
+			Pattern: &matcherv3.RegexMatcher{
+				Regex: "^" + prefix + "/?(.*)",
+			},
+			Substitution: "/\\1",
+		}
+	}
+
+	if before, ok := strings.CutSuffix(prefix, "/*/"); ok {
+		route.Match.PathSpecifier = &routepb.RouteMatch_Prefix{
+			Prefix: before,
+		}
+
+		route.GetRoute().RegexRewrite = &matcherv3.RegexMatchAndSubstitute{
+			Pattern: &matcherv3.RegexMatcher{
+				Regex: "^" + before + "/([^/]+)/?(.*)",
+			},
+		}
+
+		if rewrite != "" {
+			if rewrite == "/" {
+				route.GetRoute().RegexRewrite.Substitution = "/\\2"
 			} else {
-				_match.PathSpecifier = &routepb.RouteMatch_Prefix{
-					Prefix: prefix,
-				}
+				route.GetRoute().RegexRewrite.Substitution = rewrite + "/\\2"
 			}
+		}
+	}
+}
 
-			if len(spec.Headers) > 0 {
-				// 只有 apikey=my-secret-key 才匹配该 route
-				// Headers: []*routepb.HeaderMatcher{
-				// 	{
-				// 		Name: "apikey",
-				// 		HeaderMatchSpecifier: &routepb.HeaderMatcher_ExactMatch{
-				// 			ExactMatch: "my-secret-key",
-				// 		},
-				// 	},
-				// },
-				for k, v := range spec.Headers {
-					_match.Headers = append(
-						_match.Headers,
-						&routepb.HeaderMatcher{
-							Name: k,
-							HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
-								StringMatch: &matcherv3.StringMatcher{
-									MatchPattern: &matcherv3.StringMatcher_Prefix{
-										Prefix: v,
-									},
-								},
-							},
-						},
-					)
-				}
-			}
+func applyHostRewrite(route *routepb.Route, spec types.RouteSpec) {
+	if spec.HostRewrite != "" {
+		route.GetRoute().HostRewriteSpecifier = &routepb.RouteAction_HostRewriteLiteral{
+			HostRewriteLiteral: spec.HostRewrite,
+		}
+	}
+}
 
-			action := &routepb.RouteAction{
+func applyRouteRetryPolicy(route *routepb.Route, spec types.RouteSpec) {
+	if spec.RetryPolicy != "" {
+		route.GetRoute().RetryPolicy = &routepb.RetryPolicy{
+			RetryOn:       spec.RetryPolicy,
+			NumRetries:    &wrapperspb.UInt32Value{Value: 3},
+			PerTryTimeout: durationpb.New(5 * time.Second),
+		}
+	}
+
+	if spec.MirrorCluster != "" {
+		policy := &routepb.RouteAction_RequestMirrorPolicy{
+			Cluster: spec.MirrorCluster,
+			RuntimeFraction: &corev3.RuntimeFractionalPercent{
+				DefaultValue: &typev3.FractionalPercent{
+					Numerator:   uint32(spec.MirrorPercent), // 100% 流量镜像
+					Denominator: typev3.FractionalPercent_HUNDRED,
+				},
+				RuntimeKey: "", // 可用 runtime key 动态控制百分比
+			},
+		}
+
+		route.GetRoute().RequestMirrorPolicies = append(route.GetRoute().RequestMirrorPolicies, policy)
+	}
+
+}
+
+func applyRouteService(route *routepb.Route, spec types.RouteSpec) {
+	if spec.ServiceName != "" {
+		_fields := make(map[string]*structpb.Value, 0)
+		_fields["service_name"] = structpb.NewStringValue(spec.ServiceName)
+
+		if spec.HttpAuthUname != "" {
+			_fields["http_auth_uname"] = structpb.NewStringValue(spec.HttpAuthUname)
+			_fields["http_auth_passd"] = structpb.NewStringValue(spec.HttpAuthPassd)
+		}
+
+		_metadata := make(map[string]*structpb.Struct, 0)
+
+		_metadata["als.access_log.rt"] = &structpb.Struct{
+			Fields: _fields,
+		}
+
+		route.Metadata = &corev3.Metadata{
+			FilterMetadata: _metadata,
+		}
+	}
+}
+
+func applyRouteFilter(route *routepb.Route, spec types.RouteSpec) {
+	if spec.Protocol == types.ProtoGRPC {
+		route.TypedPerFilterConfig = map[string]*anypb.Any{
+			// "envoy.filters.http.ext_authz": NewPb(
+			// 	&extauthzv3.ExtAuthzPerRoute{
+			// 		Override: &extauthzv3.ExtAuthzPerRoute_Disabled{
+			// 			Disabled: true,
+			// 		},
+			// 	},
+			// ),
+			// "envoy.filters.http.ext_proc": NewPb(
+			// 	&fextprocv3.ExtProcPerRoute{
+			// 		Override: &fextprocv3.ExtProcPerRoute_Disabled{
+			// 			Disabled: true,
+			// 		},
+			// 	},
+			// ),
+			"envoy.filters.http.lua": NewPb(
+				&luapb.LuaPerRoute{
+					Override: &luapb.LuaPerRoute_Disabled{
+						Disabled: true,
+					},
+				},
+			),
+		}
+	}
+}
+
+func newRoute(routeName string, spec types.RouteSpec) *routepb.Route {
+	return &routepb.Route{
+		Name:  routeName,
+		Match: &routepb.RouteMatch{},
+		Action: &routepb.Route_Route{
+			Route: &routepb.RouteAction{
 				// ClusterSpecifier: &routepb.RouteAction_ClusterHeader{
 				// 	ClusterHeader: "x-target-cluster",
 				// },
@@ -170,8 +317,14 @@ func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigu
 					WeightedClusters: &routepb.WeightedCluster{
 						Clusters: []*routepb.WeightedCluster_ClusterWeight{
 							{
-								Name:   spec.Cluster,
-								Weight: wrapperspb.UInt32(100),
+								Name: spec.ClusterName,
+								Weight: func(weight uint32) *wrapperspb.UInt32Value {
+									if weight == 0 {
+										return wrapperspb.UInt32(100)
+									}
+
+									return wrapperspb.UInt32(weight)
+								}(spec.ClusterWeight),
 							},
 							// {
 							//     Name:   "chain-public",
@@ -181,140 +334,29 @@ func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigu
 					},
 				},
 				Timeout: durationpb.New(0),
-			}
+			},
+		},
+	}
+}
 
-			switch spec.Protocol {
-			case types.ProtoGRPC:
-				action.Timeout = durationpb.New(0)
-			// case types.ProtoWS:
-			// 	action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
-			// 		// {UpgradeType: "h2c"},
-			// 		{UpgradeType: "websocket"},
-			// 	}
-			// case types.ProtoWSs:
-			// 	action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
-			// 		{UpgradeType: "h2c"},
-			// 		{UpgradeType: "websocket"},
-			// 	}
-			case types.ProtoHTTP:
-				action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
-					// {UpgradeType: "h2c"},
-					{UpgradeType: "websocket"},
-				}
-			case types.ProtoHTTPs:
-				action.UpgradeConfigs = []*routepb.RouteAction_UpgradeConfig{
-					{UpgradeType: "h2c"},
-					{UpgradeType: "websocket"},
-				}
-			default:
-				if spec.TimeoutSec > 0 {
-					action.Timeout = durationpb.New(time.Duration(spec.TimeoutSec) * time.Second)
-				}
-			}
+func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfiguration {
+	routes := make([]*routepb.Route, 0)
 
-			if rewrite == "/" {
-				if spec.Protocol == types.ProtoGRPC {
-					action.PrefixRewrite = rewrite
-				} else {
-					action.RegexRewrite = &matcherv3.RegexMatchAndSubstitute{
-						Pattern: &matcherv3.RegexMatcher{
-							Regex: "^" + prefix + "/?(.*)",
-						},
-						Substitution: "/\\1",
-					}
-				}
-			} else {
+	for _, spec := range specs {
+		for prefix, rewrite := range spec.RouteMapping {
+			route := newRoute(routeName, spec)
 
-				action.PrefixRewrite = rewrite
-			}
+			applyMatchRewriteGrpc(route, spec, prefix)
+			applyRouteHeaderMatch(route, spec)
+			applyRouteUpgrade(route, spec)
+			applyRouteMatchRewrite(route, prefix, rewrite)
+			applyHostRewrite(route, spec)
+			ApplyRateLimits(spec.ClusterName, route.GetRoute()) // 设计限流 key
+			applyRouteRetryPolicy(route, spec)
+			applyRouteService(route, spec)
+			applyRouteFilter(route, spec)
 
-			if spec.HostRewrite != "" {
-				action.HostRewriteSpecifier = &routepb.RouteAction_HostRewriteLiteral{
-					HostRewriteLiteral: spec.HostRewrite,
-				}
-			}
-
-			// 设计限流 key
-			ApplyRateLimits(spec.Cluster, action)
-
-			if spec.RetryPolicy != "" {
-				action.RetryPolicy = &routepb.RetryPolicy{
-					RetryOn:       spec.RetryPolicy,
-					NumRetries:    &wrapperspb.UInt32Value{Value: 3},
-					PerTryTimeout: durationpb.New(5 * time.Second),
-				}
-			}
-
-			if spec.MirrorCluster != "" {
-				policy := &routepb.RouteAction_RequestMirrorPolicy{
-					Cluster: spec.MirrorCluster,
-					RuntimeFraction: &corev3.RuntimeFractionalPercent{
-						DefaultValue: &typev3.FractionalPercent{
-							Numerator:   uint32(spec.MirrorPercent), // 100% 流量镜像
-							Denominator: typev3.FractionalPercent_HUNDRED,
-						},
-						RuntimeKey: "", // 可用 runtime key 动态控制百分比
-					},
-				}
-
-				action.RequestMirrorPolicies = append(action.RequestMirrorPolicies, policy)
-			}
-
-			_route := &routepb.Route{
-				Name:  routeName,
-				Match: _match,
-				Action: &routepb.Route_Route{
-					Route: action,
-				},
-			}
-
-			if spec.ServiceName != "" {
-				_fields := make(map[string]*structpb.Value, 0)
-				_fields["service_name"] = structpb.NewStringValue(spec.ServiceName)
-
-				if spec.HttpAuthUname != "" {
-					_fields["http_auth_uname"] = structpb.NewStringValue(spec.HttpAuthUname)
-					_fields["http_auth_passd"] = structpb.NewStringValue(spec.HttpAuthPassd)
-				}
-
-				_metadata := make(map[string]*structpb.Struct, 0)
-
-				_metadata["als.access_log.rt"] = &structpb.Struct{
-					Fields: _fields,
-				}
-
-				_route.Metadata = &corev3.Metadata{
-					FilterMetadata: _metadata,
-				}
-			}
-
-			if spec.Protocol == types.ProtoGRPC {
-				_route.TypedPerFilterConfig = map[string]*anypb.Any{
-					// "envoy.filters.http.ext_authz": NewPb(
-					// 	&extauthzv3.ExtAuthzPerRoute{
-					// 		Override: &extauthzv3.ExtAuthzPerRoute_Disabled{
-					// 			Disabled: true,
-					// 		},
-					// 	},
-					// ),
-					// "envoy.filters.http.ext_proc": NewPb(
-					// 	&fextprocv3.ExtProcPerRoute{
-					// 		Override: &fextprocv3.ExtProcPerRoute_Disabled{
-					// 			Disabled: true,
-					// 		},
-					// 	},
-					// ),
-					"envoy.filters.http.lua": NewPb(
-						&luapb.LuaPerRoute{
-							Override: &luapb.LuaPerRoute_Disabled{
-								Disabled: true,
-							},
-						},
-					),
-				}
-			}
-
-			routes = append(routes, _route)
+			routes = append(routes, route)
 		}
 	}
 

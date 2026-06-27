@@ -42,7 +42,19 @@ func AddListener(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if _, err := service.AddListener(tenantID, listenerName, payload); err == nil {
+	var currListener *conf.ListenerConf = nil
+
+	if listenerName != "" {
+		if listenerName != "" {
+			if list_listener, _ := service.SelectListeners(tenantID, &listenerName); len(list_listener) > 0 {
+				currListener = &list_listener[0]
+			} else {
+				c.FlashMessage("无效的 listenerName: '" + listenerName + "'")
+			}
+		}
+	}
+
+	if _, _, err := service.AddListener(tenantID, currListener, payload); err == nil {
 
 		c.OK(true)
 	} else {
@@ -153,6 +165,7 @@ func AddEndpoint(c *request.Context) {
 
 func AddRoute(c *request.Context) {
 	tenantID := c.Param("tenantID")
+	routeName := c.Query("routeName")
 
 	if tenantID == "" {
 		c.Failc(413, "%s", "tenantID required")
@@ -168,7 +181,19 @@ func AddRoute(c *request.Context) {
 		return
 	}
 
-	if _, _, err := service.AddRoute(tenantID, req); err != nil {
+	existsRoute := ""
+
+	if routeName != "" {
+		if list, _ := service.SelectRoutesByRouteName(tenantID, routeName); len(list) == 0 {
+			c.FlashMessage("无效的 routeName 名字: '" + routeName + "'")
+
+			c.OK(true)
+		} else {
+			existsRoute = routeName
+		}
+	}
+
+	if _, _, err := service.AddRoute(tenantID, existsRoute, req); err != nil {
 		c.Failc(500, "%+v", err)
 
 		return

@@ -70,12 +70,20 @@ func RunHTTPServer(port int, x core.ADSServer) {
 		controllers.AddClusterPost(c, x)
 	})
 
+	r.DELETE("/del-cluster/:tenantID", func(c *request.Context) {
+		controllers.DelCluster(c, x)
+	})
+
 	r.GET("/AddRoute/:tenantID", func(c *request.Context) {
 		controllers.AddRouteForm(c, x)
 	})
 
 	r.POST("/AddRoute/:tenantID", func(c *request.Context) {
 		controllers.AddRoutePost(c, x)
+	})
+
+	r.DELETE("/del-route/:tenantID", func(c *request.Context) {
+		controllers.DelRoute(c, x)
 	})
 
 	r.GET("/upstream-list/:tenantID", func(c *request.Context) {

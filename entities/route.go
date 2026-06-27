@@ -48,7 +48,13 @@ type RouteMatch struct {
 }
 
 type RouteAction struct {
-	Cluster               string         `json:"cluster,omitempty"`
+	Cluster          string `json:"cluster,omitempty"`
+	WeightedClusters *struct {
+		Clusters []struct {
+			Name   string `json:"name,omitempty"`
+			Weight uint32 `json:"weight,omitempty"`
+		} `json:"clusters,omitempty"`
+	} `json:"weighted_clusters,omitempty"`
 	HostRewriteLiteral    string         `json:"host_rewrite_literal,omitempty"`
 	PrefixRewrite         string         `json:"prefix_rewrite,omitempty"`
 	Timeout               string         `json:"timeout,omitempty"`

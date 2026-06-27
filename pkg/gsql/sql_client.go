@@ -69,6 +69,7 @@ func BeginTx(ctx context.Context, dbname string) (*sql.Tx, error) {
 	})
 }
 
+// tx, err := gsql.BeginTx(ctx, dbName)
 func Insert(ctx context.Context, tx *sql.Tx, dbname string, tplName string, params map[string]any) (int64, error) {
 	var _client = DataSouces[dbname]
 
@@ -120,6 +121,47 @@ func Update(ctx context.Context, dbname string, tplName string, params map[strin
 
 	// prepare the statement
 	stmt, err := _client.Prepare(sqlStr)
+
+	if err != nil {
+		logx.Errorf("MySQL-Update-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return -1, err
+	}
+
+	defer stmt.Close()
+
+	// format all args at once
+	result, err := stmt.ExecContext(ctx, binds...)
+
+	if err != nil {
+		logx.Errorf("MySQL-Update-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return -1, err
+	}
+
+	return result.RowsAffected()
+}
+
+// tx, err := gsql.BeginTx(ctx, dbName)
+func UpdateWithTx(ctx context.Context, tx *sql.Tx, dbname string, tplName string, params map[string]any) (int64, error) {
+	var _client = DataSouces[dbname]
+
+	sqlStr, binds, err := _client.RenderSQL(tplName, params)
+
+	if err != nil {
+		logx.Errorf("MySQL-Update-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())
+
+		return 0, err
+	}
+
+	// prepare the statement
+	stmt, err := func(_tx *sql.Tx) (*sql.Stmt, error) {
+		if _tx != nil {
+			return _tx.PrepareContext(ctx, sqlStr)
+		}
+
+		return _client.Prepare(sqlStr)
+	}(tx)
 
 	if err != nil {
 		logx.Errorf("MySQL-Update-Error: DataSource=%s, tplName=%s, sqlStr=%s, Error=%s", _client.conf.Name, tplName, sqlStr, err.Error())

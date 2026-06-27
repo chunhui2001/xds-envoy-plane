@@ -3,8 +3,9 @@
 update
     t_routes
 set
-    f_cluster_name      ={{ sql_bind .cluster_name  $CTX }},
-    f_service_name      ={{ sql_bind .service_name  $CTX }}
+    f_cluster_name          ={{ sql_bind .cluster_name  $CTX }},
+    f_service_name          ={{ sql_bind .service_name  $CTX }},
+    f_host_write_literal    ={{ sql_bind .host_write_literal  $CTX }}
 where
     f_tenant_id         ={{ sql_bind .tenant_id     $CTX }} and
     f_cluster_name      ={{ sql_bind .clusterName   $CTX }}

@@ -6,6 +6,8 @@ import (
 	"github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
 
+	"xds-envoy-plane/pkg/middlewares"
+	"xds-envoy-plane/pkg/request"
 	"xds-envoy-plane/pkg/server"
 	"xds-envoy-plane/pkg/utils"
 )
@@ -25,6 +27,8 @@ func NewGin() *server.Application {
 
 	store := cookie.NewStore([]byte("secret"))
 	r.Use(sessions.Sessions("mysession", store))
+	r.Use(static.Serve("/RichMedias", static.LocalFile(utils.Join(utils.RootDir(), "./RichMedias"), false)))
+	r.Use(middlewares.AccessLog("/favicon.ico", "/static"))
 
 	r.Use(gin.CustomRecovery(func(c *gin.Context, err any) {
 		c.JSON(500, gin.H{"error": err})
@@ -32,7 +36,9 @@ func NewGin() *server.Application {
 
 	r.StaticFile("/favicon.ico", utils.Join(utils.RootDir(), "./RichMedias", "favicon.svg"))
 
-	r.Use(static.Serve("/RichMedias", static.LocalFile(utils.Join(utils.RootDir(), "./RichMedias"), false)))
+	r.GET("/info", func(c *request.Context) {
+		c.Text("Yeah, your server is running.")
+	})
 
 	return r
 }

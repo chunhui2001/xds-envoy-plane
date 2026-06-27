@@ -1,0 +1,17 @@
+{{ $CTX := $.CTX }}
+
+select
+    f_route_name
+from
+    t_routes
+where
+    1=1
+    {{ if .routeNames }}
+    and f_route_name not in (
+        {{ range .routeNames }}
+            {{ sql_bind . $CTX }},
+        {{ end }}
+            {{- TrimComma "," }}
+    )
+    {{ end }}
+;

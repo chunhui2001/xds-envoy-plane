@@ -11,6 +11,7 @@ import (
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/entities"
 	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/request"
 	"xds-envoy-plane/records"
 
@@ -68,8 +69,22 @@ func AddListenerPost(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if spec, err := service.AddListener(tenantID, listenerName, *payload); err == nil {
-		x.AddRDsListener(tenantID, listenerName, spec)
+	var currListener *conf.ListenerConf = nil
+
+	if listenerName != "" {
+		if listenerName != "" {
+			if list_listener, _ := service.SelectListeners(tenantID, &listenerName); len(list_listener) > 0 {
+				currListener = &list_listener[0]
+			} else {
+				c.FlashMessage("无效的 listenerName: '" + listenerName + "'")
+			}
+		}
+	}
+
+	if spec, updateRoutes, err := service.AddListener(tenantID, currListener, *payload); err == nil {
+		logx.Infof("AddListener: RouteName=%s, updateRoutes: size=%d", spec.RouteName, len(updateRoutes))
+
+		x.AddRDsListener(tenantID, currListener, spec, updateRoutes)
 
 		if listenerName != "" {
 			c.FlashMessage("Listener 更新成功: '" + payload.Name + "'")
@@ -180,6 +195,44 @@ func AddClusterPost(c *request.Context, x core.ADSServer) {
 	}
 }
 
+func DelCluster(c *request.Context, x core.ADSServer) {
+	tenantID := c.Param("tenantID")
+	clusterName := c.Query("clusterName")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	if err := service.DelCluster(tenantID, clusterName); err == nil {
+		x.DelCluster(tenantID, clusterName)
+
+		c.OK(true)
+	} else {
+		c.Failc(500, "%+v", err)
+	}
+}
+
+func DelRoute(c *request.Context, x core.ADSServer) {
+	tenantID := c.Param("tenantID")
+	routeName := c.Query("routeName")
+
+	if tenantID == "" {
+		c.Failc(413, "%s", "tenantID required")
+
+		return
+	}
+
+	if err := service.DelRoute(tenantID, routeName); err == nil {
+		x.DelRoute(tenantID, routeName)
+
+		c.OK(true)
+	} else {
+		c.Failc(500, "%+v", err)
+	}
+}
+
 func AddRouteForm(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
 	currRouteName := c.Query("routeName")
@@ -248,6 +301,12 @@ func AddRouteForm(c *request.Context, x core.ADSServer) {
 		}))
 	}
 
+	routeNames, _ := service.SelectUnRefrencedRouteNames(tenantID, allRoutes)
+
+	if routeNames != nil {
+		allRoutes = append(allRoutes, routeNames...)
+	}
+
 	c.Jet(
 		200,
 		"add_route.html",
@@ -263,6 +322,7 @@ func AddRouteForm(c *request.Context, x core.ADSServer) {
 
 func AddRoutePost(c *request.Context, x core.ADSServer) {
 	tenantID := c.Param("tenantID")
+	routeName := c.Query("routeName")
 
 	if tenantID == "" {
 		c.Failc(413, "%s", "tenantID required")
@@ -278,14 +338,33 @@ func AddRoutePost(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if _routeName, spec, err := service.AddRoute(tenantID, req); err != nil {
-		c.Failc(500, "%+v", err)
+	existsRoute := ""
 
+	if routeName != "" {
+		if list, _ := service.SelectRoutesByRouteName(tenantID, routeName); len(list) == 0 {
+			// c.FlashMessage("无效的 routeName 名字: '" + routeName + "'")
+
+			routeName = ""
+		} else {
+			existsRoute = routeName
+		}
+	}
+
+	if _routeName, spec, err := service.AddRoute(tenantID, existsRoute, req); err != nil {
+		c.FlashMessage(fmt.Sprintf("Route 更新失败: '"+_routeName+"', Error=%+v", err))
+
+		c.OK(false)
 		return
 	} else {
 
 		x.AddRoute(tenantID, _routeName, spec...)
-		c.FlashMessage("Route 更新成功: '" + _routeName + "'")
+
+		if existsRoute != "" {
+			c.FlashMessage("Route 更新成功: '" + _routeName + "'")
+		} else {
+
+			c.FlashMessage("Route 创建成功: '" + _routeName + "'")
+		}
 	}
 
 	c.OK(true)

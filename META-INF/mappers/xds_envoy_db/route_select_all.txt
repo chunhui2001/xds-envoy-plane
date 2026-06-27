@@ -15,4 +15,7 @@ where
     {{ if .clusterName }}
     and a.f_cluster_name={{ sql_bind .clusterName $CTX }}
     {{ end }}
+    {{ if .routeName }}
+    and a.f_route_name={{ sql_bind .routeName $CTX }}
+    {{ end }}
 ;

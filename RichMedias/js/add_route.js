@@ -56,22 +56,13 @@ function add_cluster_weight_validation(index) {
   add_route_validation.addField("#route_map-cluster-weight-" + index, [
     {
       rule: 'required',
-      errorMessage: '* 权重 不能为空',
-    },
-    {
-      rule: 'minLength',
-      value: 1,
-      errorMessage: '* 权重 至少需要1个字符',
-    },
-    {
-      rule: 'maxLength',
-      value: 3,
-      errorMessage: '* 权重 不能超过3个字符',
+      errorMessage: '* 权重不能为空',
     },
     {
       rule: 'customRegexp',
-      value: new RegExp('^[0-9]{1,3}$'),
-      errorMessage: '* 只能输入数字',
+      // 1~100
+      value: /^(100|[1-9][0-9]?)$/,
+      errorMessage: '* 只能输入 1~100 的整数',
     },
   ], { errorsContainer: "#route_map_cluster-weight" + index + "_validate_container" });
 }
@@ -144,10 +135,11 @@ function get_routes_by_name(tenantID, clusterNames, routeName) {
     } else {
       for (var i=0; i<res.data.data.length; i++) {
         var clusterName = res.data.data[i].cluster_name
+        var clusterWeight = res.data.data[i].cluster_weight
         var route_config = JSON.parse(res.data.data[i].route_config)
 
         Object.keys(route_config).forEach(key => {
-          renderAndReInitValidate(uuid(), clusterNames, clusterName, key, route_config[key], countIndex);
+          renderAndReInitValidate(uuid(), clusterNames, clusterName, clusterWeight, key, route_config[key], countIndex);
           countIndex = countIndex + 1;
         });
       }
@@ -165,25 +157,42 @@ $("#add_route_form").on('submit', async (event) =>  {
       return;
   }
 
+  const submitter = event.originalEvent.submitter;
+  const value = submitter ? submitter.value : null;
+
   var _action=$(event.currentTarget).attr("action");
+
+  if (value == "update") {
+    // 更新
+    if (!confirm("确定更新吗？")) {
+
+      return
+    }
+
+    _action = _action + "?routeName=" + readQueryString("routeName");
+  }
+
   var routeConfigs = []
 
   $(".route-config-wapper").each((index, element) => {
       const $element = $(element);
-      const cluster_name = $element.find('select').val();
-      const cluster_weight = $($element).next().find('input[type="text"]').val();
-      const match_prefix = $($element).next().find('input[type="text"]').val();
-      const rewrite_to = $($element).next().next().find('input[type="text"]').val();
+      const cluster_name = $element.find('select.clusterName').val();
+      const cluster_weight = $($element).find('input[type="text"].clusterWeight').val();
+      const match_prefix = $($element).find('input[type="text"].matchPrefix').val();
+      const rewrite_to = $($element).find('input[type="text"].rewriteTo').val();
 
       // 验证数据
-      if (cluster_name && cluster_weight && match_prefix) {
-        routeConfigs.push({
+    if (cluster_name && cluster_weight && match_prefix) {
+
+      routeConfigs.push(
+        {
             cluster_name: cluster_name,
             cluster_weight: parseInt(cluster_weight),
             match_prefix: match_prefix,
             rewrite_to: rewrite_to
-        })
-      }
+        }
+      )
+    }
   });
 
   if (routeConfigs.length == 0) {
@@ -224,11 +233,12 @@ function cleanAllMatchRewrites() {
   $('.route-config').remove()
 }
 
-function renderAndReInitValidate(id, clusterNames, clusterName, key, rewrite, countIndex) {
+function renderAndReInitValidate(id, clusterNames, clusterName, clusterWeight, key, rewrite, countIndex) {
   var htmlString = render(getTmpl('__tmpl2'),
     {
       id: id,
       clusterNames: clusterNames,
+      clusterWeight: clusterWeight,
       match: key,
       rewrite: rewrite
     }
@@ -256,6 +266,7 @@ function renderAndReInitValidate(id, clusterNames, clusterName, key, rewrite, co
 
 function clearValidation(id) {
   add_route_validation.removeField("#route_map-cluster_name-" + id);
+  add_route_validation.removeField("#route_map-cluster-weight-" + id);
   add_route_validation.removeField("#route_map-match_prefix-" + id);
   add_route_validation.removeField("#route_map-rewrite-" + id);
 }
@@ -275,16 +286,12 @@ $(function () {
 
     const index = $(this).data("index");
 
-    var c1 = $(this).parents(".route-config")[0];
-    var c2 = $(c1).prev(".route-config");
-    var c3 = $(c1).prev(".route-config").prev(".route-config");
+    var c1 = $(this).parents(".route-config-wapper")[0];
 
     // 清除验证
     clearValidation(index)
 
     // 删除元素
     $(c1).remove();
-    $(c2).remove();
-    $(c3).remove();
   });
 })

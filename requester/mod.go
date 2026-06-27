@@ -47,9 +47,10 @@ type AddClusterRequest struct {
 type AddRouteRequest struct {
 	RouteName    string `json:"route_name" form:"route_name" binding:"required,min=2,max=100" comment:"RouteName"`
 	RouteConfigs []struct {
-		ClusterName string `json:"cluster_name" form:"cluster_name" binding:"required,min=2,max=50" comment:"集群名称"`
-		MatchPrefix string `form:"match_prefix" json:"match_prefix" binding:"required"`
-		RewriteTO   string `form:"rewrite_to" json:"rewrite_to"`
+		ClusterName   string `json:"cluster_name" form:"cluster_name" binding:"required,min=2,max=50" comment:"集群名称"`
+		ClusterWeight uint32 `json:"cluster_weight" form:"cluster_weight" binding:"required,min=1,max=3" comment:"集群权重"`
+		MatchPrefix   string `form:"match_prefix" json:"match_prefix" binding:"required"`
+		RewriteTO     string `form:"rewrite_to" json:"rewrite_to"`
 	} `json:"route_configs" form:"route_configs" binding:"required" comment:"RouteConfigs"`
 }
 

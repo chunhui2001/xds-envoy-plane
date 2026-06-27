@@ -27,6 +27,7 @@ CREATE TABLE `t_listeners` (
   `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id',
   `f_listener_name` varchar(64) NOT NULL default '' COMMENT 'f_listener_name',
   `f_listener_port` int unsigned NOT NULL default '0' COMMENT 'f_listener_port',
+  `f_protocol` varchar(64) NOT NULL default '' COMMENT '协议',
   `f_route_name` varchar(64) NOT NULL default '' COMMENT 'f_route_name',
   `f_network_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'f_network_rbac_allow',
   `f_http_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'f_http_rbac_allow',
@@ -84,7 +85,7 @@ CREATE TABLE `t_routes` (
   `f_created_at` bigint unsigned NOT NULL default '0' COMMENT '创建时间',
   `f_last_updated_at` bigint unsigned NOT NULL default '0' COMMENT '最后更新时间',
   PRIMARY KEY (`f_id`),
-  UNIQUE KEY `uniq_listener_name` (`f_tenant_id`, `f_route_name`, `f_cluster_name`)
+  UNIQUE KEY `uniq_cluster_name` (`f_tenant_id`, `f_route_name`, `f_cluster_name`)
 ) ENGINE=InnoDB default CHARSET=utf8mb3 COMMENT='RDS';
 
 
@@ -118,9 +119,6 @@ add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' a
 
 alter table t_routes
 add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' after `f_id`;
-
-alter table t_routes
-add column `f_lb_roles` varchar(64) NOT NULL default '' COMMENT 'f_lb_roles' after `f_host_write_literal`;
 
 alter table t_routes
 add column `f_cluster_weight` int unsigned NOT NULL default '0' COMMENT '路由权重' after `f_cluster_name`;

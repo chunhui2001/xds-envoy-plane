@@ -10,6 +10,7 @@ import (
 	"xds-envoy-plane/core/callbacks"
 	"xds-envoy-plane/core/snapshot"
 	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/xds_builder"
 )
 
@@ -56,7 +57,7 @@ func (x *SotwServer) PushSnapshot(nodeID string) error {
 	return nil
 }
 
-func (x *SotwServer) AddRDsListener(tenantID string, listenerName string, spec *types.ListenerSpec) {
+func (x *SotwServer) AddRDsListener(tenantID string, _listener *conf.ListenerConf, spec *types.ListenerSpec, updateRoutes map[string][]types.RouteSpec) {
 	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
 }
 
@@ -66,6 +67,14 @@ func (x *SotwServer) DelRDsListener(tenantID string, listenerName string) {
 
 func (x *SotwServer) AddCluster(tenantID string, clusterName string, spec *types.ClusterSpec, updateRoutes map[string][]types.RouteSpec, endpoints ...types.EndpointSpec) {
 	x.Snapshot.PushSnapshot(xds_builder.ReBuild(tenantID))
+}
+
+func (x *SotwServer) DelCluster(tenantID string, clusterName string) {
+
+}
+
+func (x *SotwServer) DelRoute(tenantID string, routeName string) {
+
 }
 
 func (x *SotwServer) AddEndpoint(tenantID string, discoverType string, clusterName string, protocol string, spec ...types.EndpointSpec) {

@@ -14,6 +14,7 @@ import (
 	"xds-envoy-plane/core/listener"
 	"xds-envoy-plane/core/route"
 	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/logx"
 )
 
@@ -56,18 +57,26 @@ func (x *DeltaServer) PushSnapshot(nodeID string) error {
 	return nil
 }
 
-func (x *DeltaServer) AddRDsListener(tenantID string, listenerName string, spec *types.ListenerSpec) {
+func (x *DeltaServer) AddRDsListener(tenantID string, _listener *conf.ListenerConf, spec *types.ListenerSpec, updateRoutes map[string][]types.RouteSpec) {
 	if spec != nil {
 		for _, nodeID := range x.Callback.GetNodeIDs(tenantID) {
-			if listenerName != "" && listenerName != spec.Name {
-				x.Session.GetNodes().DeleteListener(nodeID, listenerName)
+			if _listener != nil && _listener.ListenerName != spec.Name {
+				x.Session.GetNodes().DeleteListener(nodeID, _listener.ListenerName)
 			}
 
 			if err := x.Session.GetNodes().UpdateListener(nodeID, spec.Name, listener.NewRDsListener(*spec)); err != nil {
 				logx.Errorf("Error=%+v", err)
 			} else {
-				if err := x.Session.GetNodes().UpdateRoute(nodeID, spec.RouteName, route.NewRoute0(spec.RouteName)); err != nil {
-					logx.Errorf("Error=%+v", err)
+				if updateRoutes == nil {
+					if err := x.Session.GetNodes().UpdateRoute(nodeID, spec.RouteName, route.NewRoute0(spec.RouteName)); err != nil {
+						logx.Errorf("Error=%+v", err)
+					}
+				} else {
+					for routeName, r := range updateRoutes {
+						if err := x.Session.GetNodes().UpdateRoute(nodeID, spec.RouteName, route.NewRoute1(routeName, r...)); err != nil {
+							logx.Errorf("Error=%+v", err)
+						}
+					}
 				}
 
 				logx.Infof("AddRDsListener: TenantID=%s, ListenerName=%s, RouteName=%s", tenantID, spec.Name, spec.RouteName)
@@ -114,6 +123,18 @@ func (x *DeltaServer) AddCluster(tenantID string, clusterName string, spec *type
 				}
 			}
 		}
+	}
+}
+
+func (x *DeltaServer) DelCluster(tenantID string, clusterName string) {
+	for _, nodeID := range x.Callback.GetNodeIDs(tenantID) {
+		x.Session.GetNodes().DeleteCluster(nodeID, clusterName)
+	}
+}
+
+func (x *DeltaServer) DelRoute(tenantID string, routeName string) {
+	for _, nodeID := range x.Callback.GetNodeIDs(tenantID) {
+		x.Session.GetNodes().DeleteRoute(nodeID, routeName)
 	}
 }
 

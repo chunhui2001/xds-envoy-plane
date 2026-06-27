@@ -283,6 +283,10 @@
                         {% range rIndex, route := vh.Routes %}
                             {% if route.Route and route.Route.Cluster %}
                                 <span>{% route.Route.Cluster %}</span><br />
+                            {% else if route.Route and route.Route.WeightedClusters %}
+                                {% range cIndex, cl := route.Route.WeightedClusters.Clusters %}
+                                    <span>{% cl.Name %}:{% cl.Weight %}</span><br />
+                                {% end %}
                             {% else %}
                                 <span>--</span><br />
                             {% end %}

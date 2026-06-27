@@ -118,11 +118,10 @@ func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 		// /{network}/{apiKey}?asdf=asd
 		u, _ := url.Parse(path)
 
-		re := regexp.MustCompile(`^/([^/]+)/([^/]+)$`)
+		re := regexp.MustCompile(`^/v5/([^/]+)/([^/]+)/?(.*)`)
 		matches := re.FindStringSubmatch(u.Path)
 
-		if len(matches) != 3 {
-
+		if len(matches) < 3 {
 			return userInfo, errors.New("401 Unauthorized")
 		}
 

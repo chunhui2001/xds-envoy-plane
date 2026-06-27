@@ -22,12 +22,12 @@ import (
 
 const dbName = "xds_envoy_db"
 
-func AddListener(tenantID string, listenerName string, data types.ListenerSpec) (*types.ListenerSpec, error) {
+func AddListener(tenantID string, listener *conf.ListenerConf, spec types.ListenerSpec) (*types.ListenerSpec, map[string][]types.RouteSpec, error) {
 	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
 
 	defer cancelFunc()
 
-	if listenerName != "" && listenerName != data.Name {
+	if listener != nil && (listener.ListenerName != spec.Name || listener.RouteName != spec.RouteName) {
 		// 更新
 		if _, err := gsql.Update(
 			ctx,
@@ -35,51 +35,64 @@ func AddListener(tenantID string, listenerName string, data types.ListenerSpec) 
 			"listeners_update.txt",
 			gin.H{
 				"tenant_id":               tenantID,
-				"listenerName":            listenerName,
-				"listener_name":           data.Name,
-				"listener_port":           data.Port,
-				"protocol":                data.Protocol,
-				"route_name":              data.RouteName,
-				"network_rbac_allow":      data.NetworkRbacAllow,
-				"http_rbac_allow":         data.HTTPRbacAllow,
-				"http_rbac_block_user_ip": data.HTTPRbacBlockUserIP,
-				"description":             data.Description,
+				"listenerName":            listener.ListenerName,
+				"listener_name":           spec.Name,
+				"listener_port":           spec.Port,
+				"protocol":                spec.Protocol,
+				"route_name":              spec.RouteName,
+				"network_rbac_allow":      spec.NetworkRbacAllow,
+				"http_rbac_allow":         spec.HTTPRbacAllow,
+				"http_rbac_block_user_ip": spec.HTTPRbacBlockUserIP,
+				"description":             spec.Description,
 				"created_at":              utils.Now(),
 				"last_updated_at":         utils.Now(),
 			},
 		); err != nil {
 			logx.Errorf("AddListener: Error=%+v", err)
 
-			return nil, err
+			return nil, nil, err
 		}
-	} else {
-		// 新增或更新
-		if _, err := gsql.Insert(
-			ctx,
-			nil,
-			dbName,
-			"listeners_add.txt",
-			gin.H{
-				"tenant_id":               tenantID,
-				"listener_name":           data.Name,
-				"listener_port":           data.Port,
-				"protocol":                data.Protocol,
-				"route_name":              data.RouteName,
-				"network_rbac_allow":      data.NetworkRbacAllow,
-				"http_rbac_allow":         data.HTTPRbacAllow,
-				"http_rbac_block_user_ip": data.HTTPRbacBlockUserIP,
-				"description":             data.Description,
-				"created_at":              utils.Now(),
-				"last_updated_at":         utils.Now(),
-			},
-		); err != nil {
-			logx.Errorf("AddListener: Error=%+v", err)
 
-			return nil, err
+		var updateRoutes map[string][]types.RouteSpec
+
+		if listener.RouteName != spec.RouteName {
+			// 更新 route
+			if updates, err := UpdateRouteListener(tenantID, spec.RouteName, listener.RouteName); err == nil {
+				updateRoutes = updates
+			}
 		}
+
+		logx.Infof("AddListener2: oldRouteName=%s, newRouteName=%s, updateRoutes=%d", listener.RouteName, spec.RouteName, len(updateRoutes))
+
+		return &spec, updateRoutes, nil
 	}
 
-	return &data, nil
+	// 新增或更新
+	if _, err := gsql.Insert(
+		ctx,
+		nil,
+		dbName,
+		"listeners_add.txt",
+		gin.H{
+			"tenant_id":               tenantID,
+			"listener_name":           spec.Name,
+			"listener_port":           spec.Port,
+			"protocol":                spec.Protocol,
+			"route_name":              spec.RouteName,
+			"network_rbac_allow":      spec.NetworkRbacAllow,
+			"http_rbac_allow":         spec.HTTPRbacAllow,
+			"http_rbac_block_user_ip": spec.HTTPRbacBlockUserIP,
+			"description":             spec.Description,
+			"created_at":              utils.Now(),
+			"last_updated_at":         utils.Now(),
+		},
+	); err != nil {
+		logx.Errorf("AddListener: Error=%+v", err)
+
+		return nil, nil, err
+	}
+
+	return &spec, nil, nil
 }
 
 func DelListener(tenantID string, listenerName string) error {
@@ -99,7 +112,41 @@ func DelListener(tenantID string, listenerName string) error {
 	return nil
 }
 
-func AddCluster(tenantID string, clusterName *conf.ClusterConf, req requester.AddClusterRequest) (*types.ClusterSpec, []types.EndpointSpec, map[string][]types.RouteSpec, error) {
+func DelCluster(tenantID string, clusterName string) error {
+	_, err := gsql.Delete(
+		context.Background(),
+		dbName,
+		"cluster_delete.txt",
+		gin.H{
+			"tenant_id":   tenantID,
+			"clusterName": clusterName,
+		})
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func DelRoute(tenantID string, routeName string) error {
+	_, err := gsql.Delete(
+		context.Background(),
+		dbName,
+		"route_delete_byname.txt",
+		gin.H{
+			"tenant_id": tenantID,
+			"routeName": routeName,
+		})
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func AddCluster(tenantID string, existsCluster *conf.ClusterConf, req requester.AddClusterRequest) (*types.ClusterSpec, []types.EndpointSpec, map[string][]types.RouteSpec, error) {
 	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
 	defer cancelFunc()
 
@@ -121,9 +168,11 @@ func AddCluster(tenantID string, clusterName *conf.ClusterConf, req requester.Ad
 
 	var updateRoutes map[string][]types.RouteSpec
 
-	if clusterName != nil && (clusterName.ClusterName != req.ClusterName ||
-		clusterName.HttpAuthUname != req.HttpAuthUname ||
-		clusterName.HttpAuthPassd != req.HttpAuthPassd) {
+	if existsCluster != nil && (existsCluster.ClusterName != req.ClusterName ||
+		existsCluster.ServiceName != req.ServiceName ||
+		existsCluster.HttpAuthUname != req.HttpAuthUname ||
+		existsCluster.HttpAuthPassd != req.HttpAuthPassd ||
+		existsCluster.HostWriteLiteral != req.HostWriteLiteral) {
 
 		if _, err := gsql.Update(
 			ctx,
@@ -131,7 +180,7 @@ func AddCluster(tenantID string, clusterName *conf.ClusterConf, req requester.Ad
 			"cluster_update.txt",
 			gin.H{
 				"tenant_id":           tenantID,
-				"clusterName":         clusterName.ClusterName,
+				"clusterName":         existsCluster.ClusterName,
 				"cluster_name":        req.ClusterName,
 				"service_name":        req.ServiceName,
 				"protocol":            req.Protocol,
@@ -152,7 +201,7 @@ func AddCluster(tenantID string, clusterName *conf.ClusterConf, req requester.Ad
 		}
 
 		// 更新 Route ServiceName
-		if updates, err := UpdateRouteCluster(tenantID, req.ClusterName, req.ServiceName, clusterName.ClusterName); err == nil {
+		if updates, err := UpdateRouteCluster(tenantID, req.ClusterName, req.ServiceName, existsCluster.ClusterName, req.HostWriteLiteral); err == nil {
 			updateRoutes = updates
 		}
 	} else {
@@ -325,7 +374,25 @@ func SelectClusterByName(tenantID string, clusterName string) (*records.ClusterR
 	return row, err
 }
 
-func AddRoute(tenantID string, req requester.AddRouteRequest) (string, []types.RouteSpec, error) {
+func SelectUnRefrencedRouteNames(tenantID string, routeNames []string) ([]string, error) {
+	params := gin.H{
+		"tenant_id": tenantID,
+	}
+
+	if len(routeNames) > 0 {
+		params["routeNames"] = routeNames
+	}
+
+	row, err := gsql.SelectRows[string](
+		dbName,
+		"route_select_unrefrenced_route_names.txt",
+		params,
+	)
+
+	return row, err
+}
+
+func AddRoute(tenantID string, existsRoute string, req requester.AddRouteRequest) (string, []types.RouteSpec, error) {
 	payloads := make([]types.RouteSpec, 0)
 	_maps := make(map[string]*types.RouteSpec, 0)
 
@@ -339,10 +406,11 @@ func AddRoute(tenantID string, req requester.AddRouteRequest) (string, []types.R
 			if m, ok := _maps[item.ClusterName]; !ok {
 				_maps[item.ClusterName] = &types.RouteSpec{
 					TenantID:      tenantID,
-					Cluster:       item.ClusterName,
+					ClusterName:   item.ClusterName,
+					ClusterWeight: item.ClusterWeight,
 					ServiceName:   cl.ServiceName,
 					HttpAuthUname: cl.HttpAuthUname,
-					HttpAuthPassd: cl.HttpAuthUname,
+					HttpAuthPassd: cl.HttpAuthPassd,
 					Protocol:      types.Protocol(cl.Protocol),
 					// Envoy 转发时 upstream 收到的请求头不符合 WebSocket policy
 					HostRewrite:   cl.HostWriteLiteral,
@@ -371,7 +439,7 @@ func AddRoute(tenantID string, req requester.AddRouteRequest) (string, []types.R
 		return "", nil, nil
 	}
 
-	_, err := SaveRoute(tenantID, req.RouteName, _maps)
+	_, err := SaveOrUpdateRoute(tenantID, existsRoute, req.RouteName, _maps)
 
 	if err != nil {
 		return "", nil, err
@@ -380,27 +448,57 @@ func AddRoute(tenantID string, req requester.AddRouteRequest) (string, []types.R
 	return req.RouteName, payloads, nil
 }
 
-func UpdateRouteCluster(tenantID string, clusterName string, serviceName string, oldClusterName string) (map[string][]types.RouteSpec, error) {
+func UpdateRouteCluster(
+	tenantID string,
+	clusterName string,
+	serviceName string,
+	oldClusterName string,
+	hostWriteLiteral string,
+) (map[string][]types.RouteSpec, error) {
 	newId, err := gsql.Update(
 		context.Background(),
 		dbName,
 		"route_update_cluster_name.txt",
 		gin.H{
-			"tenant_id":    tenantID,
-			"clusterName":  oldClusterName,
-			"cluster_name": clusterName,
-			"service_name": serviceName,
+			"tenant_id":          tenantID,
+			"clusterName":        oldClusterName,
+			"cluster_name":       clusterName,
+			"service_name":       serviceName,
+			"host_write_literal": hostWriteLiteral,
 		},
 	)
 
 	if newId > 0 || err == nil {
-		return SelectRoutes(tenantID, clusterName)
+		return SelectRoutesByClusterName(tenantID, clusterName, "")
 	}
 
 	return nil, err
 }
 
-func SaveRoute(tenantID string, routeName string, data map[string]*types.RouteSpec) (int64, error) {
+func UpdateRouteListener(
+	tenantID string,
+	routeName string,
+	oldListenerName string,
+) (map[string][]types.RouteSpec, error) {
+	affectRowCount, err := gsql.Update(
+		context.Background(),
+		dbName,
+		"route_update_listener_by_route_name.txt",
+		gin.H{
+			"tenant_id":  tenantID,
+			"routeName":  oldListenerName,
+			"route_name": routeName,
+		},
+	)
+
+	if affectRowCount > 0 || err == nil {
+		return SelectRoutesByClusterName(tenantID, "", routeName)
+	}
+
+	return nil, nil
+}
+
+func SaveOrUpdateRoute(tenantID string, existsRoute string, routeName string, data map[string]*types.RouteSpec) (bool, error) {
 	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
 
 	defer cancelFunc()
@@ -413,9 +511,10 @@ func SaveRoute(tenantID string, routeName string, data map[string]*types.RouteSp
 			gin.H{
 				"tenant_id":          v.TenantID,
 				"route_name":         routeName,
-				"cluster_name":       v.Cluster,
+				"cluster_name":       v.ClusterName,
+				"cluster_weight":     v.ClusterWeight,
 				"service_name":       v.ServiceName,
-				"protocol":           v.Protocol,
+				"protocol":           string(v.Protocol),
 				"host_write_literal": v.HostRewrite,
 				"route_config":       utils.ToJsonString(v.RouteMapping),
 				"created_at":         utils.Now(),
@@ -424,24 +523,91 @@ func SaveRoute(tenantID string, routeName string, data map[string]*types.RouteSp
 		)
 	}
 
-	newId, err := gsql.Insert(
-		ctx,
-		nil,
-		dbName,
-		"route_add.txt",
-		gin.H{
-			"routes": routes,
-		},
-	)
+	result := false
+	var _error error
 
-	if err != nil {
-		logx.Errorf("SaveRoute: Error=%+v", err)
+	if existsRoute == "" || existsRoute == routeName {
+		newId, err := gsql.Insert(
+			ctx,
+			nil,
+			dbName,
+			"route_add.txt",
+			gin.H{
+				"routes": routes,
+			},
+		)
 
-		return 0, err
+		if err != nil {
+			logx.Errorf("SaveRoute: Error=%+v", err)
+
+			return false, err
+		}
+
+		result = newId > 0
+		_error = err
+	} else {
+		tx, err := gsql.BeginTx(ctx, dbName)
+
+		// 确保事务回滚或提交
+		defer func() {
+			if p := recover(); p != nil {
+				tx.Rollback()
+				panic(p)
+			} else {
+				err = tx.Commit()
+			}
+		}()
+
+		for _, item := range routes {
+			affectRowCount, err := gsql.UpdateWithTx(
+				ctx,
+				tx,
+				dbName,
+				"route_update.txt",
+				gin.H{
+					"tenantID":    tenantID,
+					"routeName":   existsRoute,
+					"clusterName": item["cluster_name"],
+					"route":       item,
+				},
+			)
+
+			if err != nil {
+				tx.Rollback()
+				break
+			}
+
+			if affectRowCount == 0 {
+				routeAdd := make([]map[string]any, 0)
+				routeAdd = append(routeAdd, item)
+
+				_, err := gsql.Insert(
+					ctx,
+					nil,
+					dbName,
+					"route_add.txt",
+					gin.H{
+						"routes": routeAdd,
+					},
+				)
+
+				if err != nil {
+					logx.Errorf("AddRoute: Error=%+v", err)
+
+					return false, err
+				}
+			}
+		}
+
+		tx.Commit()
+
+		result = true
+		_error = err
 	}
 
 	clusterNames := maps.Keys(data)
 
+	// 删除当前 route 下没用的 cluster
 	if _, err := gsql.Delete(
 		ctx,
 		dbName,
@@ -455,7 +621,7 @@ func SaveRoute(tenantID string, routeName string, data map[string]*types.RouteSp
 		logx.Errorf("ClearRoute: Error=%+v", err)
 	}
 
-	return newId, nil
+	return result, _error
 }
 
 func SelectListeners(tenantID string, listererName *string) ([]conf.ListenerConf, error) {
@@ -577,7 +743,7 @@ func SelectClusters(tenantID string, clusterName *string) ([]conf.ClusterConf, e
 	return specs, nil
 }
 
-func SelectRoutes(tenantID string, clusterName string) (map[string][]types.RouteSpec, error) {
+func SelectRoutesByClusterName(tenantID string, clusterName string, routeName string) (map[string][]types.RouteSpec, error) {
 	params := gin.H{
 		"tenant_id":   tenantID,
 		"clusterName": clusterName,
@@ -585,6 +751,10 @@ func SelectRoutes(tenantID string, clusterName string) (map[string][]types.Route
 
 	if clusterName != "" {
 		params["clusterName"] = clusterName
+	}
+
+	if routeName != "" {
+		params["routeName"] = routeName
 	}
 
 	_routesRow, err := gsql.SelectRows[records.RouteRecord](
@@ -598,9 +768,29 @@ func SelectRoutes(tenantID string, clusterName string) (map[string][]types.Route
 		return nil, err
 	}
 
-	routes := make(map[string][]types.RouteSpec, 0)
+	routeNames := make([]string, 0)
 
 	for _, r := range _routesRow {
+		routeNames = append(routeNames, r.RouteName)
+	}
+
+	routes := make(map[string][]types.RouteSpec, 0)
+
+	if len(routeNames) == 0 {
+
+		return routes, nil
+	}
+
+	_routesRow2, err := gsql.SelectRows[records.RouteRecord](
+		dbName,
+		"route_select_by_route_names.txt",
+		gin.H{
+			"tenant_id":  tenantID,
+			"routeNames": routeNames,
+		},
+	)
+
+	for _, r := range _routesRow2 {
 		var mapping map[string]string
 
 		if err := json.Unmarshal([]byte(r.RouteConfig), &mapping); err != nil {
@@ -611,12 +801,15 @@ func SelectRoutes(tenantID string, clusterName string) (map[string][]types.Route
 			routes[r.RouteName] = make([]types.RouteSpec, 0)
 		}
 
+		logx.Infof("_routesRow2: r.RouteName=%s, r.ClusterName=%s, HttpAuthUname=%s", r.RouteName, r.ClusterName, r.HttpAuthUname)
+
 		routes[r.RouteName] = append(
 			routes[r.RouteName],
 			types.RouteSpec{
 				TenantID:      r.TenantID,
-				Cluster:       r.ClusterName,
+				ClusterName:   r.ClusterName,
 				ServiceName:   r.ServiceName,
+				ClusterWeight: r.ClusterWeight,
 				HttpAuthUname: r.HttpAuthUname,
 				HttpAuthPassd: r.HttpAuthPassd,
 				Protocol:      types.Protocol(r.Protocol),

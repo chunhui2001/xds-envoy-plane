@@ -156,7 +156,21 @@ $("#add_cluster_form").on('submit', async (event) =>  {
       return;
   }
 
+  const submitter = event.originalEvent.submitter;
+  const value = submitter ? submitter.value : null;
+
   var _action=$(event.currentTarget).attr("action");
+
+  if (value == "update") {
+    // 更新
+    if (!confirm("确定更新吗？")) {
+
+      return
+    }
+
+    _action = _action + "?clusterName=" + readQueryString("clusterName");
+  }
+
   var ipConfigs = []
 
   $(".ip-config").each((index, element) => {
@@ -235,6 +249,20 @@ function addEndpoint(_endpoint) {
 }
 
 $(function () {
+  $("#add_cluster_form #cluster_name").on("input", function () {
+    const url = new URL(window.location.href);
+
+    if (readQueryString("clusterName") != "") {
+      if (readQueryString("clusterName") != $(this).val()) {
+        // 显示新建按钮
+        $('#add_cluster_form button[type="submit"][value="create"]').show();
+      } else {
+        // 隐藏新建按钮
+        $('#add_cluster_form button[type="submit"][value="create"]').hide();
+      }
+    }
+  });
+
   if (typeof (__cluster_endpoints) !== "undefined") {
     for (var i = 0; i < __cluster_endpoints.length; i++) {
       addEndpoint(__cluster_endpoints[i]);

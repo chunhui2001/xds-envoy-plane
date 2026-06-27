@@ -47,8 +47,9 @@ type EndpointSpec struct {
 type RouteSpec struct {
 	TenantID string `json:"tenant_id"`
 	// Name          string            `json:"route_name"`
-	Cluster       string            `json:"cluster_name"`
+	ClusterName   string            `json:"cluster_name"`
 	ServiceName   string            `json:"service_name"`
+	ClusterWeight uint32            `json:"cluster_weight"`
 	HttpAuthUname string            `json:"http_auth_uname"`
 	HttpAuthPassd string            `json:"http_auth_passd"`
 	RouteMapping  map[string]string `json:"route_mapping"`

@@ -33,7 +33,7 @@
 		name="add_cluster_form"
 		method="post"
 		enctype="form-data"
-        action="/AddCluster/{% tenantID %}{% if isset(currCluster) %}?clusterName={% currCluster.ClusterName %}{% end %}">
+        action="/AddCluster/{% tenantID %}">
         <div class="tw:space-y-1">
           <label for="cluster_name" class="cp-label">Cluster Name</label>
           <input id="cluster_name" name="cluster_name" type="text" class="cp-input"
@@ -245,7 +245,10 @@
 
         <div class="tw:col-span-2 tw:flex tw:justify-end tw:space-x-1">
             <a href="/" class="cp-button secondary">返回</a>
-            <button type="submit" class="cp-button primary">提交</button>
+
+            <button style="display: {% if isset(currCluster) %}block{% else %}none{% end %};" type="submit" class="cp-button primary" value="update">更新</button>
+            <button style="display: {% if not isset(currCluster) %}block{% else %}none{% end %};" type="submit" class="cp-button primary" value="create">新建</button>
+            <button style="display: {% if isset(currCluster) %}block{% else %}none{% end %};" class="cp-button danger" value="delete">删除</button>
         </div>
     </form>
 </div>
@@ -349,6 +352,36 @@
             $(this).addClass("bi-eye");
             $(this).removeClass("bi-eye-slash");
         }
+    });
+
+
+
+    $(function () {
+      $('#add_cluster_form button[value="delete"]').on("click", function (event) {
+        event.preventDefault();
+
+        if (!confirm("确定删除吗？")) {
+
+          return
+        }
+
+        {% if isset(currCluster) %}
+        axios({
+          method: "DELETE",
+          url: "/del-cluster/{% tenantID %}" + "?clusterName={% currCluster.ClusterName %}",
+        }).then((res) => {
+          if (res.data.code != 200) {
+            alert("失败: " + res.data.msg)
+
+            return;
+          }
+
+          window.location.href = "/";
+        }).catch((err) => {
+          console.error("Error", err)
+        });
+        {% end %}
+      })
     });
   });
 </script>

@@ -4,8 +4,10 @@ import (
 	"strings"
 	"time"
 
-	serverv3 "github.com/envoyproxy/go-control-plane/pkg/server/v3"
 	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/conf"
+
+	serverv3 "github.com/envoyproxy/go-control-plane/pkg/server/v3"
 )
 
 // 每个 Envoy 的状态
@@ -28,12 +30,15 @@ type ADSServer interface {
 	PushSnapshot(nodeID string) error
 	ListNodes() []NodeInfo
 
-	AddRDsListener(tenantID string, listenerName string, spec *types.ListenerSpec)
+	AddRDsListener(tenantID string, listener *conf.ListenerConf, spec *types.ListenerSpec, updateRoutes map[string][]types.RouteSpec)
 	DelRDsListener(tenantID string, listenerName string)
 
 	AddCluster(tenantID string, clusterName string, spec *types.ClusterSpec, updateRoutes map[string][]types.RouteSpec, endpoints ...types.EndpointSpec)
+	DelCluster(tenantID string, clusterName string)
+
 	AddEndpoint(tenantID string, discoverType string, clusterName string, protocol string, spec ...types.EndpointSpec)
 	AddRoute(tenantID string, routeName string, spec ...types.RouteSpec)
+	DelRoute(tenantID string, routeName string)
 }
 
 func (n *NodeInfo) ServerListener(val string) string {
