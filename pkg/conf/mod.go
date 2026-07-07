@@ -105,7 +105,8 @@ type ListenerConf struct {
 }
 
 type ClusterConf struct {
-	TenantID         string `json:"tenant_id"`
+	Disabled         bool   `yaml:"disabled"`
+	TenantID         string `yaml:"tenant_id"`
 	ClusterID        uint64 `yaml:"cluster_id"`
 	ClusterName      string `yaml:"cluster_name"`
 	ServiceName      string `yaml:"service_name"`

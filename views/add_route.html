@@ -7,9 +7,16 @@
 {%- block headBlock() -%}
 <link rel="stylesheet" href="/RichMedias/output-add-route.css?v={% now %}">
 <style type="text/css">
+.choices__list {
+    padding-left: 8px !important;
+}
+.route-config .cp-input {
+    line-height: 20px !important;
+}
 .route-config .choices__inner{
     min-height: unset;
-    padding: 4px !important;
+    padding: 0px !important;
+    height: unset !important;
 }
 .route-config .choices__item {
     font-size: 16px;
@@ -20,7 +27,7 @@
 .route-config .choices__inner{
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
-    height: 42px;
+    /*height: 42px;*/
 }
 </style>
 {%end%}
@@ -81,9 +88,13 @@
 {% block scriptBlock() %}
 
 <script type="text/template" id="__tmpl2">
-<div class="route-config-wapper tw:w-full tw:flex tw:items-start tw:gap-2">
-  <div class="tw:space-y-1 route-config" style="width: 260px;" id="{{ id }}">
-    <label for="route_map-cluster_name-{{ id }}" class="cp-label">Cluster Name</label>
+<div class="route-config-wapper tw:w-full tw:flex tw:items-start tw:gap-2" draggable="true">
+  <div class="route-drag-handle tw:flex tw:items-center" style="padding-top: 28px; cursor: grab; color: #aaa;">
+    <i class="bi bi-grip-vertical tw:text-2xl"></i>
+  </div>
+
+  <div class="tw:space-y-1 tw:flex-1 route-config" id="{{ id }}">
+    <label for="route_map-cluster_name-{{ id }}" class="cp-label tw:text-sm tw:font-light" style="font-size:12px;">Cluster Name</label>
     <div>
         <select id="route_map-cluster_name-{{ id }}" name="route_configs['{{ id }}'][cluster_name]" class="clusterName">
           <option value="">请选择</option>
@@ -98,9 +109,10 @@
     </div>
   </div>
 
-  <div class="tw:space-y-1 tw:flex-1 route-config">
-    <label for="route_map-cluster-weight-{{ id }}" class="cp-label">权重</label>
-    <input id="route_map-cluster-weight-{{ id }}" name="route_configs['{{ id }}'][cluster-weight]" type="text" class="cp-input clusterWeight"
+  <div class="tw:space-y-1 route-config" style="width: 130px;">
+    <label for="route_map-cluster-weight-{{ id }}" class="cp-label tw:text-sm tw:font-light">权重</label>
+    <input id="route_map-cluster-weight-{{ id }}" name="route_configs['{{ id }}'][cluster-weight]" type="text"
+        class="cp-input clusterWeight"
         data-count="true"
         data-max="3"
         aria-describedby="route_map_cluster-weight{{ id }}-counter"
@@ -114,7 +126,7 @@
   </div>
 
   <div class="tw:space-y-1 route-config" style="width: 220px;">
-    <label for="route_map-match_prefix-{{ id }}" class="cp-label">Match Prefix</label>
+    <label for="route_map-match_prefix-{{ id }}" class="cp-label tw:text-sm tw:font-light">Match Prefix</label>
     <input id="route_map-match_prefix-{{ id }}" name="route_configs['{{ id }}'][match_prefix]" type="text" class="cp-input matchPrefix"
         data-count="true"
         data-max="425"
@@ -129,7 +141,7 @@
   </div>
 
   <div class="tw:space-y-1 route-config" style="width: 200px;">
-      <label for="route_map-rewrite-{{ id }}" class="cp-label">Rewrite</label>
+      <label for="route_map-rewrite-{{ id }}" class="cp-label tw:text-sm tw:font-light">Rewrite</label>
       <div class="tw:flex tw:justify-around tw:items-center tw:space-x-2">
           <input id="route_map-rewrite-{{ id }}" name="route_configs['{{ id }}'][rewrite]" type="text" class="cp-input rewriteTo"
               data-count="true"
@@ -137,8 +149,8 @@
               aria-describedby="route_map_rewrite{{ id }}-counter"
               value="{{ rewrite }}"
               placeholder="/" />
-          <i id="add_route_span" class="bi bi-plus-circle-fill tw:text-2xl" data-index='{{ id }}'></i>
-          <i class="remove_route_span bi bi-dash-circle-dotted tw:text-2xl" data-index='{{ id }}'></i>
+          <i id="add_route_span" class="bi bi-plus-circle-fill tw:text-1xl" style="margin-right: 5px;" data-index='{{ id }}'></i>
+          <i class="remove_route_span bi bi-dash-circle-dotted tw:text-1xl" data-index='{{ id }}'></i>
       </div>
 
       <div class="cp-text-validate">

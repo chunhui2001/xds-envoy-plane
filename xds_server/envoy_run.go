@@ -54,8 +54,11 @@ func RunGRPC() core.ADSServer {
 	// 限流服务
 	rls.RegisterRateLimitServiceServer(grpcServer, NewRLsServer(port))
 
-	// 外部 ext_proc gRPC 服务
-	extprocv3.RegisterExternalProcessorServer(grpcServer, NewExtProcServer(port))
+	// 外部 ext_proc gRPC 服务, 修改 rewrite
+	extprocv3.RegisterExternalProcessorServer(grpcServer, NewExtProcRewrite(port))
+
+	// 外部 ext_proc gRPC 服务, 处理缓存
+	// extprocv3.RegisterExternalProcessorServer(grpcServer, NewExtProcServer(port))
 
 	reflection.Register(grpcServer)
 

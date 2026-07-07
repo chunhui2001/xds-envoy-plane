@@ -95,6 +95,7 @@ func NewRoute0(routeName string) *routepb.RouteConfiguration {
 
 func applyMatchRewriteGrpc(route *routepb.Route, spec types.RouteSpec, prefix string) {
 	if spec.Protocol != types.ProtoGRPC {
+
 		return
 	}
 
@@ -178,7 +179,12 @@ func applyRouteUpgrade(route *routepb.Route, spec types.RouteSpec) {
 	}
 }
 
-func applyRouteMatchRewrite(route *routepb.Route, prefix string, rewrite string) {
+func applyRouteMatchRewrite(route *routepb.Route, spec types.RouteSpec, prefix string, rewrite string) {
+	if spec.Protocol == types.ProtoGRPC {
+
+		return
+	}
+
 	route.Match.PathSpecifier = &routepb.RouteMatch_Prefix{
 		Prefix: prefix,
 	}
@@ -349,7 +355,7 @@ func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigu
 			applyMatchRewriteGrpc(route, spec, prefix)
 			applyRouteHeaderMatch(route, spec)
 			applyRouteUpgrade(route, spec)
-			applyRouteMatchRewrite(route, prefix, rewrite)
+			applyRouteMatchRewrite(route, spec, prefix, rewrite)
 			applyHostRewrite(route, spec)
 			ApplyRateLimits(spec.ClusterName, route.GetRoute()) // 设计限流 key
 			applyRouteRetryPolicy(route, spec)

@@ -1249,6 +1249,19 @@ input:where([type="text"]):focus, input:where(:not([type])):focus, input:where([
   inherits: false;
   initial-value: 0;
 }
+.route-drag-handle {
+  user-select: none;
+  color: #bbb;
+  transition: color 0.15s;
+}
+.route-drag-handle:hover {
+  color: #666;
+}
+.route-config-wapper.drag-over {
+  outline: 2px dashed #60a5fa;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 @layer properties {
   @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
     *, ::before, ::after, ::backdrop {

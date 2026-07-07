@@ -15,12 +15,9 @@ BS_VERSION  ?=5.3.8
 
 .PHONY: logs
 
-envoy_run_sotw:
-	envoy --concurrency 2 -c ./config/bootstrap-envoy-xds.yaml --log-level info
-	@#envoy --concurrency 1 -c ./config/bootstrap-envoy-docker.yaml --log-level info
-
 envoy_run_delta:
-	envoy --concurrency 1 -c ./config/bootstrap-delta-ads.yaml --log-level info
+	# envoy --concurrency 1 -c ./config/bootstrap-delta-ads.yaml --log-level info
+	envoy --concurrency 1 -c ./config/envoy-delta-https.yaml --log-level info
 
 scss:
 	@#https://choices-js.github.io/Choices/
@@ -99,11 +96,11 @@ Build0:
 	docker rm -f build_$(APP_NAME) >/dev/null 2>&1 && \
 	docker run --platform linux/amd64 -dit -v $(PWD):/app:rw --entrypoint="top" -P --name build_$(APP_NAME) $(BUILD_IMAGE) >/dev/null 2>&1
 
-Build:
-	docker run --platform linux/amd64 --rm -it -v $(PWD):/app:rw --name build_$(APP_NAME) $(BUILD_IMAGE) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 8g
-
 Bundle:
 	docker exec -it build_$(APP_NAME) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 16g
+
+Build:
+	docker run --platform linux/amd64 --rm -it -v $(PWD):/app:rw --name build_$(APP_NAME) $(BUILD_IMAGE) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 8g
 
 ### 通过容器启动
 up:

@@ -295,3 +295,72 @@ $(function () {
     $(c1).remove();
   });
 })
+
+// 拖拽排序
+;(function () {
+  var dragSrc = null;
+
+  function onDragStart(e) {
+    dragSrc = this;
+    e.originalEvent.dataTransfer.effectAllowed = 'move';
+    $(this).css('opacity', '0.4');
+  }
+
+  function onDragEnd(e) {
+    $(this).css('opacity', '');
+    $('.route-config-wapper').removeClass('drag-over');
+  }
+
+  function onDragOver(e) {
+    e.preventDefault();
+    e.originalEvent.dataTransfer.dropEffect = 'move';
+    return false;
+  }
+
+  function onDragEnter(e) {
+    $(this).addClass('drag-over');
+  }
+
+  function onDragLeave(e) {
+    $(this).removeClass('drag-over');
+  }
+
+  function onDrop(e) {
+    e.stopPropagation();
+    $(this).removeClass('drag-over');
+
+    if (dragSrc === this) return false;
+
+    var $src = $(dragSrc);
+    var $dst = $(this);
+
+    // 判断拖动方向，决定插入位置
+    var srcIndex = $src.index('.route-config-wapper');
+    var dstIndex = $dst.index('.route-config-wapper');
+
+    if (srcIndex < dstIndex) {
+      $src.insertAfter($dst);
+    } else {
+      $src.insertBefore($dst);
+    }
+
+    return false;
+  }
+
+  function bindDragEvents($el) {
+    $el.on('dragstart', onDragStart)
+       .on('dragend',   onDragEnd)
+       .on('dragover',  onDragOver)
+       .on('dragenter', onDragEnter)
+       .on('dragleave', onDragLeave)
+       .on('drop',      onDrop);
+  }
+
+  // 对已存在的元素绑定（页面加载后动态渲染的在 renderAndReInitValidate 中追加绑定）
+  $(document).on('dragstart', '.route-config-wapper', onDragStart)
+             .on('dragend',   '.route-config-wapper', onDragEnd)
+             .on('dragover',  '.route-config-wapper', onDragOver)
+             .on('dragenter', '.route-config-wapper', onDragEnter)
+             .on('dragleave', '.route-config-wapper', onDragLeave)
+             .on('drop',      '.route-config-wapper', onDrop);
+}())

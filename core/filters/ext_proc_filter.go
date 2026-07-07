@@ -30,14 +30,13 @@ func ExtProcFilter() *hcmpb.HttpFilter {
 					},
 				},
 				ProcessingMode: &fextprocv3.ProcessingMode{
-					RequestHeaderMode:  fextprocv3.ProcessingMode_SEND,
-					ResponseHeaderMode: fextprocv3.ProcessingMode_SEND,
-					ResponseBodyMode:   fextprocv3.ProcessingMode_STREAMED, // response 可以流式
-					// RequestBodyMode:    fextprocv3.ProcessingMode_STREAMED,
+					RequestHeaderMode: fextprocv3.ProcessingMode_SEND,
 					// RequestBodyMode: fextprocv3.ProcessingMode_BUFFERED, // request JSON 必须完整
 					RequestBodyMode: fextprocv3.ProcessingMode_STREAMED,
 					// // 不处理 response body
 					// ResponseBodyMode: fextprocv3.ProcessingMode_NONE,
+					ResponseHeaderMode: fextprocv3.ProcessingMode_SEND,
+					ResponseBodyMode:   fextprocv3.ProcessingMode_STREAMED, // response 可以流式
 				},
 			}),
 		},

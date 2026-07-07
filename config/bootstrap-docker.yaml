@@ -111,6 +111,18 @@ clusters:
         port: 16374
         weight: 100
   - cluster_name: ext-proc-cluster
+    disabled: true
+    tenant_id: tenant-0
+    host_name: ""
+    discover_type: dns
+    protocol: gRPC
+    insecure_skip_verify: true
+    endpoints:
+      - host: xds-envoy-plane
+        port: 18100
+        weight: 100
+  - cluster_name: ext-proc-rewrite
+    disabled: false
     tenant_id: tenant-0
     host_name: ""
     discover_type: dns

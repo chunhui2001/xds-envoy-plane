@@ -82,6 +82,10 @@ func getClusters(tenantID string, clusters []conf.ClusterConf) *resource.Resourc
 	_edpts := make(map[string]*endpointpb.ClusterLoadAssignment, 0)
 
 	for _, cls := range clusters {
+		if cls.Disabled {
+			continue
+		}
+
 		endpoints := make([]types.EndpointSpec, 0)
 
 		for _, edpt := range cls.Endpoints {

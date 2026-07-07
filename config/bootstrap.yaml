@@ -122,6 +122,18 @@ clusters:
         port: 13689
         weight: 100
   - cluster_name: ext-proc-cluster
+    disabled: true
+    tenant_id: tenant-0
+    host_name: ""
+    discover_type: dns
+    protocol: gRPC
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 18000
+        weight: 100
+  - cluster_name: ext-proc-rewrite
+    disabled: false
     tenant_id: tenant-0
     host_name: ""
     discover_type: dns
