@@ -14,8 +14,8 @@ import (
 	"xds-envoy-plane/core/filters"
 	"xds-envoy-plane/core/hcm"
 	"xds-envoy-plane/core/types"
-	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/tlsutil"
 	"xds-envoy-plane/pkg/utils"
 )
 
@@ -32,7 +32,12 @@ func applyFilterChains(spec types.ListenerSpec) []*listenerpb.FilterChain {
 						Name: "envoy.filters.network.http_connection_manager",
 						ConfigType: &listenerpb.Filter_TypedConfig{
 							TypedConfig: utils.MustAny(
-								hcm.NewRdsHcm(spec),
+								hcm.NewRdsHcm(spec.Name, spec.RouteName, spec.HTTPRbacBlockUserIP, spec.HTTPRbacAllow, hcm.HcmOptions{
+									StreamIdleTimeout:             spec.StreamIdleTimeout,
+									IdleTimeout:                   spec.IdleTimeout,
+									MaxConcurrentStreams:          spec.MaxConcurrentStreams,
+									PerConnectionBufferLimitBytes: spec.PerConnectionBufferLimitBytes,
+								}),
 							),
 						},
 					},
@@ -41,43 +46,19 @@ func applyFilterChains(spec types.ListenerSpec) []*listenerpb.FilterChain {
 		}
 	}
 
-	// TLS: HTTPs 或 gRPCs
-	// ALPN: 同时支持 h2 (HTTP/2 / gRPC) 和 http/1.1，由客户端协商
-	alpnProtocols := []string{"h2", "http/1.1"}
+	_hcmHttps := hcm.NewRdsHcm(spec.Name, spec.RouteName, spec.HTTPRbacBlockUserIP, spec.HTTPRbacAllow, hcm.HcmOptions{
+		StreamIdleTimeout:             spec.StreamIdleTimeout,
+		IdleTimeout:                   spec.IdleTimeout,
+		MaxConcurrentStreams:          spec.MaxConcurrentStreams,
+		PerConnectionBufferLimitBytes: spec.PerConnectionBufferLimitBytes,
+	})
 
-	if spec.Protocol == types.ProtoGRPCs || spec.Protocol == types.ProtoGRPC {
-		// gRPCs 只走 h2
-		alpnProtocols = []string{"h2"}
-	}
-
-	downstreamTLS := &tlsv3.DownstreamTlsContext{
-		CommonTlsContext: &tlsv3.CommonTlsContext{
-			AlpnProtocols: alpnProtocols,
-			TlsCertificates: []*tlsv3.TlsCertificate{
-				{
-					CertificateChain: &corev3.DataSource{
-						Specifier: &corev3.DataSource_Filename{
-							Filename: conf.Conf.Server.TLsCertFile,
-						},
-						// Specifier: &corev3.DataSource_InlineBytes{
-						// 	InlineBytes: spec.TLSCertBytes,
-						// },
-					},
-					PrivateKey: &corev3.DataSource{
-						Specifier: &corev3.DataSource_Filename{
-							Filename: conf.Conf.Server.TLsKeyFile,
-						},
-						// Specifier: &corev3.DataSource_InlineBytes{
-						// 	InlineBytes: spec.TLSKeyBytes,
-						// },
-					},
-				},
-			},
-		},
-	}
-
-	_hcmHttps := hcm.NewRdsHcm(spec)
-	_hcmHttp := hcm.NewRdsHcm(spec)
+	_hcmHttp := hcm.NewRdsHcm(spec.Name, spec.RouteName, spec.HTTPRbacBlockUserIP, spec.HTTPRbacAllow, hcm.HcmOptions{
+		StreamIdleTimeout:             spec.StreamIdleTimeout,
+		IdleTimeout:                   spec.IdleTimeout,
+		MaxConcurrentStreams:          spec.MaxConcurrentStreams,
+		PerConnectionBufferLimitBytes: spec.PerConnectionBufferLimitBytes,
+	})
 
 	if spec.Protocol == "HTTP301HTTPs" {
 		_hcmHttp.RouteSpecifier = hcm.Apply301Redirect()
@@ -85,32 +66,127 @@ func applyFilterChains(spec types.ListenerSpec) []*listenerpb.FilterChain {
 
 	_filterChain := make([]*listenerpb.FilterChain, 0)
 
-	_filterChain = append(
-		_filterChain,
-		&listenerpb.FilterChain{
-			FilterChainMatch: &listenerpb.FilterChainMatch{
-				TransportProtocol: "tls",
-				// ServerNames: []string{
-				// 	spec.Host, // 👈 加这个
-				// },
-			},
-			Filters: []*listenerpb.Filter{
-				filters.RbacNetworkFilter(spec.NetworkRbacAllow),
+	// 记录是否原本有 per-domain 证书(DB 加载的), 区别于下方 fallback 全局证书。
+	hasPerDomainCerts := len(spec.Domains) > 0
+
+	if len(spec.Domains) == 0 {
+		certPEM, keyPEM, err := tlsutil.GenerateSelfSignedCert()
+
+		if err != nil {
+			logx.Errorf("failed to generate self-signed cert: %v", err)
+		} else {
+			spec.Domains = []types.DomainSpec{
 				{
-					Name: "envoy.filters.network.http_connection_manager",
-					ConfigType: &listenerpb.Filter_TypedConfig{
-						TypedConfig: utils.MustAny(_hcmHttps),
+					DomainName:   "",
+					TLsCertBytes: certPEM,
+					TLsKeyBytes:  keyPEM,
+				},
+			}
+		}
+	}
+
+	for _, domain := range spec.Domains {
+		downstreamTLS := &tlsv3.DownstreamTlsContext{
+			CommonTlsContext: &tlsv3.CommonTlsContext{
+				AlpnProtocols: []string{"h2", "http/1.1"}, // ALPN: 同时支持 h2 (HTTP/2 / gRPC) 和 http/1.1，由客户端协商
+				TlsCertificates: []*tlsv3.TlsCertificate{
+					{
+						CertificateChain: &corev3.DataSource{
+							Specifier: &corev3.DataSource_InlineBytes{
+								InlineBytes: domain.TLsCertBytes,
+							},
+						},
+						PrivateKey: &corev3.DataSource{
+							Specifier: &corev3.DataSource_InlineBytes{
+								InlineBytes: domain.TLsKeyBytes,
+							},
+						},
 					},
 				},
 			},
-			TransportSocket: &corev3.TransportSocket{
-				Name: "envoy.transport_sockets.tls",
-				ConfigType: &corev3.TransportSocket_TypedConfig{
-					TypedConfig: utils.MustAny(downstreamTLS),
+		}
+
+		_filterChain = append(
+			_filterChain,
+			&listenerpb.FilterChain{
+				FilterChainMatch: &listenerpb.FilterChainMatch{
+					TransportProtocol: "tls",
+					ServerNames: func(_domain string) []string {
+						if len(_domain) == 0 {
+							return nil
+						}
+
+						return []string{_domain}
+					}(domain.DomainName),
+				},
+				Filters: []*listenerpb.Filter{
+					filters.RbacNetworkFilter(spec.NetworkRbacAllow),
+					{
+						Name: "envoy.filters.network.http_connection_manager",
+						ConfigType: &listenerpb.Filter_TypedConfig{
+							TypedConfig: utils.MustAny(_hcmHttps),
+						},
+					},
+				},
+				TransportSocket: &corev3.TransportSocket{
+					Name: "envoy.transport_sockets.tls",
+					ConfigType: &corev3.TransportSocket_TypedConfig{
+						TypedConfig: utils.MustAny(downstreamTLS),
+					},
 				},
 			},
-		},
-	)
+		)
+	}
+
+	// 兜底 TLS chain: SNI 未匹配任何已配置域名时, 用临时自签证书完成 TLS handshake,
+	// HCM 返回 421 Misdirected Request, 给客户端明确提示而非连接失败。
+	// 仅在有 per-domain 证书(DB 加载) 时添加, 否则会与空 domain fallback(chain_match 无 server_names) 重复。
+	if hasPerDomainCerts {
+		if certPEM, keyPEM, err := tlsutil.GenerateSelfSignedCert(); err == nil {
+			unknownTLS := &tlsv3.DownstreamTlsContext{
+				CommonTlsContext: &tlsv3.CommonTlsContext{
+					AlpnProtocols: []string{"h2", "http/1.1"},
+					TlsCertificates: []*tlsv3.TlsCertificate{
+						{
+							CertificateChain: &corev3.DataSource{
+								Specifier: &corev3.DataSource_InlineBytes{
+									InlineBytes: certPEM,
+								},
+							},
+							PrivateKey: &corev3.DataSource{
+								Specifier: &corev3.DataSource_InlineBytes{
+									InlineBytes: keyPEM,
+								},
+							},
+						},
+					},
+				},
+			}
+
+			_filterChain = append(
+				_filterChain,
+				&listenerpb.FilterChain{
+					FilterChainMatch: &listenerpb.FilterChainMatch{
+						TransportProtocol: "tls",
+					},
+					Filters: []*listenerpb.Filter{
+						{
+							Name: "envoy.filters.network.http_connection_manager",
+							ConfigType: &listenerpb.Filter_TypedConfig{
+								TypedConfig: utils.MustAny(hcm.NewUnknownHostHcm(spec.Name)),
+							},
+						},
+					},
+					TransportSocket: &corev3.TransportSocket{
+						Name: "envoy.transport_sockets.tls",
+						ConfigType: &corev3.TransportSocket_TypedConfig{
+							TypedConfig: utils.MustAny(unknownTLS),
+						},
+					},
+				},
+			)
+		}
+	}
 
 	_filterChain = append(
 		_filterChain,
@@ -196,8 +272,12 @@ func NewRDsListener(
 		// 防止内存被单连接吃爆
 		// PerConnectionBufferLimitBytes: 不直接限制上传大小
 		// 但会影响：连接在 Envoy 内部缓存 request/response 的能力 → 从而影响大文件上传是否顺畅
-		PerConnectionBufferLimitBytes: wrapperspb.UInt32(4 * 1024 * 1024), // 4MB, 推荐: 64KB ~ 4MB
-		// PerConnectionBufferLimitBytes: wrapperspb.UInt32(1024 * 1024 * 1024), // 1024MB
+		PerConnectionBufferLimitBytes: func() *wrapperspb.UInt32Value {
+			if spec.PerConnectionBufferLimitBytes > 0 {
+				return wrapperspb.UInt32(spec.PerConnectionBufferLimitBytes)
+			}
+			return wrapperspb.UInt32(4 * 1024 * 1024) // 默认 4MB
+		}(),
 		Address: &corev3.Address{
 			Address: &corev3.Address_SocketAddress{
 				SocketAddress: &corev3.SocketAddress{
@@ -216,8 +296,9 @@ func NewRDsListener(
 				},
 			},
 		},
-		FilterChains: applyFilterChains(spec),
 	}
+
+	listener.FilterChains = applyFilterChains(spec)
 
 	logx.Infof("🔌 Added Listener: name=%s, Port=%d, RouteName=%s, Protocol=%s", spec.Name, spec.Port, spec.RouteName, spec.Protocol)
 

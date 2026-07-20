@@ -98,20 +98,37 @@
                 <th class="">Listener Name</th>
                 <th class="">Socket Address</th>
                 <th class="">Protocol</th>
-                <th class="">Listerer Type</th>
+                <th class="">Listener Type</th>
+                <th class="">Domain Name</th>
                 <th class="">Route Config</th>
             </tr>
         </thead>
         <tbody>
             {% range index, value := listeners %}
-            <tr>
-                <td class="tw:text-center">{% index + 1 %}</td>
-                <td class="">{% value.ListenerName %}</td>
-                <td class="">{% value.SocketAddress %}</td>
-                <td class="">{% value.Protocol %}</td>
-                <td class="">{% value.ListererType %}</td>
-                <td class="">{% value.RouteNames %}</td>
-            </tr>
+                {% domains := splitLines(value.DomainNames, ",") %}
+                {% if domains %}
+                    {% range i, d := domains %}
+                    <tr>
+                        <td class="tw:text-center">{% index + 1 %}</td>
+                        <td class="">{% value.ListenerName %}</td>
+                        <td class="">{% value.SocketAddress %}</td>
+                        <td class="">{% value.Protocol %}</td>
+                        <td class="">{% value.ListenerType %}</td>
+                        <td class="">{% d %}</td>
+                        <td class="">{% value.RouteNames %}</td>
+                    </tr>
+                    {% end %}
+                {%- else -%}
+                <tr>
+                    <td class="tw:text-center">{% index + 1 %}</td>
+                    <td class="">{% value.ListenerName %}</td>
+                    <td class="">{% value.SocketAddress %}</td>
+                    <td class="">{% value.Protocol %}</td>
+                    <td class="">{% value.ListenerType %}</td>
+                    <td class="">--</td>
+                    <td class="">{% value.RouteNames %}</td>
+                </tr>
+                {% end %}
             {% end %}
         </tbody>
     </table>
@@ -248,38 +265,52 @@
         {% end %}
     </div>
 
-    <table class="cp-table">
+    <div class="tw:overflow-x-auto tw:max-w-full">
+    <table class="cp-table tw:whitespace-nowrap">
         <thead class="">
             <tr>
                 <th class=" tw:w-8 tw:text-center">NO.</th>
                 <th class="">Listener Name</th>
                 <th class="">Listener Address</th>
-                <th class="">Cluster</th>
                 <th class="">Route Name</th>
+                <th class="">Domains</th>
+                <th class="">Cluster</th>
                 <th class="">Match</th>
-                <th class="">Rewrite</th>
+                <th class="">RegexRewrite</th>
+                <th class="">Substitution</th>
             </tr>
         </thead>
 
         <tbody>
         {% range index, router := routers %}
-            <tr>
+            {% range vhIndex, vh := router.VirtualHosts %}
+                <tr>
+                    <td class="tw:text-center tw:align-top">
+                        {% index + 1 %}
+                    </td>
 
-                <td class="tw:text-center tw:align-top">
-                    {% index + 1 %}
-                </td>
+                    <td class="tw:align-top">
+                        {% router.ListenerName %}
+                    </td>
 
-                <td class="tw:align-top">
-                    {% router.ListenerName %}
-                </td>
+                    <td class="tw:align-top">
+                        {% router.ListenerAddress %}
+                    </td>
 
-                <td class="tw:align-top">
-                    {% router.ListenerAddress %}
-                </td>
+                    <!-- Route Name -->
+                    <td class="tw:align-top">
+                        {% router.Name %}
+                    </td>
 
-                <!-- Cluster -->
-                <td class="tw:align-top">
-                    {% range vhIndex, vh := router.VirtualHosts %}
+                    <!-- Domain Name -->
+                    <td class="tw:align-top" %}">
+                        <span title='{% _join(vh.Domains, ",") %}' class="tw:inline-block tw:max-w-48 tw:overflow-hidden tw:text-ellipsis tw:whitespace-nowrap">
+                            {% _join(vh.Domains, ",") %}
+                        </span>
+                    </td>
+
+                    <!-- Cluster -->
+                    <td class="tw:align-top">
                         {% range rIndex, route := vh.Routes %}
                             {% if route.Route and route.Route.Cluster %}
                                 <span>{% route.Route.Cluster %}</span><br />
@@ -291,17 +322,10 @@
                                 <span>--</span><br />
                             {% end %}
                         {% end %}
-                    {% end %}
-                </td>
+                    </td>
 
-                <!-- Route Name -->
-                <td class="tw:align-top">
-                    {% router.Name %}
-                </td>
-
-                <!-- Match -->
-                <td class="tw:align-top">
-                    {% range vhIndex, vh := router.VirtualHosts %}
+                    <!-- Match -->
+                    <td class="tw:align-top">
                         {% range rIndex, route := vh.Routes %}
                             {% if route.Match.Prefix %}
                                 <span>{% route.Match.Prefix %}</span><br />
@@ -311,28 +335,35 @@
                                 <span>--</span><br />
                             {% end %}
                         {% end %}
-                    {% end %}
-                </td>
+                    </td>
 
-                <!-- Rewrite -->
-                <td class="tw:align-top">
-                    {% range vhIndex, vh := router.VirtualHosts %}
+                    <!-- RegexRewrite -->
+                    <td class="tw:align-top">
                         {% range rIndex, route := vh.Routes %}
-                            {% if route.Route && route.Route.PrefixRewrite %}
-                                <span>{% route.Route.PrefixRewrite %}</span><br />
-                            {% else if route.Route && route.Route.RegexRewrite %}
+                            {% if route.Route && route.Route.RegexRewrite %}
                                 <span>{% route.Route.RegexRewrite.Pattern.Regex %}</span><br />
                             {% else %}
                                 <span>--</span><br />
                             {% end %}
                         {% end %}
-                    {% end %}
-                </td>
+                    </td>
 
-            </tr>
+                    <!-- Substitution -->
+                    <td class="tw:align-top">
+                        {% range rIndex, route := vh.Routes %}
+                            {% if route.Route && route.Route.RegexRewrite %}
+                                <span>{% route.Route.RegexRewrite.Substitution %}</span><br />
+                            {% else %}
+                                <span>--</span><br />
+                            {% end %}
+                        {% end %}
+                    </td>
+                </tr>
+            {% end %}
         {% end %}
         </tbody>
     </table>
+    </div>
     {% end %}
 </div>
 {% end %}

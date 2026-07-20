@@ -9,6 +9,7 @@ INSERT INTO t_routes
     f_cluster_weight,
     f_protocol,
     f_host_write_literal,
+    f_route_index,
     f_route_config,
     f_created_at,
     f_last_updated_at
@@ -23,6 +24,7 @@ VALUES
     {{ sql_bind .cluster_weight $CTX }},
     {{ sql_bind .protocol $CTX }},
     {{ sql_bind .host_write_literal $CTX }},
+    {{ sql_bind .route_index $CTX }},
     {{ sql_bind .route_config $CTX }},
     {{ sql_bind .created_at $CTX }},
     {{ sql_bind .last_updated_at $CTX }}
@@ -35,6 +37,7 @@ ON DUPLICATE KEY UPDATE
     f_service_name          = VALUES(f_service_name),
     f_cluster_weight        = VALUES(f_cluster_weight),
     f_protocol              = VALUES(f_protocol),
+    f_route_index          = VALUES(f_route_index),
     f_route_config          = VALUES(f_route_config),
     f_last_updated_at       = VALUES(f_last_updated_at)
 ;

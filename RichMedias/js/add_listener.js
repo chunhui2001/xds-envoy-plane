@@ -1,3 +1,44 @@
+function showConfirm(message, anchorEl) {
+  return new Promise(function (resolve) {
+    var existing = document.querySelector('.confirm-popover');
+    if (existing) { existing.remove(); resolve(false); return; }
+
+    var pop = document.createElement('div');
+    pop.className = 'tw:z-[1050]';
+    pop.innerHTML =
+      '<div class="tw:absolute tw:-bottom-1 tw:left-1/2 tw:-translate-x-1/2 tw:w-2 tw:h-2 tw:bg-white tw:border-r tw:border-b tw:border-gray-300 tw:rotate-45"></div>' +
+      '<div class="tw:bg-white tw:border tw:border-gray-300 tw:rounded-md tw:px-3 tw:py-2 tw:shadow-md tw:flex tw:items-center tw:gap-2.5 tw:whitespace-nowrap">' +
+        '<span class="tw:text-xs tw:text-gray-700">' + message + '</span>' +
+        '<div class="tw:flex tw:gap-1">' +
+          '<button type="button" style="font-size: 12px;" class="tw:border-0 tw:rounded tw:px-2 tw:py-0.5 tw:text-sm tw:leading-3.5 tw:cursor-pointer tw:bg-zinc-400 tw:text-white tw:border-zinc-400 tw:transition-colors" data-action="cancel">取消</button>' +
+          '<button type="button" style="font-size: 12px;" class="tw:border-0 tw:rounded tw:px-2 tw:py-0.5 tw:text-sm tw:leading-3.5 tw:cursor-pointer tw:bg-emerald-500 tw:text-white hover:tw:bg-emerald-600 tw:transition-colors" data-action="ok">确定</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(pop);
+
+    var rect = anchorEl.getBoundingClientRect();
+    pop.style.position = 'absolute';
+    pop.style.left = (rect.left + rect.width / 2 - pop.offsetWidth / 2 + window.scrollX) + 'px';
+    pop.style.top = (rect.top - pop.offsetHeight - 8 + window.scrollY) + 'px';
+
+    function cleanup(result) {
+      pop.remove();
+      document.removeEventListener('mousedown', outsideClick);
+      resolve(result);
+    }
+
+    pop.querySelector('[data-action="ok"]').addEventListener('click', function () { cleanup(true); });
+    pop.querySelector('[data-action="cancel"]').addEventListener('click', function () { cleanup(false); });
+
+    function outsideClick(e) {
+      if (!pop.contains(e.target) && e.target !== anchorEl) cleanup(false);
+    }
+
+    setTimeout(function () { document.addEventListener('mousedown', outsideClick); }, 0);
+  });
+}
+
 const add_listener_validation = new JustValidateManager("#add_listener_form", {
     errorFieldCssClass: "is-invalid",
     errorLabelCssClass: "text-danger",
@@ -71,6 +112,54 @@ add_listener_validation.addField("#route_name", [
   },
 ], { errorsContainer: "#route_name_validate_container" });
 
+add_listener_validation.addField("#stream_idle_timeout", [
+  {
+    rule: 'required',
+    errorMessage: '* Stream Idle Timeout 不能为空',
+  },
+  {
+    rule: 'customRegexp',
+    value: /^\d+$/,
+    errorMessage: '* 必须是非负整数（0 = 使用默认值 300s）',
+  },
+], { errorsContainer: "#stream_idle_timeout_validate_container" });
+
+add_listener_validation.addField("#idle_timeout", [
+  {
+    rule: 'required',
+    errorMessage: '* Idle Timeout 不能为空',
+  },
+  {
+    rule: 'customRegexp',
+    value: /^\d+$/,
+    errorMessage: '* 必须是非负整数（0 = 使用默认值 300s）',
+  },
+], { errorsContainer: "#idle_timeout_validate_container" });
+
+add_listener_validation.addField("#max_concurrent_streams", [
+  {
+    rule: 'required',
+    errorMessage: '* Max Concurrent Streams 不能为空',
+  },
+  {
+    rule: 'customRegexp',
+    value: /^\d+$/,
+    errorMessage: '* 必须是非负整数（0 = 使用默认值 1000）',
+  },
+], { errorsContainer: "#max_concurrent_streams_validate_container" });
+
+add_listener_validation.addField("#per_connection_buffer_limit_bytes", [
+  {
+    rule: 'required',
+    errorMessage: '* Per-Connection Buffer 不能为空',
+  },
+  {
+    rule: 'customRegexp',
+    value: /^\d+$/,
+    errorMessage: '* 必须是非负整数（0 = 使用默认值 4MB）',
+  },
+], { errorsContainer: "#per_connection_buffer_limit_bytes_validate_container" });
+
 
 function add_tls_crt_file_validation() {
   add_listener_validation.addField(
@@ -104,6 +193,12 @@ function add_tls_key_file_validation() {
   );
 }
 
+function getListenerDomains() {
+  return Array.from($('.domain-tag')).map(function (tag) {
+    return tag.getAttribute('data-value');
+  });
+};
+
 $("#add_listener_form").on('submit', async (event) =>  {
   event.preventDefault();
 
@@ -119,10 +214,8 @@ $("#add_listener_form").on('submit', async (event) =>  {
   var _action=$(event.currentTarget).attr("action");
 
   if (value == "update") {
-    // 更新
-    if (!confirm("确定更新吗？")) {
-
-      return
+    if (!await showConfirm("确定更新吗？", submitter)) {
+      return;
     }
 
     _action = _action + "?listenerName=" + readQueryString("listenerName");
@@ -134,27 +227,59 @@ $("#add_listener_form").on('submit', async (event) =>  {
   formData.append("listener_port", parseInt($("#listener_port").val()));
   formData.append("protocol", $("#protocol").val());
   formData.append("route_name", $("#route_name").val());
+  formData.append("domain_names", getListenerDomains().toString());
+
+  if (window._getTlsFiles) {
+    var tlsFiles = window._getTlsFiles();
+
+    Object.keys(tlsFiles).forEach(function (domain) {
+      var pair = tlsFiles[domain];
+
+      // 已存在于数据库的回显项: 保留, 不重传
+      if (pair.cid) return;
+
+      if (pair.crt) formData.append("tls_crt[]", pair.crt);
+      if (pair.key) formData.append("tls_key[]", pair.key);
+    });
+  }
+
+  if (window._getDeletedTlsIds) {
+    var deletedIds = window._getDeletedTlsIds();
+    if (deletedIds && deletedIds.length) {
+      formData.append("tls_deleted_ids", deletedIds.join(","));
+    }
+  }
+
   formData.append("network_rbac_allow", $("#network_rbac_allow").val());
   formData.append("http_rbac_allow", $("#http_rbac_allow").val());
   formData.append("http_rbac_block_user_ip", $("#http_rbac_block_user_ip").val());
   formData.append("description", $("#description").val());
 
+  formData.append("stream_idle_timeout", parseInt($("#stream_idle_timeout").val()) || 0);
+  formData.append("idle_timeout", parseInt($("#idle_timeout").val()) || 0);
+  formData.append("max_concurrent_streams", parseInt($("#max_concurrent_streams").val()) || 0);
+  formData.append("per_connection_buffer_limit_bytes", parseInt($("#per_connection_buffer_limit_bytes").val()) || 0);
+
   axios({
     method: "POST",
     url: _action,
     data: formData,
-    // headers: { "Content-Type": "form-data"},
-    // headers: { "Content-Type": "application/json" },
   }).then((res) => {
     if (res.data.code != 200) {
-      alert("失败: " + res.data.msg)
+      showFlashError(res.data.msg || "操作失败");
 
       return;
     }
 
     window.location.href = getQueryString("listenerName", $("#listener_name").val());
   }).catch((err) => {
-    console.error("Error", err)
+    var msg = "请求失败";
+    if (err.response && err.response.data && err.response.data.msg) {
+      msg = err.response.data.msg;
+    } else if (err.message) {
+      msg = err.message;
+    }
+    showFlashError(msg);
   });
 });
 

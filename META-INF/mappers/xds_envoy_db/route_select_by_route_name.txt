@@ -13,4 +13,6 @@ on
 where
     a.f_tenant_id={{ sql_bind .tenant_id $CTX }} and
     a.f_route_name={{ sql_bind .route_name $CTX }}
+order by
+    f_route_index asc
 ;

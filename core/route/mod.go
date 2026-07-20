@@ -1,6 +1,8 @@
 package route
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,7 +22,97 @@ import (
 	"xds-envoy-plane/pkg/logx"
 )
 
-func NewRoute0(routeName string) *routepb.RouteConfiguration {
+func buildVirtualHosts(domains []string) []*routepb.VirtualHost {
+	if domains == nil {
+		return nil
+	}
+
+	vhosts := make([]*routepb.VirtualHost, 0, len(domains)+1)
+
+	for _, domain := range domains {
+		vhosts = append(
+			vhosts,
+			&routepb.VirtualHost{
+				Name:    domain,
+				Domains: []string{domain, domain + ":*"},
+				Routes: []*routepb.Route{
+					{
+						Match: &routepb.RouteMatch{
+							PathSpecifier: &routepb.RouteMatch_Prefix{
+								Prefix: "/",
+							},
+						},
+						Action: &routepb.Route_DirectResponse{
+							DirectResponse: &routepb.DirectResponseAction{
+								Status: 200,
+								Body: &corev3.DataSource{
+									Specifier: &corev3.DataSource_InlineString{
+										InlineString: fmt.Sprintf("HTTP %s\n", domain),
+									},
+								},
+							},
+						},
+						ResponseHeadersToAdd: []*corev3.HeaderValueOption{
+							{
+								Header: &corev3.HeaderValue{
+									Key:   "content-type",
+									Value: "text/plain; charset=UTF-8",
+								},
+							},
+						},
+					},
+				},
+			},
+		)
+	}
+
+	// 兜底: 未匹配域名返回 404
+	vhosts = append(
+		vhosts,
+		&routepb.VirtualHost{
+			Name:    "default",
+			Domains: []string{"*"},
+			Routes: []*routepb.Route{
+				{
+					Match: &routepb.RouteMatch{
+						PathSpecifier: &routepb.RouteMatch_Prefix{
+							Prefix: "/",
+						},
+					},
+					Action: &routepb.Route_DirectResponse{
+						DirectResponse: &routepb.DirectResponseAction{
+							Status: 404,
+							Body: &corev3.DataSource{
+								Specifier: &corev3.DataSource_InlineString{
+									InlineString: "unknown host\n",
+								},
+							},
+						},
+					},
+					ResponseHeadersToAdd: []*corev3.HeaderValueOption{
+						{
+							Header: &corev3.HeaderValue{
+								Key:   "content-type",
+								Value: "text/plain; charset=UTF-8",
+							},
+						},
+					},
+				},
+			},
+		},
+	)
+
+	return vhosts
+}
+
+func NewRoute0(routeName string, domains ...string) *routepb.RouteConfiguration {
+	if len(domains) != 0 {
+		return &routepb.RouteConfiguration{
+			Name:         routeName,
+			VirtualHosts: buildVirtualHosts(domains),
+		}
+	}
+
 	routes := make([]*routepb.Route, 0)
 
 	routes = append(
@@ -65,7 +157,7 @@ func NewRoute0(routeName string) *routepb.RouteConfiguration {
 					Status: 200,
 					Body: &corev3.DataSource{
 						Specifier: &corev3.DataSource_InlineString{
-							InlineString: "ok",
+							InlineString: "Yeah, your server running and kicked.",
 						},
 					},
 				},
@@ -160,6 +252,9 @@ func applyRouteHeaderMatch(route *routepb.Route, spec types.RouteSpec) {
 func applyRouteUpgrade(route *routepb.Route, spec types.RouteSpec) {
 	if spec.TimeoutSec > 0 {
 		route.GetRoute().Timeout = durationpb.New(time.Duration(spec.TimeoutSec) * time.Second)
+	} else {
+		// -1 表示禁用 timeout（0s），用于 SSE / WebSocket 等长连接
+		route.GetRoute().Timeout = durationpb.New(0)
 	}
 
 	switch spec.Protocol {
@@ -202,6 +297,19 @@ func applyRouteMatchRewrite(route *routepb.Route, spec types.RouteSpec, prefix s
 		}
 	}
 
+	if prefix != "/" && rewrite != "/" && rewrite != "" {
+		route.Match.PathSpecifier = &routepb.RouteMatch_Prefix{
+			Prefix: prefix,
+		}
+
+		route.GetRoute().RegexRewrite = &matcherv3.RegexMatchAndSubstitute{
+			Pattern: &matcherv3.RegexMatcher{
+				Regex: "^" + prefix + "(.*)",
+			},
+			Substitution: rewrite + "\\1",
+		}
+	}
+
 	if before, ok := strings.CutSuffix(prefix, "/*/"); ok {
 		route.Match.PathSpecifier = &routepb.RouteMatch_Prefix{
 			Prefix: before,
@@ -231,13 +339,39 @@ func applyHostRewrite(route *routepb.Route, spec types.RouteSpec) {
 	}
 }
 
+// 5xx,409,connect-failure,refused-stream
+// Envoy 的 retry_on 不支持直接写 HTTP 状态码（如 409）。
+// 要对特定状态码重试，需要用 retriable-status-codes 策略，并通过 retriable_status_codes 字段单独列出。
 func applyRouteRetryPolicy(route *routepb.Route, spec types.RouteSpec) {
 	if spec.RetryPolicy != "" {
-		route.GetRoute().RetryPolicy = &routepb.RetryPolicy{
-			RetryOn:       spec.RetryPolicy,
+		var statusCodes []uint32
+		var policyTokens []string
+
+		for token := range strings.SplitSeq(spec.RetryPolicy, ",") {
+			token = strings.TrimSpace(token)
+
+			if code, err := strconv.ParseUint(token, 10, 32); err == nil {
+				statusCodes = append(statusCodes, uint32(code))
+			} else {
+				policyTokens = append(policyTokens, token)
+			}
+		}
+
+		if len(statusCodes) > 0 {
+			policyTokens = append(policyTokens, "retriable-status-codes")
+		}
+
+		rp := &routepb.RetryPolicy{
+			RetryOn:       strings.Join(policyTokens, ","),
 			NumRetries:    &wrapperspb.UInt32Value{Value: 3},
 			PerTryTimeout: durationpb.New(5 * time.Second),
 		}
+
+		if len(statusCodes) > 0 {
+			rp.RetriableStatusCodes = statusCodes
+		}
+
+		route.GetRoute().RetryPolicy = rp
 	}
 
 	if spec.MirrorCluster != "" {
@@ -319,6 +453,8 @@ func newRoute(routeName string, spec types.RouteSpec) *routepb.Route {
 				// ClusterSpecifier: &routepb.RouteAction_Cluster{
 				// 	Cluster: spec.Cluster,
 				// },
+				// Envoy 在 timeout=0 时将请求视为流式/无限等待，不走重试逻辑，即使 retry_policy 配置正确也不会触发。
+				// Timeout: durationpb.New(0)，// 导致所有 HTTP 路由的 timeout 都是 0s。
 				ClusterSpecifier: &routepb.RouteAction_WeightedClusters{
 					WeightedClusters: &routepb.WeightedCluster{
 						Clusters: []*routepb.WeightedCluster_ClusterWeight{
@@ -332,14 +468,9 @@ func newRoute(routeName string, spec types.RouteSpec) *routepb.Route {
 									return wrapperspb.UInt32(weight)
 								}(spec.ClusterWeight),
 							},
-							// {
-							//     Name:   "chain-public",
-							//     Weight: wrapperspb.UInt32(0),
-							// },
 						},
 					},
 				},
-				Timeout: durationpb.New(0),
 			},
 		},
 	}
@@ -349,13 +480,13 @@ func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigu
 	routes := make([]*routepb.Route, 0)
 
 	for _, spec := range specs {
-		for prefix, rewrite := range spec.RouteMapping {
+		for _, rewrite := range spec.RouteMapping {
 			route := newRoute(routeName, spec)
 
-			applyMatchRewriteGrpc(route, spec, prefix)
+			applyMatchRewriteGrpc(route, spec, rewrite[0])
 			applyRouteHeaderMatch(route, spec)
 			applyRouteUpgrade(route, spec)
-			applyRouteMatchRewrite(route, spec, prefix, rewrite)
+			applyRouteMatchRewrite(route, spec, rewrite[0], rewrite[1])
 			applyHostRewrite(route, spec)
 			ApplyRateLimits(spec.ClusterName, route.GetRoute()) // 设计限流 key
 			applyRouteRetryPolicy(route, spec)
@@ -378,6 +509,54 @@ func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigu
 	}
 
 	logx.Infof("📡 Added Route: Name=%s, Size=%d, routes=%d", routeName, len(specs), len(routes))
+
+	return route
+}
+
+func NewRoute2(routeName string, specs map[string][]types.RouteSpec) *routepb.RouteConfiguration {
+	route := &routepb.RouteConfiguration{
+		Name:         routeName,
+		VirtualHosts: make([]*routepb.VirtualHost, 0),
+	}
+
+	for domainName, _spec := range specs {
+		routes := make([]*routepb.Route, 0)
+
+		for _, spec := range _spec {
+			for _, rewrite := range spec.RouteMapping {
+				route := newRoute(routeName, spec)
+
+				applyMatchRewriteGrpc(route, spec, rewrite[0])
+				applyRouteHeaderMatch(route, spec)
+				applyRouteUpgrade(route, spec)
+				applyRouteMatchRewrite(route, spec, rewrite[0], rewrite[1])
+				applyHostRewrite(route, spec)
+				ApplyRateLimits(spec.ClusterName, route.GetRoute()) // 设计限流 key
+				applyRouteRetryPolicy(route, spec)
+				applyRouteService(route, spec)
+				applyRouteFilter(route, spec)
+
+				routes = append(routes, route)
+			}
+		}
+
+		_domains := []string{"*"}
+
+		if domainName != "" && domainName != "*" {
+			_domains = []string{domainName, fmt.Sprintf("%s:*", domainName)}
+		}
+
+		route.VirtualHosts = append(
+			route.VirtualHosts,
+			&routepb.VirtualHost{
+				Name:    "default_vhost",
+				Domains: _domains,
+				Routes:  routes,
+			},
+		)
+
+		logx.Infof("📡 Added Route: RouteName=%s, DomainName=%s, Size=%d, routes=%d", routeName, domainName, len(specs), len(routes))
+	}
 
 	return route
 }

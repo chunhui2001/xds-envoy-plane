@@ -28,6 +28,7 @@ func NewGin() *server.Application {
 	store := cookie.NewStore([]byte("secret"))
 	r.Use(sessions.Sessions("mysession", store))
 	r.Use(static.Serve("/RichMedias", static.LocalFile(utils.Join(utils.RootDir(), "./RichMedias"), false)))
+	r.Use(middlewares.CSP())
 	r.Use(middlewares.AccessLog("/favicon.ico", "/static"))
 
 	r.Use(gin.CustomRecovery(func(c *gin.Context, err any) {

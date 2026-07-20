@@ -377,14 +377,17 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 	listeners := make([]entities.ListenerSpec, 0)
 	routes := make([]entities.RouteConfiguration, 0)
 
-	ff := func(listenersMap map[string]any) *entities.ListenerSpec {
+	ff := func(listenersMap map[string]any, listenerType string) *entities.ListenerSpec {
 		if l, ok := listenersMap["listener"].(map[string]any); ok {
+			protocol, domains := getListenerProtocols(l["name"].(string), l)
+
 			e := entities.ListenerSpec{
-				ListererType:  "static",
+				ListenerType:  listenerType,
 				ListenerName:  l["name"].(string),
 				SocketAddress: getListenerAddress(l),
 				RouteNames:    getListenerRouteConfig(l),
-				Protocol:      getListenerProtocols(l),
+				Protocol:      protocol,
+				DomainNames:   domains,
 			}
 
 			return &e
@@ -404,7 +407,7 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 			if raw, ok := configsMap["static_listeners"].([]any); ok {
 				for _, c := range raw {
 					if listenersMap, ok := c.(map[string]any); ok {
-						if e := ff(listenersMap); e != nil {
+						if e := ff(listenersMap, "static"); e != nil {
 							listeners = append(listeners, *e)
 						}
 					}
@@ -415,7 +418,7 @@ func QueryConfig(server string) ([]entities.ListenerSpec, []entities.RouteConfig
 				for _, c := range raw {
 					if listenersMap, ok := c.(map[string]any); ok {
 						if as, ok := listenersMap["active_state"].(map[string]any); ok {
-							if e := ff(as); e != nil {
+							if e := ff(as, "dynamic"); e != nil {
 								listeners = append(listeners, *e)
 							}
 						}
@@ -586,9 +589,11 @@ func getListenerRouteConfig(l map[string]any) string {
 	return routeName
 }
 
-func getListenerProtocols(l map[string]any) string {
+func getListenerProtocols(listenerName string, l map[string]any) (string, string) {
 	filterChainsAny := l["filter_chains"].([]any)
+
 	var protocols = make([]string, 0)
+	var domains = make([]string, 0)
 
 	for _, c := range filterChainsAny {
 		filterChainsMap, ok := c.(map[string]any)
@@ -612,6 +617,14 @@ func getListenerProtocols(l map[string]any) string {
 			continue
 		}
 
+		if server_names, ok := filter_chain_match["server_names"].([]any); ok {
+			for _, domain := range server_names {
+				domains = append(domains, domain.(string))
+			}
+		} else {
+			logx.Infof("getListenerProtocols: name=%s, names=%v", listenerName, filter_chain_match["server_names"])
+		}
+
 		if transport_protocol == "tls" {
 			protocols = append(protocols, "HTTPs")
 		}
@@ -632,7 +645,7 @@ func getListenerProtocols(l map[string]any) string {
 			_protocols = append(_protocols, "HTTPs")
 		}
 
-		return strings.Join(_protocols, "+")
+		return strings.Join(_protocols, "+"), strings.Join(domains, ",")
 	}
 
 	for _, c := range filterChainsAny {
@@ -666,10 +679,10 @@ func getListenerProtocols(l map[string]any) string {
 			}
 
 			if _name == "envoy.filters.network.http_connection_manager" {
-				return "HTTP"
+				return "HTTP", strings.Join(domains, ",")
 			}
 		}
 	}
 
-	return ""
+	return "", strings.Join(domains, ",")
 }

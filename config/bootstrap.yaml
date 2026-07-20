@@ -21,8 +21,6 @@ server:
   infura_proxy_port_internal: 19870
   infura_proxy_port_external: 19880
   infura_proxy_port_default: 19890
-  tls_cert_file: ./config/server.crt
-  tls_key_file: ./config/server.key
 
 redis:
   # redis_mode: "disable"
@@ -177,6 +175,7 @@ listeners:
     enable: false
   # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17611 rpc.Greeter/SayInfo
   # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17611 greeting.Greeter/SayInfo
+  # grpcurl -H "network: :::drogon41m" -plaintext 127.0.0.1:17611 greeting.Greeter/SayInfo
   - listener_name: listener_grpc
     tenant_id: tenant-0
     listener_port: 17611
@@ -219,7 +218,7 @@ listeners:
         sni: httpbin.org
         discover_type: dns
         protocol: HTTPs
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         routers:
           - prefix: "/get1"
@@ -232,7 +231,7 @@ listeners:
         discover_type: dns
         protocol: HTTPs
         insecure_skip_verify: false
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         routers:
           - prefix: "/get2"
@@ -266,7 +265,7 @@ listeners:
           path: "/info"
           log: "./logs/health.log"
           enable: true
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100
         routers:
@@ -299,7 +298,7 @@ listeners:
         host_name: ""
         discover_type: eds
         protocol: gRPC
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100
         routers:
@@ -337,7 +336,7 @@ listeners:
           path: "/info"
           log: "./logs/health.log"
           enable: true
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100
         routers:
@@ -367,7 +366,7 @@ listeners:
         host_name: ""
         discover_type: eds
         protocol: HTTP
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100
         routers:
@@ -403,7 +402,7 @@ listeners:
         port: 443
         discover_type: dns
         protocol: HTTPs
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100
         routers:

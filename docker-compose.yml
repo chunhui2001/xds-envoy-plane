@@ -13,8 +13,8 @@ networks:
 services:
   xds-envoy-plane:
     container_name: xds-envoy-plane
-    platform: linux/amd64
-    image: chunhui2001/ubuntu_25.10:golang_1.26
+    # platform: linux/amd64
+    image: chunhui2001/debian_13.10:go-1.26.5
     hostname: xds-envoy-plane
     restart: always
     extra_hosts:
@@ -35,6 +35,8 @@ services:
       - ${PWD}/META-INF:/app/xds-envoy-plane/META-INF:ro
       - ${PWD}/RichMedias:/app/xds-envoy-plane/RichMedias:ro
       - ${PWD}/dist/xds-envoy-plane-linux-amd64:/app/xds-envoy-plane/xds-envoy-plane-linux-amd64:ro
+      - ${PWD}/config/server.crt:/etc/envoy/certs/server.crt:ro
+      - ${PWD}/config/server.key:/etc/envoy/certs/server.key:ro
     networks:
       br0:
         ipv4_address: 172.16.197.218

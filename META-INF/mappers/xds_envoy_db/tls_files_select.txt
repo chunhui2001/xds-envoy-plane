@@ -1,0 +1,11 @@
+{{ $CTX := $.CTX }}
+
+select
+    *
+from
+    t_tls_files
+where
+    f_tenant_id={{ sql_bind .tenantID $CTX }}
+    and f_listener_name={{ sql_bind .listenerName $CTX }}
+    and f_route_name={{ sql_bind .routeName $CTX }}
+    ;

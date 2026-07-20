@@ -73,7 +73,7 @@ func (x *DeltaServer) AddRDsListener(tenantID string, _listener *conf.ListenerCo
 					}
 				} else {
 					for routeName, r := range updateRoutes {
-						if err := x.Session.GetNodes().UpdateRoute(nodeID, spec.RouteName, route.NewRoute1(routeName, r...)); err != nil {
+						if err := x.Session.GetNodes().UpdateRoute(nodeID, routeName, route.NewRoute1(routeName, r...)); err != nil {
 							logx.Errorf("Error=%+v", err)
 						}
 					}

@@ -51,17 +51,17 @@ stats_config:
         - prefix: "listener."
         - prefix: "server."
 
-layered_runtime:
-  layers:
-    - name: static-layer
-      static_layer:
-        envoy.reloadable_features.enable_new_dns_implementation: true
-    - name: rtds-layer
-      rtds_layer:
-        name: rtds-layer
-        rtds_config:
-          resource_api_version: V3
-          ads: {}
+# layered_runtime:
+#   layers:
+#     - name: static-layer
+#       static_layer:
+#         envoy.reloadable_features.enable_new_dns_implementation: true
+#     - name: rtds-layer
+#       rtds_layer:
+#         name: rtds-layer
+#         rtds_config:
+#           resource_api_version: V3
+#           ads: {}
 
 static_resources:
   listeners:

@@ -10,12 +10,54 @@
 .dropdown-menu {
     margin-top: -26px;
 }
+.domain-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: #e9ecef;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: #343a40;
+}
+.domain-tag-remove {
+    border: none;
+    background: none;
+    color: #6c757d;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0 2px;
+    cursor: pointer;
+}
+.domain-tag-remove:hover {
+    color: #dc3545;
+}
+.cp-text-validate {
+    padding-left: 2px;
+}
+.cp-text {
+    font-size: 0.78rem;
+    color: #6c757d;
+    line-height: 1.4;
+    margin-inline-end: auto;
+    padding-inline-start: 0;
+}
+details > summary .arrow {
+    display: inline-block;
+    transition: transform 0.15s ease;
+    transform: rotate(0deg);
+}
+details[open] > summary .arrow {
+    transform: rotate(90deg);
+}
 </style>
 {%end%}
 
 {%- block documentBody()%}
 <div class="tw:max-w-4xl tw:w-full tw:mx-auto">
-    <div class="flash_message">
+    <div class="flash_message tw:mt-8">
         {% if isset(__FLASH_MESSAGE) %}
         <div class="bd-callout">
           <p>
@@ -99,6 +141,148 @@
               <option {% if isset(currListener) && currListener.Protocol == "gRPC" %}selected{% end %}>gRPC</option>
               <option {% if isset(currListener) && currListener.Protocol == "gRPCs" %}selected{% end %}>gRPCs</option>
             </select>
+        </div>
+
+        <div class="tw:col-span-2 tw:space-y-1">
+            <details open class="tw:group tw:rounded tw:border tw:border-gray-300 tw:p-6 tw:bg-gray-50">
+                <summary class="cp-label tw:cursor-pointer tw:select-none tw:list-none tw:flex tw:items-center tw:gap-1">
+                    <span class="arrow">▶</span>
+                    高级设置
+                    <span class="tw:ml-2 tw:text-xs tw:font-normal tw:text-gray-500">超时 / 并发流 / 缓冲区，0 = 使用代码默认值</span>
+                </summary>
+                <div class="tw:mt-3 tw:space-y-4">
+                    <div class="tw:space-y-1">
+                        <label for="stream_idle_timeout" class="cp-label">Stream Idle Timeout (秒)</label>
+                        <input id="stream_idle_timeout" name="stream_idle_timeout" type="text" min="0" class="cp-input"
+                            data-count="true"
+                            data-max="10"
+                            autocomplete="off"
+                            value="{% if isset(currListener) %}{% currListener.StreamIdleTimeout %}{% else %}300{% end %}"
+                            aria-describedby="stream_idle_timeout-counter"
+                            placeholder="请输入 Stream Idle Timeout, 默认 300" />
+
+                        <div class="cp-text-validate">
+                            <div id="stream_idle_timeout_validate_container" class="cp-text-error"></div>
+                            <div id="stream_idle_timeout_field_hint" class="cp-text tw:mt-1">
+                                <div class="tw:space-y-1.5 tw:text-left tw:leading-relaxed">
+                                    <div><span class="tw:font-semibold tw:text-gray-700">作用：</span>单个请求/流内，两个 HTTP 数据帧之间允许的最大空闲间隔（秒）。超过该间隔没有数据传输，Envoy 会断开这条流。对应 HCM 的 StreamIdleTimeout。它不限制请求总时长（总时长是 RequestTimeout，当前固定为 0=禁用），只约束"帧间是否一直有数据"。</div>
+                                    <div><span class="tw:font-semibold tw:text-gray-700">副作用：</span>
+                                        调太小, 慢速、暂停后恢复的请求（长上传、耗时 API）会被中途截断，返回流重置（如 UF）。
+                                        调太大, 挂起又无响应的流长期不被回收，长跑下连接与 FD 单调增长，可能撞系统 ulimit 上限，出现偶发异常。
+                                    </div>
+                                    <div><span class="tw:font-semibold tw:text-gray-700">配置指南：</span>0 = 默认 <b>300s</b>。常规 Web API / 短请求保持默认即可；大文件慢速上传、移动弱网、断点续传场景建议调大（如 1800s 起），避免极慢链路被断开（约每秒不足 300KB 的传输才会触达 300s）。注意客户端侧仍应自带超时，此参数只管 Envoy 侧。</div>
+                                </div>
+                            </div>
+                            <div id="stream_idle_timeout-counter" class="char-counter ok" style="min-width: 40px;text-align: right;" aria-live="polite">0/10</div>
+                        </div>
+                    </div>
+                    <div class="tw:space-y-1">
+                        <label for="idle_timeout" class="cp-label">Idle Timeout (秒)</label>
+                        <input id="idle_timeout" name="idle_timeout" type="text" min="0" class="cp-input"
+                            data-count="true"
+                            data-max="10"
+                            autocomplete="off"
+                            value="{% if isset(currListener) %}{% currListener.IdleTimeout %}{% else %}300{% end %}"
+                            aria-describedby="idle_timeout-counter"
+                            placeholder="请输入 Idle Timeout, 默认 300" />
+
+                        <div class="cp-text-validate">
+                            <div id="idle_timeout_validate_container" class="cp-text-error"></div>
+                            <div id="idle_timeout_field_hint" class="cp-text tw:mt-1">
+                                <div class="tw:space-y-1.5 tw:text-left tw:leading-relaxed">
+                                    <div><span class="tw:font-semibold tw:text-gray-700">作用：</span>TCP 连接级空闲超时（秒）。当一条连接上完全没有活跃的请求/流的时间超过该值时，Envoy 会回收这条连接。对应 CommonHttpProtocolOptions.IdleTimeout。它只在连接无任何活跃流时触发；连接上有请求在传输就不会触发，因此大文件上传不受此参数影响。</div>
+                                    <div><span class="tw:font-semibold tw:text-gray-700">副作用：</span>
+                                        调太小, 闲置的连接被过早回收，链接复用在低请求密度/轮询场景下频繁重建，徒增握手开销。
+                                        调太大, 僵尸 / 半开连接堆积，占用文件描述符与内存；这是历史上长跑压测的隐患点。
+                                    </div>
+                                    <div><span class="tw:font-semibold tw:text-gray-700">配置指南：</span>0 = 默认 <b>300s</b>。一般服务保持默认即可；若有大量低频轮询 / 短连接业务，可适当调大以减少重连；若发现连接数、FD 持续增长，则应减小。</div>
+                                </div>
+                            </div>
+                            <div id="idle_timeout-counter" class="char-counter ok" style="min-width: 40px;text-align: right;" aria-live="polite">0/10</div>
+                        </div>
+                    </div>
+                    <div class="tw:space-y-1">
+                        <label for="max_concurrent_streams" class="cp-label">Max Concurrent Streams</label>
+                        <input id="max_concurrent_streams" name="max_concurrent_streams" type="text" min="0" class="cp-input"
+                            data-count="true"
+                            data-max="10"
+                            autocomplete="off"
+                            value="{% if isset(currListener) %}{% currListener.MaxConcurrentStreams %}{% else %}1000{% end %}"
+                            aria-describedby="max_concurrent_streams-counter"
+                            placeholder="请输入 Max Concurrent Streams, 默认 1000" />
+
+                        <div class="cp-text-validate">
+                            <div id="max_concurrent_streams_validate_container" class="cp-text-error"></div>
+                            <div id="max_concurrent_streams_field_hint" class="cp-text tw:mt-1">
+                                <div class="tw:space-y-1.5 tw:text-left tw:leading-relaxed">
+                                    <div><span class="tw:font-semibold tw:text-gray-700">作用：</span>单条 HTTP/2 或 gRPC 连接上允许同时存在的最大并发流数（即一条连接里最多能同时"在途"多少个请求）。对应 Http2ProtocolOptions.MaxConcurrentStreams。</div>
+                                    <div><span class="tw:font-semibold tw:text-gray-700">副作用：</span>
+                                        调太小, 超出的新请求会在客户端排队而不是报错，此时 QPS 不再上涨但延迟暴涨，极易被误判为"Envoy 慢"。这是 gRPC 压测的典型"假瓶颈"。
+                                        调太大, 单条连接负载过高，可能对上游瞬时施加过大并发压力，也影响各请求的公平调度。
+                                    </div>
+                                    <div><span class="tw:font-semibold tw:text-gray-700">配置指南：</span>0 = 默认 <b>1000</b>。gRPC 高并发压测时，需按"所需连接数 = 目标并发 ÷ 该值"设计客户端连接数，否则仍会撞上限排队。仅当客户端使用少量长连接打高并发时，才需要谨慎调大。</div>
+                                </div>
+                            </div>
+                            <div id="max_concurrent_streams-counter" class="char-counter ok" style="min-width: 40px;text-align: right;" aria-live="polite">0/10</div>
+                        </div>
+                    </div>
+                    <div class="tw:space-y-1">
+                        <label for="per_connection_buffer_limit_bytes" class="cp-label">Per-Connection Buffer (字节)</label>
+                        <input id="per_connection_buffer_limit_bytes" name="per_connection_buffer_limit_bytes" type="text" min="0" class="cp-input"
+                            data-count="true"
+                            data-max="15"
+                            autocomplete="off"
+                            value="{% if isset(currListener) %}{% currListener.PerConnectionBufferLimitBytes %}{% else %}4194304{% end %}"
+                            aria-describedby="per_connection_buffer_limit_bytes-counter"
+                            placeholder="请输入 Per-Connection Buffer, 默认 4194304 (4MB)" />
+
+                        <div class="cp-text-validate">
+                            <div id="per_connection_buffer_limit_bytes_validate_container" class="cp-text-error"></div>
+                            <div id="per_connection_buffer_limit_bytes_field_hint" class="cp-text tw:mt-1">
+                                <div class="tw:space-y-1.5 tw:text-left tw:leading-relaxed">
+                                    <div><span class="tw:font-semibold tw:text-gray-700">作用：</span>单个下游 TCP 连接的内部读写缓冲区上限（字节）。决定 Envoy 在单条连接上能缓存请求/响应的能力，用于防止超大 Header/Body 或慢速读取把进程内存吃爆。对应 Listener 的 PerConnectionBufferLimitBytes。它不直接限制上传文件大小，也不是请求体上限，别用它来"限制上传"。</div>
+                                    <div><span class="tw:font-semibold tw:text-gray-700">副作用：</span>
+                                        调太小, 影响"下游快、上游慢"时的背压行为，大文件 / 大响应转发可能卡顿甚至断流，上传/下载不畅。
+                                        调太大, 每个连接单独计数，并发连接多时内存占用随连接数线性增长，还弱化了对恶意大包/慢读攻击的防护。
+                                    </div>
+                                    <div><span class="tw:font-semibold tw:text-gray-700">配置指南：</span>0 = 默认 <b>4194304（4MB）</b>。常规 API 保持默认即可；若频繁大文件上传/下载、出现下游背压导致的卡顿，可适当调大（如 8–16MB）；同时需留意并发连接数 × 该值对应的内存成本。</div>
+                                </div>
+                            </div>
+                            <div id="per_connection_buffer_limit_bytes-counter" class="char-counter ok" style="min-width: 40px;text-align: right;" aria-live="polite">0/15</div>
+                        </div>
+                    </div>
+                </div>
+            </details>
+        </div>
+
+        <div class="tw:space-y-1 tw:col-span-2">
+            <label for="listener_domains_input" class="cp-label">域名</label>
+            <div id="listener_domains_container" class="cp-input tw:flex tw:flex-wrap tw:items-center tw:gap-1 tw:cursor-text tw:min-h-9.5 tw:h-auto tw:py-1 tw:px-2
+                                                       tw:has-focus:bg-sky-50">
+                {% if isset(currListener) && currListener.DomainNames != "" %}
+                    {% domains := splitLines(currListener.DomainNames, ",") %}
+                    {% range _, d := domains %}
+                        <span class="domain-tag" data-value="{% d %}">{% d %}<button type="button" class="domain-tag-remove">&times;</button></span>
+                    {% end %}
+                {% end %}
+                <input id="listener_domains_input" type="text" class="tw:border-0 tw:outline-none tw:flex-1 tw:min-w-40 tw:bg-transparent tw:p-0 tw:px-1" placeholder="输入域名后按回车添加" autocomplete="off" />
+            </div>
+            <div class="cp-text-validate">
+                <div id="listener_domains_validate_container" class="cp-text-error"></div>
+                <div id="listener_domains-counter" class="char-counter ok" aria-live="polite">0/65</div>
+            </div>
+        </div>
+
+        <div class="tw:space-y-2 tw:col-span-2" id="tls_upload_section">
+            <label class="cp-label">TLS 证书文件（批量上传）</label>
+            <div id="tls_file_list" class="tw:hidden tw:space-y-2"></div>
+            <div id="tls_dropzone" class="tw:border-2 tw:border-dashed tw:border-gray-300 tw:rounded tw:p-6 tw:text-center tw:cursor-pointer tw:transition-colors hover:tw:border-blue-400 hover:tw:bg-blue-50">
+                <div class="tw:text-gray-500 tw:text-sm">
+                    <i class="bi bi-cloud-arrow-up tw:text-2xl tw:block tw:mb-1"></i>
+                    拖拽 .crt / .key 文件到此处，或 <span class="tw:text-blue-500 tw:underline">点击选择文件</span>
+                </div>
+                <input id="tls_file_input" type="file" multiple accept=".crt,.key,.pem" class="tw:hidden" />
+            </div>
         </div>
 
         <!--<div class="tw:space-y-1 tls-crt" style='{% if (isset(currListener) && (currListener.Protocol == "HTTP" || currListener.Protocol == "gRPC")) || not isset(currListener) %}display: none;{% end %}'>
@@ -232,8 +416,471 @@
 {%end%}
 
 {% block scriptBlock() %}
+<script type="text/template" id="__tls_card_tmpl">
+<div class="tw:rounded-t-lg tw:rounded-b-none tw:text-sm tw:overflow-hidden tw:border {{#if expired}}tw:border-red-200{{else}}tw:border-gray-200{{/if}}" data-cid="{{ cid }}" data-domain="{{ domain }}">
+  <div class="tw:flex tw:items-center tw:justify-between tw:px-4 tw:py-2.5 {{#if expired}}tw:bg-red-50{{else}}{{#if complete}}tw:bg-emerald-50{{else}}tw:bg-amber-50{{/if}}{{/if}} tw:border-b tw:border-gray-200">
+    <div class="tw:flex tw:items-center tw:gap-2">
+      <i class="bi bi-shield-lock {{#if deleted}}tw:text-gray-400{{else}}{{#if expired}}tw:text-red-500{{else}}tw:text-emerald-600{{/if}}{{/if}} tw:text-base"></i>
+      <span class="tw:font-semibold {{#if deleted}}tw:text-gray-400{{else}}tw:text-gray-900{{/if}}">{{ displayDomain }}</span>
+    </div>
+    <div class="tw:flex tw:items-center tw:gap-2">
+      {{#if deleted}}
+      <i class="bi bi-trash tw:text-gray-400 tw:text-base"></i>
+      {{else}}
+      {{#isEqual role "ca"}}<span class="tw:text-xs tw:font-medium tw:bg-purple-100 tw:text-purple-700 tw:px-2 tw:py-0.5 tw:rounded-full">CA</span>{{/isEqual}}
+      {{#isEqual role "mtls-ca"}}<span class="tw:text-xs tw:font-medium tw:bg-purple-100 tw:text-purple-700 tw:px-2 tw:py-0.5 tw:rounded-full">mTLS-CA</span>{{/isEqual}}
+      {{#isEqual role "server"}}<span class="tw:text-xs tw:font-medium tw:bg-orange-100 tw:text-orange-700 tw:px-2 tw:py-0.5 tw:rounded-full">Server</span>{{/isEqual}}
+      {{#isEqual role "client"}}<span class="tw:text-xs tw:font-medium tw:bg-blue-100 tw:text-blue-700 tw:px-2 tw:py-0.5 tw:rounded-full">mTLS-Client</span>{{/isEqual}}
+      {{#if isWildcard}}<span class="tw:text-xs tw:font-medium tw:bg-indigo-100 tw:text-indigo-700 tw:px-2 tw:py-0.5 tw:rounded-full">Wildcard</span>{{/if}}
+      {{#if expired}}<span class="tw:text-xs tw:font-medium tw:bg-red-100 tw:text-red-700 tw:px-2 tw:py-0.5 tw:rounded-full">Expired</span>{{/if}}
+      {{#if complete}}<span class="tw:text-xs tw:font-medium tw:bg-emerald-100 tw:text-emerald-700 tw:px-2 tw:py-0.5 tw:rounded-full">Ready</span>{{else}}<span class="tw:text-xs tw:font-medium tw:bg-amber-100 tw:text-amber-700 tw:px-2 tw:py-0.5 tw:rounded-full">Incomplete</span>{{/if}}
+      {{/if}}
+      <button type="button" class="tw:text-gray-400 hover:tw:text-red-500 tw:transition-colors" data-domain="{{ domain }}" data-cid="{{ cid }}">{{#if deleted}}<i class="bi bi-arrow-counterclockwise" title="恢复"></i>{{else}}<i class="bi bi-x-lg" title="删除"></i>{{/if}}</button>
+    </div>
+  </div>
+  <div class="tw:px-4 tw:py-3 tw:space-y-2 tw:bg-white {{#if deleted}}tw:line-through{{/if}}">
+    <div class="tw:flex tw:items-center tw:gap-4">
+      <div class="tw:flex tw:items-center tw:gap-1.5">
+        <i class="bi bi-file-earmark-text tw:text-gray-400"></i>
+        {{#if crtName}}<span class="tw:text-gray-700">{{ crtName }}</span>{{else}}<span class="tw:text-gray-400 tw:italic">证书未上传</span>{{/if}}
+      </div>
+      {{#if needsKey}}<div class="tw:flex tw:items-center tw:gap-1.5">
+        <i class="bi bi-key tw:text-gray-400"></i>
+        {{#if keyName}}<span class="tw:text-gray-700">{{ keyName }}</span>{{else}}<span class="tw:text-gray-400 tw:italic">私钥未上传</span>{{/if}}
+      </div>{{/if}}
+    </div>
+    {{#if hasInfo}}
+    <div class="tw:border-t tw:border-gray-100"></div>
+    <table class="tw:w-full">
+      <tr><td class="tw:text-gray-400 tw:font-medium tw:py-0.5 tw:pr-4 tw:whitespace-nowrap tw:align-top">主体 Subject</td><td class="tw:text-gray-800 tw:py-0.5">{{ subject }}</td></tr>
+      <tr><td class="tw:text-gray-400 tw:font-medium tw:py-0.5 tw:pr-4 tw:whitespace-nowrap tw:align-top">颁发者 Issuer</td><td class="tw:text-gray-800 tw:py-0.5">{{ issuer }}</td></tr>
+      <tr><td class="tw:text-gray-400 tw:font-medium tw:py-0.5 tw:pr-4 tw:whitespace-nowrap tw:align-top">有效期 Valid</td><td class="tw:text-gray-800 tw:py-0.5">{{ notBefore }} &mdash; <span class="{{#if expired}}tw:text-red-600 tw:font-semibold{{/if}}">{{ notAfter }}</span></td></tr>
+      <tr><td class="tw:text-gray-400 tw:font-medium tw:py-0.5 tw:pr-4 tw:whitespace-nowrap tw:align-top">算法 Algorithm</td><td class="tw:text-gray-800 tw:py-0.5">{{ algorithm }}</td></tr>
+      <tr><td class="tw:text-gray-400 tw:font-medium tw:py-0.5 tw:pr-4 tw:whitespace-nowrap tw:align-top">序列号 Serial</td><td class="tw:text-gray-600 tw:font-mono tw:text-xs tw:py-0.5">{{ serial }}</td></tr>
+      {{#if eku}}<tr><td class="tw:text-gray-400 tw:font-medium tw:py-0.5 tw:pr-4 tw:whitespace-nowrap tw:align-top">密钥用途 EKU</td><td class="tw:text-gray-800 tw:py-0.5">{{#each eku}}<code class="tw:bg-gray-100 tw:text-gray-700 tw:px-1.5 tw:py-0.5 tw:rounded tw:text-xs">{{this}}</code> {{/each}}</td></tr>{{/if}}
+      {{#if spiffeIds}}<tr><td class="tw:text-gray-400 tw:font-medium tw:py-0.5 tw:pr-4 tw:whitespace-nowrap tw:align-top">SPIFFE 身份</td><td class="tw:text-gray-800 tw:py-0.5">{{#each spiffeIds}}<code class="tw:bg-violet-100 tw:text-violet-700 tw:px-1.5 tw:py-0.5 tw:rounded tw:text-xs tw:font-mono">{{this}}</code> {{/each}}</td></tr>{{/if}}
+      {{#if san}}<tr><td class="tw:text-gray-400 tw:font-medium tw:py-0.5 tw:pr-4 tw:whitespace-nowrap tw:align-top">备用名 SAN</td><td class="tw:text-gray-800 tw:py-0.5">{{#each san}}<code class="{{cls}} tw:px-1.5 tw:py-0.5 tw:rounded tw:text-xs tw:font-mono">{{type}}:{{value}}</code> {{/each}}</td></tr>{{/if}}
+    </table>
+    {{/if}}
+  </div>
+</div>
+</script>
+
+<script type="text/javascript" src="/RichMedias/components/pem-parser.js?v={% now %}"></script>
 <script type="text/javascript" src="/RichMedias/js/add_listener.js?v={% now %}"></script>
+
 <script type="text/javascript">
+  const _existingTlsFiles = [
+  {%- len := len(tlsFiles) -%}
+  {%- range i, v := tlsFiles %}
+    {
+      id: {% v.ID %},
+      domain: "{% v.Domain %}",
+      classifyRole: "{% v.ClassifyRole %}",
+      eku: {% _json(v.EKU) | unsafe %},
+      spiffeIds: {% _json(v.SpiffeIDs) | unsafe %},
+      sans: {% _json(v.SANs) | unsafe %},
+      crtFilename: "{% v.CrtFilename %}",
+      keyFilename: "{% v.KeyFilename %}",
+      caFilename: "{% v.CaFilename %}",
+      crtPlain: {% _json(v.CrtPlain) | unsafe %},
+      keyPlain: {% _json(v.KeyPlain) | unsafe %},
+      caPlain: {% _json(v.CaPlain) | unsafe %}
+    }
+    {%- if (i + 1) != len -%}
+      ,
+    {%- end -%}
+  {%- end %}
+  ];
+
+  (function () {
+    const container = document.getElementById('listener_domains_container');
+    const input = document.getElementById('listener_domains_input');
+    const counterEl = document.getElementById('listener_domains-counter');
+    const max = 65;
+
+    $(".domain-tag").on("click", function () {
+      this.remove();
+    });
+
+    container.addEventListener('click', function () {
+      input.focus();
+    });
+
+    function updateCounter() {
+      const len = Array.from(input.value || '').length;
+      counterEl.textContent = len + '/' + max;
+      counterEl.classList.remove('ok', 'warn', 'exceed');
+      counterEl.classList.add(len > max ? 'exceed' : 'ok');
+    }
+
+    function addTag(value) {
+      value = value.trim();
+
+      if (!value) return;
+
+      if (container.querySelector('.domain-tag[data-value="' + CSS.escape(value) + '"]')) return;
+      const tag = document.createElement('span');
+
+      tag.className = 'domain-tag';
+      tag.setAttribute('data-value', value);
+      tag.textContent = value;
+
+      const btn = document.createElement('button');
+
+      btn.type = 'button';
+      btn.className = 'domain-tag-remove';
+      btn.innerHTML = '&times;';
+
+      btn.addEventListener('click', function () {
+        debugger
+        tag.remove();
+      });
+
+      tag.appendChild(btn);
+      container.insertBefore(tag, input);
+    }
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === 'Tab' || e.key === ',') {
+        e.preventDefault();
+        addTag(input.value);
+        input.value = '';
+        updateCounter();
+      }
+      if (e.key === 'Backspace' && input.value === '') {
+        const tags = container.querySelectorAll('.domain-tag');
+        if (tags.length > 0) {
+          tags[tags.length - 1].remove();
+        }
+      }
+    });
+
+    input.addEventListener('blur', function () {
+      if (input.value.trim()) {
+        addTag(input.value);
+        input.value = '';
+        updateCounter();
+      }
+    });
+
+    input.addEventListener('input', updateCounter);
+    input.addEventListener('paste', function () {
+      setTimeout(function () {
+        const parts = input.value.split(/[,\s]+/);
+        if (parts.length > 1) {
+          parts.forEach(function (p) { addTag(p); });
+          input.value = '';
+          updateCounter();
+        }
+      }, 0);
+    });
+
+    updateCounter();
+
+  })();
+
+  (function () {
+    const dropzone = document.getElementById('tls_dropzone');
+    const fileInput = document.getElementById('tls_file_input');
+    const fileList = document.getElementById('tls_file_list');
+    const tbody = document.getElementById('tls_file_tbody');
+    const tlsFiles = {};
+    const deletedTlsIds = [];
+
+    function loadExisting() {
+      var existing = _existingTlsFiles || [];
+      if (!existing.length) return;
+
+      existing.forEach(function (rec) {
+        var domain = rec.domain || '';
+        if (!domain) return;
+
+        var isCa = rec.classifyRole === 'ca' || rec.classifyRole === 'mtls-ca';
+        var pem = isCa ? (rec.caPlain || '') : (rec.crtPlain || '');
+        var info = pem ? parsePemCert(pem) : null;
+
+        // 回显以后端 DB 里的权威字段覆盖 parsePemCert 的本地推断。
+        if (info) {
+          if (rec.classifyRole) {
+            info.role = rec.classifyRole;
+            info.isCA = rec.classifyRole === 'ca' || rec.classifyRole === 'mtls-ca';
+          }
+          if (rec.eku) {
+            info.eku = rec.eku.split(',').filter(function (x) { return x !== ''; });
+          }
+          if (rec.spiffeIds) {
+            info.spiffeIds = rec.spiffeIds.split(',').filter(function (x) { return x !== ''; });
+          }
+          if (rec.sans) {
+            info.san = rec.sans.split(',').filter(function (x) { return x !== ''; }).map(function (s) {
+              var idx = s.indexOf(':');
+              if (idx <= 0) return { type: 'DNS', value: s };
+              return { type: s.slice(0, idx), value: s.slice(idx + 1) };
+            });
+          }
+        }
+
+        // 用与上传一致的 certKeyOfInfo 算 key, 确保回显后重新上传同一证书能正确覆盖。
+        domain = certKeyOfInfo(info, domain) || domain;
+
+        if (tlsFiles[domain]) return;
+
+        var baseName = (rec.crtFilename || rec.caFilename || '').replace(/\.[^.]+$/, '');
+
+        tlsFiles[domain] = {
+          crt: null,
+          key: null,
+          certInfo: info,
+          baseName: baseName,
+          crtName: rec.crtFilename || '',
+          keyName: rec.keyFilename || '',
+          caName: rec.caFilename || '',
+          crtPlain: rec.crtPlain || '',
+          keyPlain: rec.keyPlain || '',
+          caPlain: rec.caPlain || '',
+          cid: rec.id
+        };
+      });
+
+      if (Object.keys(tlsFiles).length) renderFileList();
+    }
+
+    dropzone.addEventListener('click', function () {
+      fileInput.click();
+    });
+
+    dropzone.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      dropzone.classList.add('tw:border-blue-400', 'tw:bg-blue-50');
+    });
+
+    dropzone.addEventListener('dragleave', function () {
+      dropzone.classList.remove('tw:border-blue-400', 'tw:bg-blue-50');
+    });
+
+    dropzone.addEventListener('drop', function (e) {
+      e.preventDefault();
+      dropzone.classList.remove('tw:border-blue-400', 'tw:bg-blue-50');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    fileInput.addEventListener('change', function () {
+      handleFiles(fileInput.files);
+      fileInput.value = '';
+    });
+
+    function handleFiles(files) {
+      var toRead = [];
+      for (var i = 0; i < files.length; i++) {
+        toRead.push(files[i]);
+      }
+
+      var certs = [];
+      var keys = [];
+      var done = 0;
+
+      toRead.forEach(function (file) {
+        var reader = new FileReader();
+
+        reader.onload = function (e) {
+          var content = e.target.result;
+
+          if (content.indexOf('-----BEGIN CERTIFICATE-----') !== -1) {
+            var info = parsePemCert(content);
+            certs.push({ file: file, content: content, info: info });
+          } else if (content.indexOf('-----BEGIN PRIVATE KEY-----') !== -1 ||
+                     content.indexOf('-----BEGIN RSA PRIVATE KEY-----') !== -1 ||
+                     content.indexOf('-----BEGIN EC PRIVATE KEY-----') !== -1) {
+            keys.push({ file: file, content: content });
+          }
+
+          done++;
+
+          if (done === toRead.length) matchAndStore(certs, keys);
+        };
+
+        reader.readAsText(file);
+      });
+    }
+
+    function certKeyOfInfo(info, fallbackName) {
+      if (!info) return fallbackName || '';
+      if (info.role === 'ca') return 'ca::' + info.subject;
+      if (info.role === 'mtls-ca') return 'mtls-ca::' + info.subject;
+      if (info.role === 'client' && info.spiffeIds && info.spiffeIds.length) return 'spiffe::' + info.spiffeIds[0];
+      if (info.role === 'server' && info.san && info.san.length) return 'server::' + info.san[0].value;
+      return info.subject || fallbackName || '';
+    }
+
+    function certKeyOf(cert) {
+      return certKeyOfInfo(cert.info, cert.file.name.replace(/\.[^.]+$/, ''));
+    }
+
+    function matchAndStore(certs, keys) {
+      certs.forEach(function (cert) {
+        var domain = certKeyOf(cert);
+
+        if (!tlsFiles[domain]) {
+          tlsFiles[domain] = { crt: null, key: null, certInfo: null, baseName: cert.file.name.replace(/\.[^.]+$/, '') };
+        }
+
+        // 重新上传证书覆盖已有项时, 清掉 DB 标记: 让新证书走新上传提交路径(后端靠 upsert 覆盖旧行)。
+        // 已标记删除的, 同时从 deletedTlsIds 撤销。
+        var pair = tlsFiles[domain];
+        if (pair.cid) {
+          if (pair.deleted) {
+            var idx = deletedTlsIds.indexOf(pair.cid);
+            if (idx >= 0) deletedTlsIds.splice(idx, 1);
+          }
+          pair.cid = null;
+          pair.deleted = false;
+        }
+
+        pair.crt = cert.file;
+        pair.certInfo = cert.info;
+        pair.baseName = cert.file.name.replace(/\.[^.]+$/, '');
+      });
+
+      keys.forEach(function (key) {
+        var baseName = key.file.name.replace(/\.[^.]+$/, '');
+        var matchedDomain = null;
+        var domains = Object.keys(tlsFiles);
+
+        for (var i = 0; i < domains.length; i++) {
+          if (tlsFiles[domains[i]].baseName === baseName) {
+            matchedDomain = domains[i];
+            break;
+          }
+        }
+
+        if (matchedDomain) {
+          tlsFiles[matchedDomain].key = key.file;
+        } else {
+          if (!tlsFiles[baseName]) {
+            tlsFiles[baseName] = { crt: null, key: null, certInfo: null, baseName: baseName };
+          }
+          tlsFiles[baseName].key = key.file;
+        }
+      });
+
+      renderFileList();
+    }
+
+    function formatDate(d) {
+      if (!d) return '-';
+
+      return d.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
+           + ' ' + d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderFileList() {
+      var domains = Object.keys(tlsFiles);
+
+      if (domains.length === 0) {
+        fileList.classList.add('tw:hidden');
+
+        return;
+      }
+
+      fileList.classList.remove('tw:hidden');
+      fileList.innerHTML = '';
+
+      domains.forEach(function (domain) {
+        var pair = tlsFiles[domain];
+        var hasCrt = pair.crt !== null || !!(pair.crtPlain);
+        var hasKey = pair.key !== null || !!(pair.keyPlain);
+        var info = pair.certInfo;
+        var isCA = info && info.isCA;
+        var needsKey = !isCA;
+        var complete = hasCrt && (!needsKey || hasKey);
+        // CA 行: caPlain 有值即完整
+        if (!complete && isCA && pair.caPlain) complete = true;
+        var now = new Date();
+        var expired = info && info.notAfter < now;
+
+        var san = [];
+        if (info && info.san && info.san.length) {
+          san = info.san.map(function (s) {
+            var cls = 'tw:bg-gray-100 tw:text-gray-700';
+            if (s.type === 'URI' && s.value.indexOf('spiffe://') === 0) { cls = 'tw:bg-violet-100 tw:text-violet-700'; }
+            else if (s.type === 'DNS') { cls = 'tw:bg-blue-50 tw:text-blue-700'; }
+            else if (s.type === 'IP') { cls = 'tw:bg-amber-50 tw:text-amber-700'; }
+            return { type: s.type, value: s.value, cls: cls };
+          });
+        }
+
+        var displayDomain = domain;
+        if (info && (info.role === 'client') && info.spiffeIds && info.spiffeIds.length) {
+          displayDomain = info.spiffeIds[0];
+        } else if (info && (info.role === 'ca' || info.role === 'mtls-ca') && info.subject) {
+          displayDomain = info.subject;
+        }
+
+        var htmlString = render(getTmpl('__tls_card_tmpl'), {
+          domain: domain,
+          displayDomain: displayDomain,
+          role: info ? info.role : '',
+          deleted: !!pair.deleted,
+          expired: expired,
+          complete: complete,
+          needsKey: needsKey,
+          isWildcard: info && info.isWildcard,
+          crtName: (pair.crt && pair.crt.name) ? pair.crt.name : (pair.crtName || pair.caName || ''),
+          keyName: (pair.key && pair.key.name) ? pair.key.name : (pair.keyName || ''),
+          hasInfo: !!info,
+          subject: info ? (info.subject || '-') : '',
+          issuer: info ? (info.issuerFull || info.issuer || '-') : '',
+          notBefore: info ? formatDate(info.notBefore) : '',
+          notAfter: info ? formatDate(info.notAfter) : '',
+          algorithm: info ? (info.sigAlgo + ' / ' + info.publicKey) : '',
+          serial: info ? info.serial : '',
+          eku: info ? info.eku : [],
+          spiffeIds: info ? info.spiffeIds : [],
+          san: san,
+          cid: pair.cid || '',
+        });
+
+        fileList.insertAdjacentHTML('beforeend', htmlString);
+      });
+
+      fileList.querySelectorAll('button[data-domain]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var domain = btn.getAttribute('data-domain');
+          var cid = btn.getAttribute('data-cid');
+          var pair = tlsFiles[domain];
+
+          // 已入库的回显项: 标记为待删除(保留 DOM 显示删除样式), 已标记时点恢复按钮撤销。
+          // 新上传项(无 cid): 直接从内存移除。
+          if (pair && cid && pair.cid) {
+            if (pair.deleted) {
+              pair.deleted = false;
+              var idx = deletedTlsIds.indexOf(pair.cid);
+              if (idx >= 0) deletedTlsIds.splice(idx, 1);
+            } else {
+              pair.deleted = true;
+              deletedTlsIds.push(pair.cid);
+            }
+            renderFileList();
+          } else {
+            delete tlsFiles[domain];
+            renderFileList();
+          }
+        });
+      });
+    }
+
+    window._getTlsFiles = function () {
+      return tlsFiles;
+    };
+
+    window._getDeletedTlsIds = function () {
+      return deletedTlsIds;
+    };
+
+    loadExisting();
+  })();
+
   initChoices("#add_listener_form", "#protocol", null, function(value) {
     // if (value == "HTTPs" || value == "gRPCs") {
     //   $(".tls-crt,.tls-key").show();
@@ -247,6 +894,23 @@
 
     //   $(".tls-crt,.tls-key").hide();
     // }
+  });
+
+  // 每个高级设置字段：验证容器有错误文字时隐藏 field hint，清空时恢复
+  // 每个 observer 只监听自己字段的容器，互不影响
+  [
+    'stream_idle_timeout',
+    'idle_timeout',
+    'max_concurrent_streams',
+    'per_connection_buffer_limit_bytes'
+  ].forEach(function (name) {
+    var container = document.getElementById(name + '_validate_container');
+    var hint = document.getElementById(name + '_field_hint');
+    if (!container || !hint) return;
+
+    new MutationObserver(function () {
+      hint.style.display = container.textContent.trim() ? 'none' : '';
+    }).observe(container, { childList: true, characterData: true, subtree: true });
   });
 
   document.addEventListener('DOMContentLoaded', e => {

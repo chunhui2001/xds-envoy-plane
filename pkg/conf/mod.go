@@ -50,8 +50,6 @@ type ServerConf struct {
 	InfuraProxyPortExternal int    `yaml:"infura_proxy_port_external"`
 	InfuraProxyPortDefault  int    `yaml:"infura_proxy_port_default"`
 	HealthServerPort        int    `yaml:"health_server_port"`
-	TLsCertFile             string `yaml:"tls_cert_file"`
-	TLsKeyFile              string `yaml:"tls_key_file"`
 }
 
 type LoggerConf struct {
@@ -90,18 +88,23 @@ type ClickHouseConf struct {
 }
 
 type ListenerConf struct {
-	TenantID            string        `json:"tenant_id"`
-	ListenerName        string        `yaml:"listener_name"`
-	ListenerPort        int           `yaml:"listener_port"`
-	RouteName           string        `yaml:"route_name"`
-	Enable              bool          `yaml:"enable"`
-	Filters             []string      `yaml:"filters"`
-	Clusters            []ClusterConf `yaml:"clusters"`
-	Protocol            string        `yaml:"protocol"` // http / https
-	NetworkRbacAllow    string        `yaml:"network_rbac_allow"`
-	HTTPRbacAllow       string        `yaml:"http_rbac_allow"`
-	HTTPRbacBlockUserIP string        `yaml:"http_rbac_block_user_ip"`
-	Description         string        `yaml:"description"`
+	TenantID                      string        `json:"tenant_id"`
+	ListenerName                  string        `yaml:"listener_name"`
+	ListenerPort                  int           `yaml:"listener_port"`
+	RouteName                     string        `yaml:"route_name"`
+	DomainNames                   string        `yaml:"domain_names"`
+	Enable                        bool          `yaml:"enable"`
+	Filters                       []string      `yaml:"filters"`
+	Clusters                      []ClusterConf `yaml:"clusters"`
+	Protocol                      string        `yaml:"protocol"` // http / https
+	NetworkRbacAllow              string        `yaml:"network_rbac_allow"`
+	HTTPRbacAllow                 string        `yaml:"http_rbac_allow"`
+	HTTPRbacBlockUserIP           string        `yaml:"http_rbac_block_user_ip"`
+	StreamIdleTimeout             uint32        `yaml:"stream_idle_timeout"`
+	IdleTimeout                   uint32        `yaml:"idle_timeout"`
+	MaxConcurrentStreams          uint32        `yaml:"max_concurrent_streams"`
+	PerConnectionBufferLimitBytes uint32        `yaml:"per_connection_buffer_limit_bytes"`
+	Description                   string        `yaml:"description"`
 }
 
 type ClusterConf struct {

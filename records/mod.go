@@ -1,18 +1,23 @@
 package records
 
 type ListenerRecord struct {
-	ID                  uint64 `db:"f_id" json:"id"`
-	TenantID            string `db:"f_tenant_id" json:"tenant_id"`
-	ListenerName        string `db:"f_listener_name" json:"listener_name"`
-	ListenerPort        uint32 `db:"f_listener_port" json:"listener_port"`
-	Protocol            string `db:"f_protocol" json:"protocol"`
-	RouteName           string `db:"f_route_name" json:"route_name"`
-	NetworkRbacAllow    string `db:"f_network_rbac_allow" json:"network_rbac_allow"`
-	HTTPRbacAllow       string `db:"f_http_rbac_allow" json:"http_rbac_allow"`
-	HTTPRbacBlockUserIP string `db:"f_http_rbac_block_user_ip" json:"http_rbac_block_user_ip"`
-	Description         string `db:"f_description" json:"description"`
-	CreatedAt           uint64 `db:"f_created_at" json:"created_at"`
-	LastUpdatedAt       uint64 `db:"f_last_updated_at" json:"last_updated_at"`
+	ID                            uint64 `db:"f_id" json:"id"`
+	TenantID                      string `db:"f_tenant_id" json:"tenant_id"`
+	ListenerName                  string `db:"f_listener_name" json:"listener_name"`
+	ListenerPort                  uint32 `db:"f_listener_port" json:"listener_port"`
+	Protocol                      string `db:"f_protocol" json:"protocol"`
+	RouteName                     string `db:"f_route_name" json:"route_name"`
+	DomainNames                   string `db:"f_domain_names" json:"domain_names"`
+	NetworkRbacAllow              string `db:"f_network_rbac_allow" json:"network_rbac_allow"`
+	HTTPRbacAllow                 string `db:"f_http_rbac_allow" json:"http_rbac_allow"`
+	HTTPRbacBlockUserIP           string `db:"f_http_rbac_block_user_ip" json:"http_rbac_block_user_ip"`
+	StreamIdleTimeout             uint32 `db:"f_stream_idle_timeout" json:"stream_idle_timeout"`
+	IdleTimeout                   uint32 `db:"f_idle_timeout" json:"idle_timeout"`
+	MaxConcurrentStreams          uint32 `db:"f_max_concurrent_streams" json:"max_concurrent_streams"`
+	PerConnectionBufferLimitBytes uint32 `db:"f_per_connection_buffer_limit_bytes" json:"per_connection_buffer_limit_bytes"`
+	Description                   string `db:"f_description" json:"description"`
+	CreatedAt                     uint64 `db:"f_created_at" json:"created_at"`
+	LastUpdatedAt                 uint64 `db:"f_last_updated_at" json:"last_updated_at"`
 }
 
 type ClusterRecord struct {
@@ -71,4 +76,30 @@ type RouteRecord struct {
 	RouteConfig      string `db:"f_route_config" json:"route_config"`             // match, rewrite
 	CreatedAt        uint64 `db:"f_created_at" json:"created_at"`                 // 创建时间
 	LastUpdatedAt    uint64 `db:"f_last_updated_at" json:"last_updated_at"`       // 最后更新时间
+}
+
+type TlsFileRecord struct {
+	ID            uint64 `db:"f_id" json:"id"`
+	TenantID      string `db:"f_tenant_id" json:"tenant_id"`
+	ListenerName  string `db:"f_listener_name" json:"listener_name"`
+	RouteName     string `db:"f_route_name" json:"route_name"`
+	DomainName    string `db:"f_domain_name" json:"domain_name"`
+	ClassifyRole  string `db:"f_classify_role" json:"classify_role"`
+	EKU           string `db:"f_eku" json:"eku"`
+	SpiffeIDs     string `db:"f_spiffe_ids" json:"spiffe_ids"`
+	Subject       string `db:"f_subject" json:"subject"`
+	Issuer        string `db:"f_issuer" json:"issuer"`
+	NotBefore     uint64 `db:"f_not_before" json:"not_before"`
+	NotAfter      uint64 `db:"f_not_after" json:"not_after"`
+	Algorithm     string `db:"f_algorithm" json:"algorithm"`
+	Serial        string `db:"f_serial" json:"serial"`
+	SANs          string `db:"f_sans" json:"sans"`
+	CrtFilename   string `db:"f_crt_filename" json:"crt_filename"`
+	KeyFilename   string `db:"f_key_filename" json:"key_filename"`
+	CaFilename    string `db:"f_ca_filename" json:"ca_filename"`
+	CrtPlain      string `db:"f_crt_plain" json:"crt_plain"`
+	KeyPlain      string `db:"f_key_plain" json:"key_plain"`
+	CaPlain       string `db:"f_ca_plain" json:"ca_plain"`
+	CreatedAt     uint64 `db:"f_created_at" json:"created_at"`
+	LastUpdatedAt uint64 `db:"f_last_updated_at" json:"last_updated_at"`
 }

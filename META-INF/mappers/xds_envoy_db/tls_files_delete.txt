@@ -1,0 +1,14 @@
+{{ $CTX := $.CTX }}
+
+delete from
+    t_tls_files
+where
+    f_tenant_id={{ sql_bind .tenant_id $CTX }}
+    and f_listener_name={{ sql_bind .listener_name $CTX }}
+    and f_id in (
+{{ range .ids }}
+    {{ sql_bind . $CTX }},
+{{ end }}
+{{- TrimComma "," }}
+    )
+;

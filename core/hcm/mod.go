@@ -13,8 +13,9 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
+	"time"
+
 	"xds-envoy-plane/core/filters"
-	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/utils"
 )
 
@@ -77,19 +78,37 @@ func NewDirectHcm(name string, routeName string, routes map[string]string) *hcmp
 	}
 }
 
-func NewRdsHcm(spec types.ListenerSpec) *hcmpb.HttpConnectionManager {
+type HcmOptions struct {
+	StreamIdleTimeout             uint32 // 秒, 0=默认 300
+	IdleTimeout                   uint32 // 秒, 0=默认 300
+	MaxConcurrentStreams          uint32 // 0=默认 1000
+	PerConnectionBufferLimitBytes uint32 // 字节, 0=默认 4MB（由 listener 层控制，此处仅透传语义）
+}
+
+func NewRdsHcm(listenerName string, routeName string, httpRbacBlockUserIP string, httpRbacAllow string, opts HcmOptions) *hcmpb.HttpConnectionManager {
+	if opts.StreamIdleTimeout == 0 {
+		opts.StreamIdleTimeout = 300
+	}
+	if opts.IdleTimeout == 0 {
+		opts.IdleTimeout = 300
+	}
+	if opts.MaxConcurrentStreams == 0 {
+		opts.MaxConcurrentStreams = 1000
+	}
+
 	_filters := make([]*hcmpb.HttpFilter, 0)
 
-	if spec.HTTPRbacBlockUserIP != "" {
-		_filters = append(_filters, filters.RbacHTTPFilterDenyBlacklist(spec.HTTPRbacBlockUserIP))
+	if httpRbacBlockUserIP != "" {
+		_filters = append(_filters, filters.RbacHTTPFilterDenyBlacklist(httpRbacBlockUserIP))
 	}
 
-	if spec.HTTPRbacAllow != "" {
-		_filters = append(_filters, filters.RbacHTTPFilterAllowCloudflare(spec.HTTPRbacAllow))
+	if httpRbacAllow != "" {
+		_filters = append(_filters, filters.RbacHTTPFilterAllowCloudflare(httpRbacAllow))
 	}
 
+	// Envoy 的 retry 策略对 POST 方法有保护机制：只有在 request body 已经被 buffer 的情况下才会重试 POST。
 	// _filters = append(_filters, filters.MaxRequestBytesFilter())
-	_filters = append(_filters, filters.BuildLuaTargetClusterFilter())
+	// _filters = append(_filters, filters.BuildLuaTargetClusterFilter())
 	// _filters = append(_filters, filters.BuildLuaRpcFilter())
 	_filters = append(_filters, filters.ExtAuthzFilter())
 	// _filters = append(_filters, filters.BuildLuaHeaderFilter())
@@ -115,7 +134,7 @@ func NewRdsHcm(spec types.ListenerSpec) *hcmpb.HttpConnectionManager {
 		GenerateRequestId:          wrapperspb.Bool(true),
 		NormalizePath:              wrapperspb.Bool(true), // /a/../b > /b
 		MergeSlashes:               true,                  // /a//b > /a/b, /eth-mainnet-full// > /eth-mainnet-full/
-		StatPrefix:                 "ingress_" + spec.Name,
+		StatPrefix:                 "ingress_" + listenerName,
 
 		// 让 Envoy 使用直接连接的客户端 IP（TCP 层的 remote address）来确定真实来源 IP，而不是信任 X-Forwarded-For 头。
 		// - Envoy 会把这个 IP 追加到 X-Forwarded-For 头中，再转发给上游
@@ -127,15 +146,15 @@ func NewRdsHcm(spec types.ListenerSpec) *hcmpb.HttpConnectionManager {
 		// XffNumTrustedHops=1, 表示信任上游传来的一跳 XFF。
 		UseRemoteAddress: wrapperspb.Bool(true),
 		// 阻止 Envoy 将自己的地址或客户端 IP 追加到 X-Forwarded-For 头。
-		SkipXffAppend:     true,              // 以 TCP remote address 为准，写入 XFF
-		XffNumTrustedHops: 1,                 // 信任 XFF 中倒数第 1 跳（适合前面还有一层 LB 的场景）
-		StreamIdleTimeout: durationpb.New(0), // 禁用空闲超时
-		RequestTimeout:    durationpb.New(0), // 禁用单请求超时
+		SkipXffAppend:     true, // 以 TCP remote address 为准，写入 XFF
+		XffNumTrustedHops: 1,    // 信任 XFF 中倒数第 1 跳（适合前面还有一层 LB 的场景）
+		StreamIdleTimeout: durationpb.New(time.Duration(opts.StreamIdleTimeout) * time.Second),
+		RequestTimeout:    durationpb.New(0), // 单请求总超时：禁用，避免截断慢请求污染 P99
 		Http2ProtocolOptions: &corev3.Http2ProtocolOptions{
-			MaxConcurrentStreams: wrapperspb.UInt32(500),
+			MaxConcurrentStreams: wrapperspb.UInt32(opts.MaxConcurrentStreams),
 		},
 		CommonHttpProtocolOptions: &corev3.HttpProtocolOptions{
-			IdleTimeout: durationpb.New(0), // 禁用空闲超时
+			IdleTimeout: durationpb.New(time.Duration(opts.IdleTimeout) * time.Second),
 		},
 		// 允许升级到 websocket
 		UpgradeConfigs: []*hcmpb.HttpConnectionManager_UpgradeConfig{
@@ -177,7 +196,7 @@ func NewRdsHcm(spec types.ListenerSpec) *hcmpb.HttpConnectionManager {
 				ConfigType: &accesslogv3.AccessLog_TypedConfig{
 					TypedConfig: utils.MustAny(
 						&filelog.FileAccessLog{
-							Path: "/tmp/envoy_" + spec.Name + "_access.log",
+							Path: "/tmp/envoy_" + listenerName + "_access.log",
 							AccessLogFormat: &filelog.FileAccessLog_LogFormat{
 								LogFormat: &corev3.SubstitutionFormatString{
 									Format: &corev3.SubstitutionFormatString_JsonFormat{
@@ -208,7 +227,7 @@ func NewRdsHcm(spec types.ListenerSpec) *hcmpb.HttpConnectionManager {
 
 	hcm.RouteSpecifier = &hcmpb.HttpConnectionManager_Rds{
 		Rds: &hcmpb.Rds{
-			RouteConfigName: spec.RouteName,
+			RouteConfigName: routeName,
 			ConfigSource: &corev3.ConfigSource{
 				ConfigSourceSpecifier: &corev3.ConfigSource_Ads{},
 			},
@@ -359,6 +378,63 @@ func errorMapper(flags []string, code uint32, title string) *hcmpb.ResponseMappe
 </html>
 `,
 					},
+				},
+			},
+		},
+	}
+}
+
+// NewUnknownHostHcm 返回一个 inline route_config 的 HCM, 所有请求直接返回 421 Misdirected Request。
+// 用于 SNI 未匹配任何域名时的兜底 TLS filter chain, 完成 TLS handshake 后给客户端明确提示。
+func NewUnknownHostHcm(name string) *hcmpb.HttpConnectionManager {
+	body := "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>421 Misdirected Request</title></head>" +
+		"<body><h1>421 Misdirected Request</h1>" +
+		"<p>请求的域名(SNI)未匹配到该 listener 的任何已配置证书, 请使用正确的域名访问。</p>" +
+		"</body></html>"
+
+	return &hcmpb.HttpConnectionManager{
+		StatPrefix: "unknown_" + name,
+		RouteSpecifier: &hcmpb.HttpConnectionManager_RouteConfig{
+			RouteConfig: &routepb.RouteConfiguration{
+				Name: "unknown_route_" + name,
+				VirtualHosts: []*routepb.VirtualHost{
+					{
+						Name:    "unknown_vhost_" + name,
+						Domains: []string{"*"},
+						Routes: []*routepb.Route{
+							{
+								Match: &routepb.RouteMatch{
+									PathSpecifier: &routepb.RouteMatch_Prefix{Prefix: "/"},
+								},
+								Action: &routepb.Route_DirectResponse{
+									DirectResponse: &routepb.DirectResponseAction{
+										Status: 421,
+										Body: &corev3.DataSource{
+											Specifier: &corev3.DataSource_InlineString{
+												InlineString: body,
+											},
+										},
+									},
+								},
+								ResponseHeadersToAdd: []*corev3.HeaderValueOption{
+									{
+										Header: &corev3.HeaderValue{
+											Key:   "content-type",
+											Value: "text/html; charset=utf-8",
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		HttpFilters: []*hcmpb.HttpFilter{
+			{
+				Name: "envoy.filters.http.router",
+				ConfigType: &hcmpb.HttpFilter_TypedConfig{
+					TypedConfig: utils.MustAny(&routerpb.Router{}),
 				},
 			},
 		},

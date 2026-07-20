@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -15,6 +17,7 @@ import (
 	"xds-envoy-plane/pkg/gsql"
 	_ "xds-envoy-plane/pkg/gsql"
 	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/tlsutil"
 	"xds-envoy-plane/pkg/utils"
 	"xds-envoy-plane/records"
 	"xds-envoy-plane/requester"
@@ -34,18 +37,23 @@ func AddListener(tenantID string, listener *conf.ListenerConf, spec types.Listen
 			dbName,
 			"listeners_update.txt",
 			gin.H{
-				"tenant_id":               tenantID,
-				"listenerName":            listener.ListenerName,
-				"listener_name":           spec.Name,
-				"listener_port":           spec.Port,
-				"protocol":                spec.Protocol,
-				"route_name":              spec.RouteName,
-				"network_rbac_allow":      spec.NetworkRbacAllow,
-				"http_rbac_allow":         spec.HTTPRbacAllow,
-				"http_rbac_block_user_ip": spec.HTTPRbacBlockUserIP,
-				"description":             spec.Description,
-				"created_at":              utils.Now(),
-				"last_updated_at":         utils.Now(),
+				"tenant_id":                         tenantID,
+				"listenerName":                      listener.ListenerName,
+				"listener_name":                     spec.Name,
+				"listener_port":                     spec.Port,
+				"domain_names":                      spec.DomainNames,
+				"protocol":                          spec.Protocol,
+				"route_name":                        spec.RouteName,
+				"network_rbac_allow":                spec.NetworkRbacAllow,
+				"http_rbac_allow":                   spec.HTTPRbacAllow,
+				"http_rbac_block_user_ip":           spec.HTTPRbacBlockUserIP,
+				"stream_idle_timeout":               spec.StreamIdleTimeout,
+				"idle_timeout":                      spec.IdleTimeout,
+				"max_concurrent_streams":            spec.MaxConcurrentStreams,
+				"per_connection_buffer_limit_bytes": spec.PerConnectionBufferLimitBytes,
+				"description":                       spec.Description,
+				"created_at":                        utils.Now(),
+				"last_updated_at":                   utils.Now(),
 			},
 		); err != nil {
 			logx.Errorf("AddListener: Error=%+v", err)
@@ -56,9 +64,21 @@ func AddListener(tenantID string, listener *conf.ListenerConf, spec types.Listen
 		var updateRoutes map[string][]types.RouteSpec
 
 		if listener.RouteName != spec.RouteName {
-			// 更新 route
+			// route_name 变更: 级联更新 routes 表里的引用
 			if updates, err := UpdateRouteListener(tenantID, spec.RouteName, listener.RouteName); err == nil {
 				updateRoutes = updates
+			}
+		}
+
+		// 无论 route_name 是否变更, 都要把当前 route 配置查回返回,
+		// 否则上层 AddRDsListener 会用空 route 覆盖 envoy, 丢失 add_route 页面配的路由。
+		if rts, rerr := SelectRoutesByClusterName(tenantID, "", spec.RouteName); rerr == nil {
+			if updateRoutes == nil {
+				updateRoutes = rts
+			} else {
+				for k, v := range rts {
+					updateRoutes[k] = v
+				}
 			}
 		}
 
@@ -74,17 +94,22 @@ func AddListener(tenantID string, listener *conf.ListenerConf, spec types.Listen
 		dbName,
 		"listeners_add.txt",
 		gin.H{
-			"tenant_id":               tenantID,
-			"listener_name":           spec.Name,
-			"listener_port":           spec.Port,
-			"protocol":                spec.Protocol,
-			"route_name":              spec.RouteName,
-			"network_rbac_allow":      spec.NetworkRbacAllow,
-			"http_rbac_allow":         spec.HTTPRbacAllow,
-			"http_rbac_block_user_ip": spec.HTTPRbacBlockUserIP,
-			"description":             spec.Description,
-			"created_at":              utils.Now(),
-			"last_updated_at":         utils.Now(),
+			"tenant_id":                         tenantID,
+			"listener_name":                     spec.Name,
+			"listener_port":                     spec.Port,
+			"domain_names":                      spec.DomainNames,
+			"protocol":                          spec.Protocol,
+			"route_name":                        spec.RouteName,
+			"network_rbac_allow":                spec.NetworkRbacAllow,
+			"http_rbac_allow":                   spec.HTTPRbacAllow,
+			"http_rbac_block_user_ip":           spec.HTTPRbacBlockUserIP,
+			"stream_idle_timeout":               spec.StreamIdleTimeout,
+			"idle_timeout":                      spec.IdleTimeout,
+			"max_concurrent_streams":            spec.MaxConcurrentStreams,
+			"per_connection_buffer_limit_bytes": spec.PerConnectionBufferLimitBytes,
+			"description":                       spec.Description,
+			"created_at":                        utils.Now(),
+			"last_updated_at":                   utils.Now(),
 		},
 	); err != nil {
 		logx.Errorf("AddListener: Error=%+v", err)
@@ -92,7 +117,14 @@ func AddListener(tenantID string, listener *conf.ListenerConf, spec types.Listen
 		return nil, nil, err
 	}
 
-	return &spec, nil, nil
+	// 无论新建还是更新(走 ON DUPLICATE KEY UPDATE), 都把当前 route 配置查回返回,
+	// 防止上层 AddRDsListener 用空 route 覆盖 envoy 导致路由丢失。
+	var updateRoutes map[string][]types.RouteSpec
+	if rts, rerr := SelectRoutesByClusterName(tenantID, "", spec.RouteName); rerr == nil {
+		updateRoutes = rts
+	}
+
+	return &spec, updateRoutes, nil
 }
 
 func DelListener(tenantID string, listenerName string) error {
@@ -106,6 +138,237 @@ func DelListener(tenantID string, listenerName string) error {
 		})
 
 	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func SaveTlsFiles(tenantID, listenerName, routeName string, certs []tlsutil.DomainCert) error {
+	if len(certs) == 0 {
+		return nil
+	}
+
+	now := utils.Now()
+	rows := make([]gin.H, 0, len(certs))
+
+	for _, cert := range certs {
+		rows = append(
+			rows,
+			gin.H{
+				"tenant_id":       tenantID,
+				"listener_name":   listenerName,
+				"route_name":      routeName,
+				"domain_name":     cert.Domain,
+				"classify_role":   cert.CertInfo.Role,
+				"eku":             strings.Join(cert.CertInfo.EKU, ","),
+				"spiffe_ids":      strings.Join(cert.CertInfo.SpiffeIDs, ","),
+				"subject":         cert.CertInfo.Subject,
+				"issuer":          cert.CertInfo.Issuer,
+				"not_before":      uint64(cert.CertInfo.NotBefore.Unix()),
+				"not_after":       uint64(cert.CertInfo.NotAfter.Unix()),
+				"algorithm":       cert.CertInfo.Algorithm,
+				"serial":          cert.CertInfo.Serial,
+				"sans":            strings.Join(cert.CertInfo.SANs, ","),
+				"crt_filename":    cert.CrtFilename,
+				"key_filename":    cert.KeyFilename,
+				"ca_filename":     cert.CaFilename,
+				"crt_plain":       string(cert.CrtData),
+				"key_plain":       string(cert.KeyData),
+				"ca_plain":        string(cert.CaData),
+				"created_at":      now,
+				"last_updated_at": now,
+			},
+		)
+	}
+
+	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
+	defer cancelFunc()
+
+	if _, err := gsql.Insert(
+		ctx,
+		nil,
+		dbName,
+		"tls_files_add.txt",
+		gin.H{"tls_files": rows},
+	); err != nil {
+		logx.Errorf("SaveTlsFiles: Error=%+v", err)
+
+		return err
+	}
+
+	return nil
+}
+
+// SaveTlsFilesTx 在单个事务内先删除用户移除的回显项, 再写入新上传的证书。
+// 任一步骤失败则整体回滚。
+func SaveTlsFilesTx(tenantID, listenerName, routeName string, deletedIDs []uint64, certs []tlsutil.DomainCert) error {
+	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
+	defer cancelFunc()
+
+	tx, err := gsql.BeginTx(ctx, dbName)
+
+	if err != nil {
+		logx.Errorf("SaveTlsFilesTx: BeginTx Error=%+v", err)
+
+		return err
+	}
+
+	committed := false
+
+	defer func() {
+		if !committed {
+			_ = tx.Rollback()
+		}
+	}()
+
+	if len(deletedIDs) > 0 {
+		idArgs := make([]any, 0, len(deletedIDs))
+
+		for _, id := range deletedIDs {
+			idArgs = append(idArgs, id)
+		}
+
+		if _, err := gsql.DeleteWithTx(
+			ctx,
+			tx,
+			dbName,
+			"tls_files_delete.txt",
+			gin.H{
+				"tenant_id":     tenantID,
+				"listener_name": listenerName,
+				"ids":           idArgs,
+			},
+		); err != nil {
+			logx.Errorf("SaveTlsFilesTx: Delete Error=%+v", err)
+
+			return err
+		}
+	}
+
+	if len(certs) > 0 {
+		now := utils.Now()
+		rows := make([]gin.H, 0, len(certs))
+
+		for _, cert := range certs {
+			rows = append(
+				rows,
+				gin.H{
+					"tenant_id":       tenantID,
+					"listener_name":   listenerName,
+					"route_name":      routeName,
+					"domain_name":     cert.Domain,
+					"classify_role":   cert.CertInfo.Role,
+					"eku":             strings.Join(cert.CertInfo.EKU, ","),
+					"spiffe_ids":      strings.Join(cert.CertInfo.SpiffeIDs, ","),
+					"subject":         cert.CertInfo.Subject,
+					"issuer":          cert.CertInfo.Issuer,
+					"not_before":      uint64(cert.CertInfo.NotBefore.Unix()),
+					"not_after":       uint64(cert.CertInfo.NotAfter.Unix()),
+					"algorithm":       cert.CertInfo.Algorithm,
+					"serial":          cert.CertInfo.Serial,
+					"sans":            strings.Join(cert.CertInfo.SANs, ","),
+					"crt_filename":    cert.CrtFilename,
+					"key_filename":    cert.KeyFilename,
+					"ca_filename":     cert.CaFilename,
+					"crt_plain":       string(cert.CrtData),
+					"key_plain":       string(cert.KeyData),
+					"ca_plain":        string(cert.CaData),
+					"created_at":      now,
+					"last_updated_at": now,
+				},
+			)
+		}
+
+		if _, err := gsql.Insert(
+			ctx,
+			tx,
+			dbName,
+			"tls_files_add.txt",
+			gin.H{"tls_files": rows},
+		); err != nil {
+			logx.Errorf("SaveTlsFilesTx: Insert Error=%+v", err)
+
+			return err
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		logx.Errorf("SaveTlsFilesTx: Commit Error=%+v", err)
+
+		return err
+	}
+
+	committed = true
+
+	return nil
+}
+
+func SelectTlsFiles(tenantID, listenerName, routeName string) ([]records.TlsFileRecord, error) {
+	rows, err := gsql.SelectRows[records.TlsFileRecord](
+		dbName,
+		"tls_files_select.txt",
+		gin.H{
+			"tenantID":     tenantID,
+			"listenerName": listenerName,
+			"routeName":    routeName,
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return rows, nil
+}
+
+// BuildDomainSpecs 从数据库查询指定 listener 的 server 证书，构建 []types.DomainSpec 供 xDS 构建使用。
+func BuildDomainSpecs(tenantID, listenerName, routeName string) ([]types.DomainSpec, error) {
+	rows, err := SelectTlsFiles(tenantID, listenerName, routeName)
+
+	if err != nil {
+		return nil, err
+	}
+
+	specs := make([]types.DomainSpec, 0, len(rows))
+
+	for _, r := range rows {
+		if r.ClassifyRole != "server" || r.CrtPlain == "" || r.KeyPlain == "" {
+			continue
+		}
+		specs = append(specs, types.DomainSpec{
+			DomainName:   r.DomainName,
+			TLsCertBytes: []byte(r.CrtPlain),
+			TLsKeyBytes:  []byte(r.KeyPlain),
+		})
+	}
+
+	return specs, nil
+}
+
+func DeleteTlsFiles(tenantID string, ids []uint64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+
+	idArgs := make([]any, 0, len(ids))
+	for _, id := range ids {
+		idArgs = append(idArgs, id)
+	}
+
+	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
+	defer cancelFunc()
+
+	if _, err := gsql.Delete(
+		ctx,
+		dbName,
+		"tls_files_delete.txt",
+		gin.H{
+			"tenant_id": tenantID,
+			"ids":       idArgs,
+		},
+	); err != nil {
+		logx.Errorf("DeleteTlsFiles: Error=%+v", err)
+
 		return err
 	}
 
@@ -395,8 +658,9 @@ func SelectUnRefrencedRouteNames(tenantID string, routeNames []string) ([]string
 func AddRoute(tenantID string, existsRoute string, req requester.AddRouteRequest) (string, []types.RouteSpec, error) {
 	payloads := make([]types.RouteSpec, 0)
 	_maps := make(map[string]*types.RouteSpec, 0)
+	_ordered := make([]string, 0) // map 无序，用切片保持 RouteConfigs 首次出现顺序
 
-	for _, item := range req.RouteConfigs {
+	for routeIndex, item := range req.RouteConfigs {
 		if cl, err := SelectClusterByName(tenantID, item.ClusterName); err == nil {
 			if cl == nil {
 
@@ -414,15 +678,22 @@ func AddRoute(tenantID string, existsRoute string, req requester.AddRouteRequest
 					Protocol:      types.Protocol(cl.Protocol),
 					// Envoy 转发时 upstream 收到的请求头不符合 WebSocket policy
 					HostRewrite:   cl.HostWriteLiteral,
-					RetryPolicy:   "5xx,connect-failure,refused-stream",
+					RetryPolicy:   "5xx,409,connect-failure,refused-stream",
 					MirrorCluster: "shadow-service",
 					MirrorPercent: 100.0,
-					RouteMapping: map[string]string{
-						item.MatchPrefix: item.RewriteTO,
+					RouteIndex:    routeIndex,
+					RouteMapping: [][]string{
+						{item.MatchPrefix, item.RewriteTO},
 					},
+					// RouteMapping: map[string]string{
+					// 	item.MatchPrefix: item.RewriteTO,
+					// },
 				}
+
+				_ordered = append(_ordered, item.ClusterName)
 			} else {
-				m.RouteMapping[item.MatchPrefix] = item.RewriteTO
+				// m.RouteMapping[item.MatchPrefix] = item.RewriteTO
+				m.RouteMapping = append(m.RouteMapping, []string{item.MatchPrefix, item.RewriteTO})
 			}
 		} else {
 
@@ -430,8 +701,8 @@ func AddRoute(tenantID string, existsRoute string, req requester.AddRouteRequest
 		}
 	}
 
-	for _, v := range _maps {
-		payloads = append(payloads, *v)
+	for _, key := range _ordered {
+		payloads = append(payloads, *_maps[key])
 	}
 
 	if len(_maps) == 0 {
@@ -505,7 +776,29 @@ func SaveOrUpdateRoute(tenantID string, existsRoute string, routeName string, da
 
 	routes := make([]map[string]any, 0)
 
+	aa := func(routeMapping [][]string) map[string]string {
+		result := make(map[string]string)
+
+		for _, rewrite := range routeMapping {
+			result[rewrite[0]] = rewrite[1]
+		}
+
+		return result
+	}
+
+	ordered := make([]*types.RouteSpec, 0, len(data))
+
 	for _, v := range data {
+		ordered = append(ordered, v)
+	}
+
+	slices.SortFunc(ordered, func(a, b *types.RouteSpec) int {
+		return a.RouteIndex - b.RouteIndex
+	})
+
+	for _, v := range ordered {
+		logx.Infof("SaveOrUpdateRoute: cluster_name=%s, routeName=%s, route_config=%s", v.ClusterName, routeName, utils.ToJsonString(v.RouteMapping))
+
 		routes = append(
 			routes,
 			gin.H{
@@ -516,7 +809,8 @@ func SaveOrUpdateRoute(tenantID string, existsRoute string, routeName string, da
 				"service_name":       v.ServiceName,
 				"protocol":           string(v.Protocol),
 				"host_write_literal": v.HostRewrite,
-				"route_config":       utils.ToJsonString(v.RouteMapping),
+				"route_index":        v.RouteIndex,
+				"route_config":       utils.ToJsonString(aa(v.RouteMapping)),
 				"created_at":         utils.Now(),
 				"last_updated_at":    utils.Now(),
 			},
@@ -644,16 +938,21 @@ func SelectListeners(tenantID string, listererName *string) ([]conf.ListenerConf
 		specs = append(
 			specs,
 			conf.ListenerConf{
-				TenantID:            listener.TenantID,
-				ListenerName:        listener.ListenerName,
-				ListenerPort:        int(listener.ListenerPort),
-				Protocol:            listener.Protocol,
-				RouteName:           listener.RouteName,
-				NetworkRbacAllow:    listener.NetworkRbacAllow,
-				HTTPRbacAllow:       listener.HTTPRbacAllow,
-				HTTPRbacBlockUserIP: listener.HTTPRbacBlockUserIP,
-				Enable:              true,
-				Description:         listener.Description,
+				TenantID:                      listener.TenantID,
+				ListenerName:                  listener.ListenerName,
+				ListenerPort:                  int(listener.ListenerPort),
+				Protocol:                      listener.Protocol,
+				RouteName:                     listener.RouteName,
+				DomainNames:                   listener.DomainNames,
+				NetworkRbacAllow:              listener.NetworkRbacAllow,
+				HTTPRbacAllow:                 listener.HTTPRbacAllow,
+				HTTPRbacBlockUserIP:           listener.HTTPRbacBlockUserIP,
+				StreamIdleTimeout:             listener.StreamIdleTimeout,
+				IdleTimeout:                   listener.IdleTimeout,
+				MaxConcurrentStreams:          listener.MaxConcurrentStreams,
+				PerConnectionBufferLimitBytes: listener.PerConnectionBufferLimitBytes,
+				Enable:                        true,
+				Description:                   listener.Description,
 			},
 		)
 	}
@@ -814,10 +1113,11 @@ func SelectRoutesByClusterName(tenantID string, clusterName string, routeName st
 				HttpAuthPassd: r.HttpAuthPassd,
 				Protocol:      types.Protocol(r.Protocol),
 				HostRewrite:   r.HostWriteLiteral,
-				RetryPolicy:   "5xx,connect-failure,refused-stream",
+				RetryPolicy:   "5xx,409,connect-failure,refused-stream",
 				MirrorCluster: "shadow-service",
 				MirrorPercent: 100.0,
-				RouteMapping:  mapping,
+				// RouteMapping:  mapping,
+				RouteMapping: mm(mapping),
 			},
 		)
 	}
@@ -838,6 +1138,16 @@ func SelectRoutesByClusterName(tenantID string, clusterName string, routeName st
 	}
 
 	return routes, nil
+}
+
+func mm(mapping map[string]string) [][]string {
+	var result [][]string
+
+	for key, value := range mapping {
+		result = append(result, []string{key, value})
+	}
+
+	return result
 }
 
 func SelectRoutesByRouteName(tenantID string, routeName string) ([]records.RouteRecord, error) {

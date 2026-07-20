@@ -3,9 +3,12 @@ package controllers
 import (
 	"fmt"
 	"sort"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
+
+	"strings"
 
 	"xds-envoy-plane/core"
 	"xds-envoy-plane/core/types"
@@ -13,11 +16,27 @@ import (
 	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/request"
+	"xds-envoy-plane/pkg/tlsutil"
 	"xds-envoy-plane/records"
 
 	"xds-envoy-plane/requester"
 	"xds-envoy-plane/service"
 )
+
+type tlsFileDTO struct {
+	ID           uint64 `json:"id"`
+	Domain       string `json:"domain"`
+	ClassifyRole string `json:"classifyRole"`
+	EKU          string `json:"eku"`
+	SpiffeIDs    string `json:"spiffeIds"`
+	SANs         string `json:"sans"`
+	CrtFilename  string `json:"crtFilename"`
+	KeyFilename  string `json:"keyFilename"`
+	CaFilename   string `json:"caFilename"`
+	CrtPlain     string `json:"crtPlain"`
+	KeyPlain     string `json:"keyPlain"`
+	CaPlain      string `json:"caPlain"`
+}
 
 func AddListenerForm(c *request.Context) {
 	tenantID := c.Param("tenantID")
@@ -30,11 +49,37 @@ func AddListenerForm(c *request.Context) {
 	}
 
 	listeners, _ := service.SelectListeners(tenantID, nil)
+
 	var currListener *conf.ListenerConf = nil
+	var tlsFiles []tlsFileDTO
 
 	if listenerName != "" {
 		if list_listener, _ := service.SelectListeners(tenantID, &listenerName); len(list_listener) > 0 {
 			currListener = &list_listener[0]
+
+			if rows, err := service.SelectTlsFiles(tenantID, currListener.ListenerName, currListener.RouteName); err == nil {
+				tlsFiles = make([]tlsFileDTO, 0, len(rows))
+
+				for _, r := range rows {
+					tlsFiles = append(
+						tlsFiles,
+						tlsFileDTO{
+							ID:           r.ID,
+							Domain:       r.DomainName,
+							ClassifyRole: r.ClassifyRole,
+							EKU:          r.EKU,
+							SpiffeIDs:    r.SpiffeIDs,
+							SANs:         r.SANs,
+							CrtFilename:  r.CrtFilename,
+							KeyFilename:  r.KeyFilename,
+							CaFilename:   r.CaFilename,
+							CrtPlain:     r.CrtPlain,
+							KeyPlain:     r.KeyPlain,
+							CaPlain:      r.CaPlain,
+						},
+					)
+				}
+			}
 		} else {
 			c.FlashMessage("无效的 listenerName: '" + listenerName + "'")
 		}
@@ -47,6 +92,7 @@ func AddListenerForm(c *request.Context) {
 			"tenantID":     tenantID,
 			"listeners":    listeners,
 			"currListener": currListener,
+			"tlsFiles":     tlsFiles,
 		},
 	)
 }
@@ -69,6 +115,148 @@ func AddListenerPost(c *request.Context, x core.ADSServer) {
 		return
 	}
 
+	form, _ := c.MultipartForm()
+
+	crtFiles := form.File["tls_crt[]"]
+	keyFiles := form.File["tls_key[]"]
+
+	domainNames := payload.DomainNames
+	domains := strings.Split(domainNames, ",")
+
+	// 用户在回显中删除的 tls 文件 f_id 列表
+	var deletedIDs []uint64
+
+	if deletedStr := strings.Join(form.Value["tls_deleted_ids"], ","); deletedStr != "" {
+		for s := range strings.SplitSeq(deletedStr, ",") {
+			s = strings.TrimSpace(s)
+
+			if s == "" {
+				continue
+			}
+
+			if id, err := strconv.ParseUint(s, 10, 64); err == nil {
+				deletedIDs = append(deletedIDs, id)
+			}
+		}
+	}
+
+	// HTTPs + 有域名时必须要有证书: 新上传或 DB 已存(且未被本次删除)的均可。
+	if payload.Protocol == "HTTPs" && len(domains) > 0 && len(crtFiles) == 0 {
+		hasExisting := false
+
+		if listenerName != "" {
+			// 改名场景证书仍关联旧 listener_name, 用 query param 的 listenerName 查而非 payload.Name
+			if dbRows, qerr := service.SelectTlsFiles(tenantID, listenerName, payload.RouteName); qerr == nil {
+				deletedSet := make(map[uint64]bool, len(deletedIDs))
+
+				for _, id := range deletedIDs {
+					deletedSet[id] = true
+				}
+
+				for _, row := range dbRows {
+					if row.ClassifyRole == "server" && !deletedSet[row.ID] {
+						hasExisting = true
+						break
+					}
+				}
+			}
+		}
+
+		if !hasExisting {
+			c.Failc(400, "请上传tls证书")
+
+			return
+		}
+	}
+
+	var domainCerts []tlsutil.DomainCert
+
+	if len(crtFiles) > 0 {
+		certs, _, err := tlsutil.ValidateTLSForDomains(crtFiles, keyFiles, domains)
+
+		if err != nil {
+			c.Failc(400, "%v", err)
+
+			return
+		}
+
+		domainCerts = certs
+	}
+
+	// HTTPs + 有域名时, 校验 (新上传证书 ∪ DB 存留且未被本次删除的 server 证书) 是否覆盖所有域名。
+	// 覆盖删除场景: 删除某回显证书后, 剩余证书可能无法覆盖全部域名, 此处拦截。
+	if payload.Protocol == "HTTPs" && len(domains) > 0 {
+		uncovered := make([]string, 0, len(domains))
+
+		for _, d := range domains {
+			if d = strings.TrimSpace(d); d != "" {
+				uncovered = append(uncovered, d)
+			}
+		}
+
+		// 新上传的 server 证书先扣一遍。
+		for _, dc := range domainCerts {
+			if len(uncovered) == 0 {
+
+				break
+			}
+
+			if dc.CertInfo.Role != "server" || len(dc.CrtData) == 0 {
+
+				continue
+			}
+
+			if cert, perr := tlsutil.ParseCertFromPEM(dc.CrtData); perr == nil {
+				uncovered = tlsutil.CertCoversAllDomains(cert, uncovered)
+			}
+		}
+
+		// DB 存留的 server 证书(排除本次删除) 扣剩余。
+		if len(uncovered) > 0 && listenerName != "" {
+			deletedSet := make(map[uint64]bool, len(deletedIDs))
+
+			for _, id := range deletedIDs {
+				deletedSet[id] = true
+			}
+
+			// 改名场景证书仍关联旧 listener_name, 用 query param 的 listenerName 查而非 payload.Name
+			if dbRows, qerr := service.SelectTlsFiles(tenantID, listenerName, payload.RouteName); qerr == nil {
+				for _, row := range dbRows {
+					if len(uncovered) == 0 {
+
+						break
+					}
+
+					if row.ClassifyRole != "server" || row.CrtPlain == "" || deletedSet[row.ID] {
+
+						continue
+					}
+
+					if cert, perr := tlsutil.ParseCertFromPEM([]byte(row.CrtPlain)); perr == nil {
+						uncovered = tlsutil.CertCoversAllDomains(cert, uncovered)
+					}
+				}
+			}
+		}
+
+		if len(uncovered) > 0 {
+			c.Failc(400, "以下域名未被任何服务端证书覆盖: %s", strings.Join(uncovered, ", "))
+
+			return
+		}
+	}
+
+	for _, cert := range domainCerts {
+		logx.Infof("domainCerts: ListenerName=%s, RouteName=%s, DomainName=%s, NotBefore=%s, NotAfter=%s, Serial=%s", payload.Name, payload.RouteName, cert.Domain, cert.CertInfo.NotBefore, cert.CertInfo.NotAfter, cert.CertInfo.Serial)
+	}
+
+	// 删除回显移除项 + 保存新上传证书, 在同一事务内执行。
+	if err := service.SaveTlsFilesTx(tenantID, payload.Name, payload.RouteName, deletedIDs, domainCerts); err != nil {
+		c.Failc(500, "保存证书失败: %v", err)
+
+		return
+	}
+
 	var currListener *conf.ListenerConf = nil
 
 	if listenerName != "" {
@@ -83,6 +271,12 @@ func AddListenerPost(c *request.Context, x core.ADSServer) {
 
 	if spec, updateRoutes, err := service.AddListener(tenantID, currListener, *payload); err == nil {
 		logx.Infof("AddListener: RouteName=%s, updateRoutes: size=%d", spec.RouteName, len(updateRoutes))
+
+		if spec.Protocol == "HTTPs" || spec.Protocol == "gRPCs" {
+			if ds, qerr := service.BuildDomainSpecs(tenantID, spec.Name, spec.RouteName); qerr == nil {
+				spec.Domains = ds
+			}
+		}
 
 		x.AddRDsListener(tenantID, currListener, spec, updateRoutes)
 

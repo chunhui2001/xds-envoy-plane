@@ -18,4 +18,6 @@ where
         {{ end }}
             {{- TrimComma "," }}
     )
+order by
+    f_route_index asc
 ;

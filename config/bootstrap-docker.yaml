@@ -21,13 +21,11 @@ server:
   infura_proxy_port_internal: 19873
   infura_proxy_port_external: 19883
   infura_proxy_port_default: 19890
-  tls_cert_file: /etc/envoy/certs/server.crt
-  tls_key_file: /etc/envoy/certs/server.key
 
 redis:
   #redis_mode: "disable"
   redis_mode: "standalone"
-  redis_host: redis7.2.3:6379
+  redis_host: redis-8.8.0:6379
   # redis_url: redis://<user>:<pass>@localhost:6379/<db>
   #redis_password: cc
   redis_password:
@@ -56,14 +54,14 @@ etcd_conf:
 data_sources:
   - MYSQL_NAME: xds_envoy_db
     MYSQL_ENABLE: true
-    MYSQL_SERVER: mysql_8.0:3306
+    MYSQL_SERVER: mysql_8.4:3306
     MYSQL_DATABASE: xds_envoy_docker?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
     MYSQL_USER_NAME: keesh
     MYSQL_PASSWD: Cc
     MYSQL_MAPPER_LOCATION: "./META-INF/mappers/xds_envoy_db/*.txt"
   - MYSQL_NAME: nodehub_db
     MYSQL_ENABLE: true
-    MYSQL_SERVER: mysql_8.0:3306
+    MYSQL_SERVER: mysql_8.4:3306
     MYSQL_DATABASE: nodehub_docker?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
     MYSQL_USER_NAME: keesh
     MYSQL_PASSWD: Cc
@@ -224,7 +222,7 @@ listeners:
         sni: httpbin.org
         discover_type: dns
         protocol: HTTPs
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         routers:
           - prefix: "/get1"
@@ -237,7 +235,7 @@ listeners:
         discover_type: dns
         protocol: HTTPs
         insecure_skip_verify: false
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         routers:
           - prefix: "/get2"
@@ -271,7 +269,7 @@ listeners:
           path: "/info"
           log: "./logs/health.log"
           enable: true
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100
         routers:
@@ -300,7 +298,7 @@ listeners:
         host_name: ""
         discover_type: eds
         protocol: gRPC
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100
         routers:
@@ -338,7 +336,7 @@ listeners:
           path: "/info"
           log: "./logs/health.log"
           enable: true
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100
         routers:
@@ -368,7 +366,7 @@ listeners:
         host_name: ""
         discover_type: eds
         protocol: HTTP
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100
         routers:
@@ -404,7 +402,7 @@ listeners:
         port: 443
         discover_type: dns
         protocol: HTTPs
-        retry_policy: 5xx,connect-failure,refused-stream
+        retry_policy: 5xx,409,connect-failure,refused-stream
         mirror_cluster: shadow-service
         mirror_percent: 100
         routers:

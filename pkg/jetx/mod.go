@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/CloudyKit/jet/v6"
@@ -88,6 +89,21 @@ func NewView() *jet.Set {
 		b, _ := json.Marshal(value)
 
 		return string(b)
+	})
+
+	views.AddGlobal("_join", func(value []string, sep string) string {
+		return strings.Join(value, sep)
+	})
+
+	views.AddGlobal("splitLines", func(value string, sep string) []string {
+		if value == "" {
+			return nil
+		}
+		parts := strings.Split(value, sep)
+		for i := range parts {
+			parts[i] = strings.TrimSpace(parts[i])
+		}
+		return parts
 	})
 
 	logx.Infof("Template: Loader=%s", _loader)

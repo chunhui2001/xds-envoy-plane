@@ -1,0 +1,76 @@
+{{ $CTX := $.CTX }}
+
+INSERT INTO t_tls_files
+(
+    f_tenant_id,
+    f_listener_name,
+    f_route_name,
+    f_domain_name,
+    f_classify_role,
+    f_eku,
+    f_spiffe_ids,
+    f_subject,
+    f_issuer,
+    f_not_before,
+    f_not_after,
+    f_algorithm,
+    f_serial,
+    f_sans,
+    f_crt_filename,
+    f_key_filename,
+    f_ca_filename,
+    f_crt_plain,
+    f_key_plain,
+    f_ca_plain,
+    f_created_at,
+    f_last_updated_at
+)
+VALUES
+{{ range .tls_files }}
+(
+    {{ sql_bind .tenant_id $CTX }},
+    {{ sql_bind .listener_name $CTX }},
+    {{ sql_bind .route_name $CTX }},
+    {{ sql_bind .domain_name $CTX }},
+    {{ sql_bind .classify_role $CTX }},
+    {{ sql_bind .eku $CTX }},
+    {{ sql_bind .spiffe_ids $CTX }},
+    {{ sql_bind .subject $CTX }},
+    {{ sql_bind .issuer $CTX }},
+    {{ sql_bind .not_before $CTX }},
+    {{ sql_bind .not_after $CTX }},
+    {{ sql_bind .algorithm $CTX }},
+    {{ sql_bind .serial $CTX }},
+    {{ sql_bind .sans $CTX }},
+    {{ sql_bind .crt_filename $CTX }},
+    {{ sql_bind .key_filename $CTX }},
+    {{ sql_bind .ca_filename $CTX }},
+    {{ sql_bind .crt_plain $CTX }},
+    {{ sql_bind .key_plain $CTX }},
+    {{ sql_bind .ca_plain $CTX }},
+    {{ sql_bind .created_at $CTX }},
+    {{ sql_bind .last_updated_at $CTX }}
+),
+{{ end }}
+{{- TrimComma "," }}
+
+ON DUPLICATE KEY UPDATE
+    f_route_name        = VALUES(f_route_name),
+    f_classify_role     = VALUES(f_classify_role),
+    f_eku               = VALUES(f_eku),
+    f_spiffe_ids        = VALUES(f_spiffe_ids),
+    f_subject           = VALUES(f_subject),
+    f_issuer            = VALUES(f_issuer),
+    f_not_before        = VALUES(f_not_before),
+    f_not_after         = VALUES(f_not_after),
+    f_algorithm         = VALUES(f_algorithm),
+    f_serial            = VALUES(f_serial),
+    f_sans              = VALUES(f_sans),
+    f_crt_filename      = VALUES(f_crt_filename),
+    f_key_filename      = VALUES(f_key_filename),
+    f_ca_filename       = VALUES(f_ca_filename),
+    f_crt_plain         = VALUES(f_crt_plain),
+    f_key_plain         = VALUES(f_key_plain),
+    f_ca_plain          = VALUES(f_ca_plain),
+    f_last_updated_at   = VALUES(f_last_updated_at)
+;

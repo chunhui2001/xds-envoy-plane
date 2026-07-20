@@ -26,5 +26,8 @@
     "bootstrap": "^5.3.8",
     "choices.js": "^11.2.2",
     "sass": "^1.99.0"
+  },
+  "optionalDependencies": {
+    "@parcel/watcher-darwin-arm64": "^2.5.1"
   }
 }

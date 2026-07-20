@@ -16,8 +16,10 @@ func MaxRequestBytesFilter() *hcmpb.HttpFilter {
 		Name: "envoy.filters.http.buffer",
 		ConfigType: &hcmpb.HttpFilter_TypedConfig{
 			TypedConfig: utils.MustAny(&bufferpb.Buffer{
-				MaxRequestBytes: wrapperspb.UInt32(3 * 1024 * 1024 * 1024), // 3GiB
+				// MaxRequestBytes: wrapperspb.UInt32(3 * 1024 * 1024 * 1024), // 3GiB
+				// MaxRequestBytes: wrapperspb.UInt32(4 * 1024), // 4KiB
 				// MaxRequestBytes: wrapperspb.UInt32(0), // disable limit
+				MaxRequestBytes: wrapperspb.UInt32(10 * 1024 * 1024), // 10MiB
 			}),
 		},
 	}

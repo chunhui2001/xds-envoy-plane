@@ -47,9 +47,10 @@ type FilterSpec struct {
 type ListenerSpec struct {
 	ListenerName  string
 	SocketAddress string
-	ListererType  string
+	ListenerType  string
 	RouteNames    string
 	Protocol      string
+	DomainNames   string
 }
 
 type AccessLogItem struct {

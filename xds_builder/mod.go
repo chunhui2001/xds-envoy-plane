@@ -156,21 +156,46 @@ func getListener(
 	_edpts := make(map[string]*endpointpb.ClusterLoadAssignment, 0)
 	_routes := make(map[string]*routepb.RouteConfiguration, 0)
 
+	applyMappings := func(mapping map[string]string) [][]string {
+		var result [][]string
+
+		for key, value := range mapping {
+			result = append(result, []string{key, value})
+
+			break
+		}
+
+		return result
+	}
+
 	for _, lis := range listeners {
 		if !lis.Enable {
 			continue
 		}
 
+		var domains []types.DomainSpec
+
+		if lis.Protocol == "HTTPs" || lis.Protocol == "gRPCs" {
+			if ds, err := service.BuildDomainSpecs(lis.TenantID, lis.ListenerName, lis.RouteName); err == nil {
+				domains = ds
+			}
+		}
+
 		l := listener.NewRDsListener(
 			types.ListenerSpec{
-				TenantID:            lis.TenantID,
-				Name:                lis.ListenerName,
-				RouteName:           lis.RouteName,
-				Port:                uint32(lis.ListenerPort),
-				NetworkRbacAllow:    lis.NetworkRbacAllow,
-				HTTPRbacAllow:       lis.HTTPRbacAllow,
-				HTTPRbacBlockUserIP: lis.HTTPRbacBlockUserIP,
-				Protocol:            types.Protocol(lis.Protocol),
+				TenantID:                      lis.TenantID,
+				Name:                          lis.ListenerName,
+				RouteName:                     lis.RouteName,
+				Port:                          uint32(lis.ListenerPort),
+				NetworkRbacAllow:              lis.NetworkRbacAllow,
+				HTTPRbacAllow:                 lis.HTTPRbacAllow,
+				HTTPRbacBlockUserIP:           lis.HTTPRbacBlockUserIP,
+				Protocol:                      types.Protocol(lis.Protocol),
+				Domains:                       domains,
+				StreamIdleTimeout:             lis.StreamIdleTimeout,
+				IdleTimeout:                   lis.IdleTimeout,
+				MaxConcurrentStreams:          lis.MaxConcurrentStreams,
+				PerConnectionBufferLimitBytes: lis.PerConnectionBufferLimitBytes,
 			},
 		)
 
@@ -244,7 +269,7 @@ func getListener(
 					RetryPolicy:   cls.RetryPolicy,
 					MirrorCluster: cls.MirrorCluster,
 					MirrorPercent: float64(cls.MirrorPercent),
-					RouteMapping:  mapping,
+					RouteMapping:  applyMappings(mapping),
 				},
 			)
 		}
@@ -253,6 +278,98 @@ func getListener(
 
 		_routes[r.Name] = r
 	}
+
+	// // _routes["http_multi_domain_route"] = route.NewRoute0(
+	// // 	"http_multi_domain_route",
+	// // 	"api.example.com", "www.example.com", "blog.example.com",
+	// // )
+
+	// _routes["http_multi_domain_route"] = route.NewRoute2(
+	// 	"http_multi_domain_route",
+	// 	map[string][]types.RouteSpec{
+	// 		"api.example.com": {
+	// 			{
+	// 				TenantID: "tenant-0",
+	// 				// Name          string            `json:"route_name"`
+	// 				ClusterName:   "flask_cluster",
+	// 				ServiceName:   "flask_service2",
+	// 				ClusterWeight: 100,
+	// 				HttpAuthUname: "admin",
+	// 				HttpAuthPassd: "1111",
+	// 				// RouteMapping  map[string]string `json:"route_mapping"`
+	// 				RouteMapping: [][]string{
+	// 					{
+	// 						"/info2", "/info",
+	// 					},
+	// 					{
+	// 						"/info3", "",
+	// 					},
+	// 				},
+	// 				Protocol:   "HTTP",
+	// 				TimeoutSec: 0,
+	// 				// RetryPolicy   string            `json:"retry_policy"`   // 5xx,connect-failure,refused-stream
+	// 				// MirrorCluster string            `json:"mirror_cluster"` // 流量镜像, 目标 cluster
+	// 				// MirrorPercent float64           `json:"mirror_percent"` // 流量镜像, 百分比: 0-100, 0=不镜像, 100=全量, 例如: 50%
+	// 				// HostRewrite   string            `json:"host_rewrite"`
+	// 				// Headers       map[string]string `json:"headers"`
+	// 				// Weight        uint32            `json:"weight"`
+	// 				RouteIndex: 0,
+	// 			},
+	// 		},
+	// 		"www.example.com": {
+	// 			{
+	// 				TenantID: "tenant-0",
+	// 				// Name          string            `json:"route_name"`
+	// 				ClusterName:   "zero4rs_cluster",
+	// 				ServiceName:   "zero4rs_service",
+	// 				ClusterWeight: 100,
+	// 				// HttpAuthUname: "",
+	// 				// HttpAuthPassd: "",
+	// 				// RouteMapping  map[string]string `json:"route_mapping"`
+	// 				RouteMapping: [][]string{
+	// 					{
+	// 						"/", "",
+	// 					},
+	// 				},
+	// 				Protocol:   "HTTP",
+	// 				TimeoutSec: 0,
+	// 				// RetryPolicy   string            `json:"retry_policy"`   // 5xx,connect-failure,refused-stream
+	// 				// MirrorCluster string            `json:"mirror_cluster"` // 流量镜像, 目标 cluster
+	// 				// MirrorPercent float64           `json:"mirror_percent"` // 流量镜像, 百分比: 0-100, 0=不镜像, 100=全量, 例如: 50%
+	// 				// HostRewrite   string            `json:"host_rewrite"`
+	// 				// Headers       map[string]string `json:"headers"`
+	// 				// Weight        uint32            `json:"weight"`
+	// 				RouteIndex: 0,
+	// 			},
+	// 		},
+	// 		"blog.example.com": {
+	// 			{
+	// 				TenantID: "tenant-0",
+	// 				// Name          string            `json:"route_name"`
+	// 				ClusterName:   "zero4go_cluster",
+	// 				ServiceName:   "zero4go_service",
+	// 				ClusterWeight: 100,
+	// 				// HttpAuthUname: "",
+	// 				// HttpAuthPassd: "",
+	// 				// RouteMapping  map[string]string `json:"route_mapping"`
+	// 				RouteMapping: [][]string{
+	// 					{
+	// 						"/", "",
+	// 					},
+	// 				},
+	// 				Protocol:   "HTTP",
+	// 				TimeoutSec: 0,
+	// 				// RetryPolicy   string            `json:"retry_policy"`   // 5xx,connect-failure,refused-stream
+	// 				// MirrorCluster string            `json:"mirror_cluster"` // 流量镜像, 目标 cluster
+	// 				// MirrorPercent float64           `json:"mirror_percent"` // 流量镜像, 百分比: 0-100, 0=不镜像, 100=全量, 例如: 50%
+	// 				// HostRewrite   string            `json:"host_rewrite"`
+	// 				// Headers       map[string]string `json:"headers"`
+	// 				// Weight        uint32            `json:"weight"`
+	// 				RouteIndex: 0,
+	// 			},
+	// 		},
+	// 	},
+	// )
 
 	return &resource.Resources{
 		NodeID:    tenantID,

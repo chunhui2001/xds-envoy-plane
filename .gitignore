@@ -46,10 +46,7 @@ yarn.lock*
 */#*#
 
 
-/package-lock.json
-/npm
 *.zip
-package-lock.json
 *.debug
 *.ignore
 tmp*

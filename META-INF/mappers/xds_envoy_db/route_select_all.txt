@@ -18,4 +18,6 @@ where
     {{ if .routeName }}
     and a.f_route_name={{ sql_bind .routeName $CTX }}
     {{ end }}
+order by
+    f_route_index asc
 ;

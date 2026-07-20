@@ -2,15 +2,16 @@
 ROOT_DIR:=$(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 
 APP_NAME 	?=xds-envoy-plane
-zone 		?=UTC
-#zone 		?=Asia/Shanghai
+# zone 		?=UTC
+zone 		?=Asia/Shanghai
 GIT_HASH 	?=$(shell git rev-parse HEAD)
 COMMITER 	?=$(shell git log -1 --pretty=format:'%ae')
 TIME 		?=$(shell date +%s)
-BUILD_IMAGE 	?=chunhui2001/ubuntu_25.10:golang_1.26
+BUILD_IMAGE 	?=chunhui2001/debian_13.10:go-1.26.5
+TARGETARCH  ?=$(shell uname -m)
 
 CGO_ENABLED ?=0
-GOPROXY 	?=go env -w GO111MODULE=on && go env -w GOPROXY=https://goproxy.cn,direct
+GOPROXY 	?=go env -w GO111MODULE=on && go env -w GOPROXY=https://goproxy.io,https://goproxy.cn,direct
 BS_VERSION  ?=5.3.8
 
 .PHONY: logs
@@ -51,10 +52,10 @@ clear:
 
 udeps:
 	@echo "✅ 1. 查看当前可升级依赖"
-	go list -u -m all
+	$(GOPROXY) && go list -u -m all
 
 	@echo "✅ 2. 更新所有依赖到最新兼容版本"
-	go get -u ./...
+	$(GOPROXY) && go get -u ./...
 	@#go get -u -d ./...
 
 	@# 一次性清除所有上述缓存, 一个绝对纯净的环境
@@ -71,10 +72,10 @@ udeps:
 	@# go doc github.com/envoyproxy/go-control-plane/envoy/config/route/v3
 
 	@echo "✅ 3. 清理未使用的依赖"
-	go mod tidy
+	$(GOPROXY) && go mod tidy
 
 	@echo "✅ 4. 完成！当前依赖版本："
-	go list -m all
+	$(GOPROXY) && go list -m all
 
 vet:
 	go vet ./...
@@ -87,20 +88,20 @@ run: fmt
 	TZ=$(zone) go run -trimpath . -c ./config/bootstrap.yaml
 
 Built1:
-	env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-darwin-amd64 ./main.go
+	env GOOS=darwin GOARCH=$(TARGETARCH) CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-darwin-amd64 ./main.go
 
 Built2:
-	env GOOS=linux  GOARCH=amd64 CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-linux-amd64 ./main.go
+	env GOOS=linux  GOARCH=$(TARGETARCH) CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-linux-amd64 ./main.go
 
 Build0:
 	docker rm -f build_$(APP_NAME) >/dev/null 2>&1 && \
-	docker run --platform linux/amd64 -dit -v $(PWD):/app:rw --entrypoint="top" -P --name build_$(APP_NAME) $(BUILD_IMAGE) >/dev/null 2>&1
+	docker run --platform linux/$(TARGETARCH) -dit -v $(PWD):/app:rw --entrypoint="top" -P --name build_$(APP_NAME) $(BUILD_IMAGE) >/dev/null 2>&1
 
 Bundle:
 	docker exec -it build_$(APP_NAME) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 16g
 
 Build:
-	docker run --platform linux/amd64 --rm -it -v $(PWD):/app:rw --name build_$(APP_NAME) $(BUILD_IMAGE) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 8g
+	docker run --platform linux/$(TARGETARCH) --rm -it -v $(PWD):/app:rw --name build_$(APP_NAME) $(BUILD_IMAGE) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 8g
 
 ### 通过容器启动
 up:

@@ -5,6 +5,7 @@ import (
 	"xds-envoy-plane/core"
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/request"
 	"xds-envoy-plane/requester"
 	"xds-envoy-plane/service"
@@ -41,6 +42,8 @@ func AddListener(c *request.Context, x core.ADSServer) {
 
 		return
 	}
+
+	logx.Infof("payload: %s", payload.DomainNames)
 
 	var currListener *conf.ListenerConf = nil
 
