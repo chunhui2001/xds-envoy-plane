@@ -16,6 +16,38 @@ type Application struct {
 	*gin.Engine
 }
 
+type RouterGroup struct {
+	group *gin.RouterGroup
+}
+
+func (a *Application) Group(relativePath string, handlers ...any) *RouterGroup {
+	return &RouterGroup{group: a.Engine.Group(relativePath, Wrap(handlers...)...)}
+}
+
+func (g *RouterGroup) POST(relativePath string, handlers ...any) gin.IRoutes {
+	logx.Log.Infoe1().Msgf("%s, Path=%s, Handlers=%s", "POST", g.group.BasePath()+relativePath, JoinHandlersString(handlers))
+
+	return g.group.POST(relativePath, Wrap(handlers...)...)
+}
+
+func (g *RouterGroup) GET(relativePath string, handlers ...any) gin.IRoutes {
+	logx.Log.Infoe1().Msgf("%s, Path=%s, Handlers=%s", "GET", g.group.BasePath()+relativePath, JoinHandlersString(handlers))
+
+	return g.group.GET(relativePath, Wrap(handlers...)...)
+}
+
+func (g *RouterGroup) PUT(relativePath string, handlers ...any) gin.IRoutes {
+	logx.Log.Infoe1().Msgf("%s, Path=%s, Handlers=%s", "PUT", g.group.BasePath()+relativePath, JoinHandlersString(handlers))
+
+	return g.group.PUT(relativePath, Wrap(handlers...)...)
+}
+
+func (g *RouterGroup) DELETE(relativePath string, handlers ...any) gin.IRoutes {
+	logx.Log.Infoe1().Msgf("%s, Path=%s, Handlers=%s", "DELETE", g.group.BasePath()+relativePath, JoinHandlersString(handlers))
+
+	return g.group.DELETE(relativePath, Wrap(handlers...)...)
+}
+
 func (a *Application) POST(relativePath string, handlers ...any) gin.IRoutes {
 	logx.Log.Infoe1().Msgf("%s, Path=%s, Handlers=%s", "POST", relativePath, JoinHandlersString(handlers))
 

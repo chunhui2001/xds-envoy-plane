@@ -25,9 +25,18 @@ type NodeInfo struct {
 	ListenersInside  string
 }
 
+// ResolveTenant returns tenantID if set, otherwise nodeID.
+func ResolveTenant(tenantID, nodeID string) string {
+	if tenantID != "" {
+		return tenantID
+	}
+
+	return nodeID
+}
+
 type ADSServer interface {
 	GetServer() serverv3.Server
-	PushSnapshot(nodeID string) error
+	PushSnapshot(tenantID string) error
 	ListNodes() []NodeInfo
 
 	AddRDsListener(tenantID string, listener *conf.ListenerConf, spec *types.ListenerSpec, updateRoutes map[string][]types.RouteSpec)

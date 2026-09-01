@@ -11,12 +11,16 @@ import (
 	"xds-envoy-plane/core/cluster"
 	"xds-envoy-plane/core/delta_cache"
 	"xds-envoy-plane/core/endpoint"
+	"xds-envoy-plane/core/filters"
 	"xds-envoy-plane/core/listener"
 	"xds-envoy-plane/core/route"
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/xds_builder"
 )
+
+var _ core.ADSServer = (*DeltaServer)(nil)
 
 type DeltaServer struct {
 	Type     string
@@ -52,14 +56,35 @@ func (x *DeltaServer) GetServer() serverv3.Server {
 	return x.Server
 }
 
-func (x *DeltaServer) PushSnapshot(nodeID string) error {
+func (x *DeltaServer) PushSnapshot(tenantID string) error {
+	tenantID = core.ResolveTenant(tenantID, "")
+
+	if tenantID == "" {
+		return nil
+	}
+
+	res := xds_builder.ReBuild(tenantID)
+
+	for _, nodeID := range x.Callback.GetNodeIDs(tenantID) {
+		if err := x.Session.Apply(nodeID, res); err != nil {
+			logx.Errorf("PushSnapshot: TenantID=%s, NodeID=%s, Error=%+v", tenantID, nodeID, err)
+		}
+	}
 
 	return nil
 }
 
 func (x *DeltaServer) AddRDsListener(tenantID string, _listener *conf.ListenerConf, spec *types.ListenerSpec, updateRoutes map[string][]types.RouteSpec) {
 	if spec != nil {
-		for _, nodeID := range x.Callback.GetNodeIDs(tenantID) {
+		nodeIDs := x.Callback.GetNodeIDs(tenantID)
+
+		if len(nodeIDs) == 0 {
+			logx.Errorf("AddRDsListener: no connected nodes for TenantID=%s, ListenerName=%s, RouteName=%s", tenantID, spec.Name, spec.RouteName)
+
+			return
+		}
+
+		for _, nodeID := range nodeIDs {
 			if _listener != nil && _listener.ListenerName != spec.Name {
 				x.Session.GetNodes().DeleteListener(nodeID, _listener.ListenerName)
 			}
@@ -67,21 +92,67 @@ func (x *DeltaServer) AddRDsListener(tenantID string, _listener *conf.ListenerCo
 			if err := x.Session.GetNodes().UpdateListener(nodeID, spec.Name, listener.NewRDsListener(*spec)); err != nil {
 				logx.Errorf("Error=%+v", err)
 			} else {
-				if updateRoutes == nil {
-					if err := x.Session.GetNodes().UpdateRoute(nodeID, spec.RouteName, route.NewRoute0(spec.RouteName)); err != nil {
-						logx.Errorf("Error=%+v", err)
-					}
-				} else {
-					for routeName, r := range updateRoutes {
-						if err := x.Session.GetNodes().UpdateRoute(nodeID, routeName, route.NewRoute1(routeName, r...)); err != nil {
-							logx.Errorf("Error=%+v", err)
-						}
-					}
-				}
-
+				x.pushShadowCluster(nodeID)
+				x.pushListenerRoutes(nodeID, spec.RouteName, spec.Filters, updateRoutes)
 				logx.Infof("AddRDsListener: TenantID=%s, ListenerName=%s, RouteName=%s", tenantID, spec.Name, spec.RouteName)
 			}
+		}
+	}
+}
 
+func listenerRouteUpdates(specRouteName string, updateRoutes map[string][]types.RouteSpec) map[string][]types.RouteSpec {
+	if len(updateRoutes) == 0 {
+		return map[string][]types.RouteSpec{specRouteName: nil}
+	}
+
+	out := make(map[string][]types.RouteSpec, len(updateRoutes)+1)
+	for name, specs := range updateRoutes {
+		out[name] = specs
+	}
+
+	if specRouteName != "" {
+		if specs, ok := out[specRouteName]; !ok || len(specs) == 0 {
+			out[specRouteName] = nil
+		}
+	}
+
+	return out
+}
+
+func applyShadowOnSpecs(filterNames []string, specs []types.RouteSpec) []types.RouteSpec {
+	for i := range specs {
+		if filters.HasShadow(filterNames) {
+			specs[i].MirrorCluster = filters.ShadowCluster
+		} else {
+			specs[i].MirrorCluster = ""
+		}
+	}
+
+	return specs
+}
+
+func (x *DeltaServer) pushShadowCluster(nodeID string) {
+	cl := xds_builder.ClusterFromYAML(filters.ShadowCluster)
+	if cl == nil {
+		logx.Errorf("pushShadowCluster: yaml cluster %s not found", filters.ShadowCluster)
+
+		return
+	}
+
+	if err := x.Session.GetNodes().UpdateCluster(nodeID, cl.Name, cl); err != nil {
+		logx.Errorf("pushShadowCluster: Error=%+v", err)
+	}
+}
+
+func (x *DeltaServer) pushListenerRoutes(nodeID, specRouteName string, filterNames []string, updateRoutes map[string][]types.RouteSpec) {
+	for routeName, specs := range listenerRouteUpdates(specRouteName, updateRoutes) {
+		rc := route.NewRoute0(routeName)
+		if len(specs) > 0 {
+			rc = route.NewRoute1(routeName, applyShadowOnSpecs(filterNames, specs)...)
+		}
+
+		if err := x.Session.GetNodes().UpdateRoute(nodeID, routeName, rc); err != nil {
+			logx.Errorf("Error=%+v", err)
 		}
 	}
 }
@@ -129,6 +200,7 @@ func (x *DeltaServer) AddCluster(tenantID string, clusterName string, spec *type
 func (x *DeltaServer) DelCluster(tenantID string, clusterName string) {
 	for _, nodeID := range x.Callback.GetNodeIDs(tenantID) {
 		x.Session.GetNodes().DeleteCluster(nodeID, clusterName)
+		x.Session.GetNodes().DeleteEndpoint(nodeID, clusterName)
 	}
 }
 

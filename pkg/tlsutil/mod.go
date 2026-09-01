@@ -102,6 +102,21 @@ type DomainCert struct {
 	CertInfo    CertInfo `json:"cert_info"`
 }
 
+// DomainCertFromPEM 把内联 PEM 转成 DomainCert, 供 JSON API 与表单上传共用后续校验/落库。
+func DomainCertFromPEM(domain string, crtPEM, keyPEM []byte) (DomainCert, error) {
+	cert, err := ParseCertFromPEM(crtPEM)
+	if err != nil {
+		return DomainCert{}, fmt.Errorf("证书解析失败: %w", err)
+	}
+
+	return DomainCert{
+		Domain:   domain,
+		CrtData:  crtPEM,
+		KeyData:  keyPEM,
+		CertInfo: extractCertInfo(cert),
+	}, nil
+}
+
 // formatSerial matches frontend pem-parser.js: colon-separated uppercase hex
 // from the ASN.1 INTEGER content bytes (incl. leading 0x00 when high bit is set).
 func formatSerial(serial *big.Int) string {

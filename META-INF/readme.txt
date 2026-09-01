@@ -29,6 +29,9 @@ CREATE TABLE `t_listeners` (
   `f_listener_port` int unsigned NOT NULL default '0' COMMENT 'f_listener_port',
   `f_protocol` varchar(64) NOT NULL default '' COMMENT '协议',
   `f_route_name` varchar(64) NOT NULL default '' COMMENT 'f_route_name',
+  `f_domain_names` varchar(4096) NOT NULL default '' COMMENT '域名',
+  `f_filters` varchar(512) NOT NULL default '' COMMENT 'HTTP filters, 逗号分隔, 空=默认链',
+  `f_rls_algorithm` varchar(1024) NOT NULL default '' COMMENT 'RLS 算法与配额 JSON',
   `f_network_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'f_network_rbac_allow',
   `f_http_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'f_http_rbac_allow',
   `f_http_rbac_block_user_ip` varchar(4096) NOT NULL default '' COMMENT 'f_http_rbac_block_user_ip',
@@ -127,51 +130,3 @@ CREATE TABLE `t_tls_files` (
   PRIMARY KEY (`f_id`),
   UNIQUE KEY `uniq_tls_domain` (`f_tenant_id`, `f_listener_name`, `f_route_name`, `f_domain_name`)
 ) ENGINE=InnoDB default CHARSET=utf8mb3 COMMENT='TLS 证书';
-
-
-alter table t_endpoints
-add column `f_lb_role` varchar(64) NOT NULL default '' COMMENT 'lb_role 用于区别对内或对外' after `f_socket_port_value`;
-
-alter table t_listeners
-add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' after `f_id`;
-
-alter table t_listeners
-add column `f_protocol` varchar(64) NOT NULL default '' COMMENT 'f_protocol' after `f_listener_port`;
-
-alter table t_listeners
-add column `f_network_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'ip直连' after `f_route_name`;
-
-alter table t_listeners
-add column `f_http_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'ip直连' after `f_network_rbac_allow`;
-
-alter table t_listeners
-add column `f_http_rbac_block_user_ip` varchar(4096) NOT NULL default '' COMMENT 'f_http_rbac_block_user_ip' after `f_http_rbac_allow`;
-
-alter table t_clusters
-add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' after `f_id`;
-
-alter table t_clusters
-add column `f_http_auth_uname` varchar(64) NOT NULL default '' COMMENT 'f_http_auth_uname' after `f_health_check_enable`,
-add column `f_http_auth_passd` varchar(64) NOT NULL default '' COMMENT 'f_http_auth_passd' after `f_http_auth_uname`;
-
-alter table t_endpoints
-add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' after `f_id`;
-
-alter table t_routes
-add column `f_tenant_id` varchar(64) NOT NULL default '' COMMENT 'f_tenant_id' after `f_id`;
-
-alter table t_routes
-add column `f_cluster_weight` int unsigned NOT NULL default '0' COMMENT '路由权重' after `f_cluster_name`;
-
-
-alter table t_routes
-add column `f_route_index` int NOT NULL default 0 COMMENT 'route 排序' after `f_host_write_literal`;
-
-alter table t_listeners
-add column `f_domain_names` varchar(4096) NOT NULL default '' COMMENT '域名' after `f_route_name`;
-
-alter table t_listeners
-add column `f_stream_idle_timeout` int unsigned NOT NULL default '300' COMMENT 'stream 空闲超时(秒), 0=使用代码默认值 300' after `f_http_rbac_block_user_ip`,
-add column `f_idle_timeout` int unsigned NOT NULL default '300' COMMENT '连接空闲超时(秒), 0=使用代码默认值 300' after `f_stream_idle_timeout`,
-add column `f_max_concurrent_streams` int unsigned NOT NULL default '1000' COMMENT 'h2/gRPC 单连接最大并发流, 0=使用代码默认值 1000' after `f_idle_timeout`,
-add column `f_per_connection_buffer_limit_bytes` int unsigned NOT NULL default '4194304' COMMENT '单连接缓冲区上限(字节), 0=使用代码默认值 4MB' after `f_max_concurrent_streams`;

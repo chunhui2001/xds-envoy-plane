@@ -25,7 +25,11 @@ import (
 )
 
 func NewAuthorizationServer(port int) *AuthorizationServer {
-	log.Printf("🖥️  AuthorizationServer listening on %d", port)
+	if port == 0 {
+		return nil
+	}
+
+	log.Printf("🖥️  sidecar ExtAuthz gRPC server listening on %d", port)
 
 	return &AuthorizationServer{}
 }

@@ -6,7 +6,9 @@ import (
 	"hash/fnv"
 	"io"
 	"log"
+	"net"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 
@@ -25,9 +27,44 @@ import (
 )
 
 func NewAccessLogServer(port int) *AccessLogServer {
-	log.Printf("🖥️  AccessLogServer listening on %d", port)
+	log.Printf("🖥️  sidecar ALS gRPC server listening on %d", port)
 
 	return &AccessLogServer{}
+}
+
+// alsRemoteIP：DownstreamRemoteAddress → x-envoy-external-address → XFF 最右一跳。
+// SkipXffAppend 时请求常常没有 x-forwarded-for，不能只靠这个头。
+func alsRemoteIP(downstream string, headers map[string]string) string {
+	if downstream != "" {
+		return downstream
+	}
+
+	if ip := headerHost(headers["x-envoy-external-address"]); ip != "" {
+		return ip
+	}
+
+	if xff := headers["x-forwarded-for"]; xff != "" {
+		parts := strings.Split(xff, ",")
+
+		if ip := headerHost(parts[len(parts)-1]); ip != "" {
+			return ip
+		}
+	}
+
+	return ""
+}
+
+func headerHost(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return ""
+	}
+
+	if host, _, err := net.SplitHostPort(s); err == nil {
+		return host
+	}
+
+	return s
 }
 
 func (s *AccessLogServer) StreamAccessLogs(stream als.AccessLogService_StreamAccessLogsServer) error {
@@ -99,6 +136,12 @@ func (s *AccessLogServer) StreamAccessLogs(stream als.AccessLogService_StreamAcc
 				host = fmt.Sprintf("%s:%d", sa.GetAddress(), sa.GetPortValue())
 			}
 
+			downstream := ""
+
+			if sa := prop.GetDownstreamRemoteAddress().GetSocketAddress(); sa != nil {
+				downstream = sa.GetAddress()
+			}
+
 			path1 := req.GetOriginalPath()
 			path2 := req.GetPath()
 
@@ -130,7 +173,7 @@ func (s *AccessLogServer) StreamAccessLogs(stream als.AccessLogService_StreamAcc
 				UserRole:            _role,
 				ApiKEY:              headers["x-api-key"],
 				UserAgent:           headers["user-agent"],
-				RemoteIP:            headers["x-forwarded-for"],
+				RemoteIP:            alsRemoteIP(downstream, headers),
 			}
 
 			// L1 统计
@@ -152,7 +195,7 @@ func (s *AccessLogServer) StreamAccessLogs(stream als.AccessLogService_StreamAcc
 // 2️⃣ Redis 统计 O(1) 聚合写入模型
 // 3️⃣ ALS ingest 高吞吐 worker 模型（百万 logs/s）
 const TimeStampFormat = "2006-01-02T15:04:05.000Z07:00"
-const shardCount = 64
+const ALS_SHARD_COUNT = 64
 
 const (
 	window = time.Hour
@@ -171,13 +214,13 @@ type trafficShard struct {
 
 var logChan = make(chan entities.AccessLogItem, 100000) // 有界，防止OOM
 var batchSize = 5000
-var shards [shardCount]trafficShard
+var shards [ALS_SHARD_COUNT]trafficShard
 
 func shardFor(key string) *trafficShard {
 	h := fnv.New32a()
 	h.Write([]byte(key))
 
-	return &shards[h.Sum32()%shardCount]
+	return &shards[h.Sum32()%ALS_SHARD_COUNT]
 }
 
 func init() {

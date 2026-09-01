@@ -16,6 +16,8 @@ set
     f_idle_timeout                          ={{ sql_bind .idle_timeout $CTX }},
     f_max_concurrent_streams                ={{ sql_bind .max_concurrent_streams $CTX }},
     f_per_connection_buffer_limit_bytes     ={{ sql_bind .per_connection_buffer_limit_bytes $CTX }},
+    f_filters                               ={{ sql_bind .filters $CTX }},
+    f_rls_algorithm                         ={{ sql_bind .rls_algorithm $CTX }},
     f_description                           ={{ sql_bind .description $CTX }},
     f_last_updated_at                       ={{ sql_bind .last_updated_at $CTX }}
 

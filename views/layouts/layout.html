@@ -27,17 +27,21 @@
             });
 
             Handlebars.registerHelper('isEqual', function(value1, value2, options) {
-                if (value1 == value2) {
-                    return options.fn(this);
+                const equal = value1 == value2;
+                // Block: {{#isEqual a b}}...{{/isEqual}}
+                // Subexpression: {{#if (isEqual a b)}}...{{/if}}
+                if (options && typeof options.fn === 'function') {
+                    return equal ? options.fn(this) : options.inverse(this);
                 }
-                return options.inverse(this);
+                return equal;
             });
 
             Handlebars.registerHelper('notEqual', function(value1, value2, options) {
-                if (value1 != value2) {
-                    return options.fn(this);
+                const unequal = value1 != value2;
+                if (options && typeof options.fn === 'function') {
+                    return unequal ? options.fn(this) : options.inverse(this);
                 }
-                return options.inverse(this);
+                return unequal;
             });
 
             function uuid() {
@@ -162,6 +166,7 @@
             searchEnabled: true,
             itemSelectText: '', // 禁用 press to select 提示
             shouldSort: false,  // 保持原顺序（推荐）
+            removeItemButton: !!el.multiple,
           }
         );
 

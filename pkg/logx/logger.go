@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -13,7 +12,6 @@ import (
 
 	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/stdout"
-	"xds-envoy-plane/pkg/utils"
 )
 
 var SkipFieldsForConsole = []string{"@timestamp", "@version", "app", "build_git_hash", "build_git_version", "build_name", "build_timestamp", "captain_gen", "captain_seq", "env", "hostname", "logger_name", "thread_name"}
@@ -90,7 +88,7 @@ func NewLogger(conf *conf.LoggerConf) Logger {
 func getFileRotate(conf *conf.LoggerConf) *lumberjack.Logger {
 	return &lumberjack.Logger{
 		Compress:   true, // gzip 压缩旧文件
-		Filename:   filepath.Join(conf.LogDir, utils.Default(conf.LogFileName, "default.log")),
+		Filename:   conf.LogFile(),
 		MaxSize:    conf.LogFileMaxSize,    // MB，超过后切分
 		MaxBackups: conf.LogFileMaxBackups, // 最多保留 10 个旧文件
 		MaxAge:     conf.LogFileMaxAge,     // 保留 30 天

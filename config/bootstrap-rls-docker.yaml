@@ -1,0 +1,27 @@
+logger:
+  log_level: info
+  log_output: console,file
+  log_dir: ./logs
+  log_file_name: rls.log
+  log_file_format: txt
+  log_file_max_backups: 100 # 个
+  log_file_max_size: 600 # mib
+  log_file_max_age: 30 # day
+
+server:
+  server_mode: delta
+  role: sidecar
+  server_docker: true
+  server_time_zone: Asia/Shanghai
+  sidecar_server_port_rls: 18503
+
+# # 仅 RLS 容器、Redis 在宿主机：走 host.docker.internal。
+# # 全套 docker（与 bootstrap-plane-docker 相同）时改为 redis-8.8.0:6379。
+# redis:
+#   redis_mode: "standalone"
+#   redis_host: host.docker.internal:6679
+#   redis_password:
+#   redis_database: 0
+#   redis_max_idle: 30
+#   redis_max_active: 30
+#   redis_idle_timeout: 200s

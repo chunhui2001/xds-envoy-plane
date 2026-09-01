@@ -3,6 +3,7 @@ package utils
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
@@ -97,6 +98,18 @@ func RootDir() string {
 	dir, _ := os.Getwd()
 
 	return dir
+}
+
+func TmpDir(name string) string {
+	dir, _ := os.MkdirTemp("", name)
+
+	return dir
+}
+
+// EnvoyLogFile is a path Envoy itself will open. Always /tmp on the Envoy
+// process (not the control plane's os.TempDir / MkdirTemp).
+func EnvoyLogFile(name string) string {
+	return "/tmp/" + name
 }
 
 func EnsureDir(filePath string) error {
@@ -208,4 +221,15 @@ func NormalizeSpace(s string) string {
 }
 func Join(elem ...string) string {
 	return filepath.Join(elem...)
+}
+
+func Delayed(v string, d time.Duration) func(context.Context) (string, error) {
+	return func(ctx context.Context) (string, error) {
+		select {
+		case <-time.After(d):
+			return v, nil
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
 }

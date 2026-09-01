@@ -6,5 +6,13 @@ from
     t_listeners
 where
     f_tenant_id={{ sql_bind .tenantID $CTX }}
-    and f_route_name not in (select f_route_name from t_routes)
+    and not exists (
+        select
+            1
+        from
+            t_routes r
+        where
+            r.f_route_name = t_listeners.f_route_name
+            and r.f_tenant_id = t_listeners.f_tenant_id
+    )
     ;

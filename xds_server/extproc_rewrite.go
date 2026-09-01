@@ -13,7 +13,7 @@ import (
 )
 
 func NewExtProcRewrite(port int) *ExtProcRewrite {
-	log.Printf("ExtProcRewrite listening on: %d", port)
+	log.Printf("🖥️  sidecar ExtProcRewrite gRPC server listening on: %d", port)
 
 	return &ExtProcRewrite{}
 }
@@ -26,6 +26,7 @@ func getHeaderValue(hs *corev3.HeaderMap, keys ...string) string {
 	if hs == nil {
 		return ""
 	}
+
 	for _, k := range keys {
 		for _, h := range hs.GetHeaders() {
 			if strings.EqualFold(h.GetKey(), k) {
@@ -33,6 +34,7 @@ func getHeaderValue(hs *corev3.HeaderMap, keys ...string) string {
 			}
 		}
 	}
+
 	return ""
 }
 

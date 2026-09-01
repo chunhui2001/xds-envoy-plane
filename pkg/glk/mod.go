@@ -13,7 +13,7 @@ import (
 var Client driver.Conn
 
 func init() {
-	if conf.Conf == nil || conf.Conf.ClickHouse.Disabled {
+	if conf.Conf == nil || conf.Conf.ClickHouse.Server == "" || conf.Conf.ClickHouse.Disabled {
 
 		return
 	}
@@ -39,7 +39,7 @@ func init() {
 	ctx := context.Background()
 
 	if err := conn.Ping(ctx); err != nil {
-		logx.Errorf("Error=%+v", err)
+		logx.Errorf("server=%s, disabled=%v, Error=%+v", conf.Conf.ClickHouse.Server, conf.Conf.ClickHouse.Disabled, err)
 
 		return
 	}

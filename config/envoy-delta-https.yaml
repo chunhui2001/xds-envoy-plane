@@ -4,7 +4,7 @@ node:
   metadata:
     tenant_id: tenant-0
     listeners_outside: server://127.0.0.1:10110,    admin://127.0.0.1:9911,    plane://127.0.0.1:8120,      grpc://127.0.0.1:18000
-    listeners_inside:  server://envoy-1.39.0:10000, admin://envoy-1.39.0:9901, plane://xds-envoy-plane:8000, grpc://xds-envoy-plane:18100
+    listeners_inside:  server://envoy-1.39.1:10000, admin://envoy-1.39.1:9901, plane://xds-envoy-plane:8000, grpc://xds-envoy-plane:18100
 
   locality:
     region: us-west

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"xds-envoy-plane/core"
+	"xds-envoy-plane/core/resource"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/xds_builder"
 
@@ -34,30 +35,33 @@ func (m *DeltaCache) GetNodes() *NodeCache {
 func (m *DeltaCache) OnStreamRequest(node *core.NodeInfo) error {
 	logx.Infof("📥 OnStreamRequest: TenantID=%s, nodeID=%s, StreamID=%d", node.TenantID, node.NodeID, node.StreamID)
 
-	tenantID := node.TenantID
-	res := xds_builder.ReBuild(tenantID)
+	tenantID := core.ResolveTenant(node.TenantID, node.NodeID)
 
+	return m.Apply(node.NodeID, xds_builder.ReBuild(tenantID))
+}
+
+func (m *DeltaCache) Apply(nodeID string, res *resource.Resources) error {
 	for _, cls := range res.Clusters {
-		if err := m.nodes.UpdateCluster(node.NodeID, cls.Name, cls); err != nil {
-			logx.Errorf("UpdateCluster-Failed: NodeID=%s, ListenerName=%s, Error=%+v", node.NodeID, cls.Name, err)
+		if err := m.nodes.UpdateCluster(nodeID, cls.Name, cls); err != nil {
+			logx.Errorf("UpdateCluster-Failed: NodeID=%s, ClusterName=%s, Error=%+v", nodeID, cls.Name, err)
 		}
 	}
 
 	for _, edpt := range res.Endpoints {
-		if err := m.nodes.UpdateEndpoint(node.NodeID, edpt.ClusterName, edpt); err != nil {
-			logx.Errorf("UpdateEndpoint-Failed: NodeID=%s, ListenerName=%s, Error=%+v", node.NodeID, edpt.ClusterName, err)
+		if err := m.nodes.UpdateEndpoint(nodeID, edpt.ClusterName, edpt); err != nil {
+			logx.Errorf("UpdateEndpoint-Failed: NodeID=%s, ClusterName=%s, Error=%+v", nodeID, edpt.ClusterName, err)
 		}
 	}
 
 	for _, route := range res.Routes {
-		if err := m.nodes.UpdateRoute(node.NodeID, route.Name, route); err != nil {
-			logx.Errorf("UpdateRoute-Failed: NodeID=%s, ListenerName=%s, Error=%+v", node.NodeID, route.Name, err)
+		if err := m.nodes.UpdateRoute(nodeID, route.Name, route); err != nil {
+			logx.Errorf("UpdateRoute-Failed: NodeID=%s, RouteName=%s, Error=%+v", nodeID, route.Name, err)
 		}
 	}
 
 	for _, lis := range res.Listeners {
-		if err := m.nodes.UpdateListener(node.NodeID, lis.Name, lis); err != nil {
-			logx.Errorf("UpdateListener-Failed: NodeID=%s, ListenerName=%s, Error=%+v", node.NodeID, lis.Name, err)
+		if err := m.nodes.UpdateListener(nodeID, lis.Name, lis); err != nil {
+			logx.Errorf("UpdateListener-Failed: NodeID=%s, ListenerName=%s, Error=%+v", nodeID, lis.Name, err)
 		}
 	}
 

@@ -1,0 +1,58 @@
+# 下载最新稳定版本
+# DOCKER_COMPOSE_VERSION=$(curl -s https://api.github.com/repos/docker/compose/releases/latest | grep tag_name | cut -d '"' -f 4)
+# sudo curl -L "https://github.com/docker/compose/releases/download/${DOCKER_COMPOSE_VERSION}/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+
+# chmod +x /usr/local/bin/docker-compose
+# docker-compose --version
+# docker-compose up -d
+
+networks:
+  br0:
+    external: true
+
+x-plane-rls: &plane-rls
+  image: chunhui2001/debian_13.10:go-1.26.5
+  hostname: xds-envoy-plane-rls
+  restart: always
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  environment:
+    #- TZ=UTC
+    - TZ=Asia/Shanghai
+    - WORK_ROOT=/app/xds-envoy-plane
+  working_dir: /app/xds-envoy-plane
+  entrypoint: ["make", "serve-rls"]
+  volumes:
+    - ${PWD}/config/bootstrap-rls-docker.yaml:/app/xds-envoy-plane/config/bootstrap-rls.yaml:ro
+    - ${PWD}/Makefile:/app/xds-envoy-plane/Makefile:ro
+    - ${PWD}/logs:/app/xds-envoy-plane/logs:rw
+    - ${PWD}/dist:/app/xds-envoy-plane/dist:ro
+
+services:
+  xds-envoy-rls-01:
+    <<: *plane-rls
+    container_name: xds-envoy-rls-01
+    hostname: xds-envoy-rls-01
+    ports:
+      - "18303:18503"
+    networks:
+      br0:
+        ipv4_address: 172.16.197.219
+  xds-envoy-rls-02:
+    <<: *plane-rls
+    container_name: xds-envoy-rls-02
+    hostname: xds-envoy-rls-02
+    ports:
+      - "18304:18503"
+    networks:
+      br0:
+        ipv4_address: 172.16.197.220
+  xds-envoy-rls-03:
+    <<: *plane-rls
+    container_name: xds-envoy-rls-03
+    hostname: xds-envoy-rls-03
+    ports:
+      - "18305:18503"
+    networks:
+      br0:
+        ipv4_address: 172.16.197.221

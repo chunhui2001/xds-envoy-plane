@@ -1,13 +1,13 @@
 package cluster
 
 import (
-	"path/filepath"
 	"strings"
 	"time"
 
 	clusterpb "github.com/envoyproxy/go-control-plane/envoy/config/cluster/v3"
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	hcfile "github.com/envoyproxy/go-control-plane/envoy/extensions/health_check/event_sinks/file/v3"
+
 	// caresdnspb "github.com/envoyproxy/go-control-plane/envoy/extensions/network/dns_resolver/cares/v3"
 	tlsv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/transport_sockets/tls/v3"
 	httpv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/upstreams/http/v3"
@@ -80,7 +80,12 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		// 	TypedConfig: typedConfig,
 		// }
 
-		cl.IgnoreHealthOnHostRemoval = false
+		// `IgnoreHealthOnHostRemoval` 改成 `true`,
+		// 服务发现里已经没了这台机器时，还要不要等它探活失败才删。`true` 表示不等，立刻删。
+		// 这是 Envoy 官方对「有 health check 的 STRICT_DNS」的建议。
+		// host set 会回到当前 DNS 子集（大约 6–8 个），
+		// 多条 WS 仍能打到不同边缘，而不会钉死一个 IP（单 IP 更容易撞 Binance 连接上限）。
+		cl.IgnoreHealthOnHostRemoval = true
 		cl.CloseConnectionsOnHostHealthFailure = true
 
 		// // 是否尊重权威DNS TTL
@@ -127,6 +132,14 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 				ConfigSourceSpecifier: &corev3.ConfigSource_Ads{},
 			},
 		}
+
+		// 开了 active health check (主动健康检查) 时，Envoy 默认等 host 探活失败才从 cluster 摘掉。
+		// config_dump?include_eds 读的是 Cluster Manager 现活 host，不是刚推的 CLA，
+		// 如果开了 health check（日志里的 `healthLogPath=/tmp/rls-cluster_health.log`）。
+		// 这种情况下 Envoy 的默认行为是：EDS 把节点拿掉后，只要探活还过，host 就不摘
+		// 所以 EDS 从 3 个缩成 1 个后 dump 仍会显示原来的 3 个。
+		// 控制面是成员关系的权威来源，摘节点应立即生效。
+		cl.IgnoreHealthOnHostRemoval = true
 	}
 
 	// subset LB 什么时候才生效, 必须同时满足：
@@ -168,16 +181,10 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 
 	// Envoy active health check
 	if spec.HealthCheck != nil && spec.HealthCheck.Enable {
-		healthLogPath = spec.HealthCheck.Log
-
-		if err := utils.EnsureDir(spec.HealthCheck.Log); err != nil {
-			logx.Errorf("Error=%+v", err)
-		}
-
-		healthLogPath, _ = filepath.Abs(spec.HealthCheck.Log)
+		healthLogPath = utils.EnvoyLogFile(spec.ClusterName + "_health.log")
 
 		fileSink := &hcfile.HealthCheckEventFileSink{
-			EventLogPath: spec.HealthCheck.Log,
+			EventLogPath: healthLogPath,
 		}
 
 		anySink, _ := anypb.New(fileSink)

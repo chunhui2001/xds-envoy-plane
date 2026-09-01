@@ -1,0 +1,19 @@
+
+----------------------------------------
+跑：wrk -c 256
+wrk -t4 -c 256 -d30s --latency http://localhost:19934/benchmark
+----------------------------------------
+Running 30s test @ http://localhost:19934/benchmark
+  4 threads and 256 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency   225.25ms   16.33ms 395.78ms   79.50%
+    Req/Sec   274.96     29.40   350.00     77.84%
+  Latency Distribution
+     50%  221.96ms
+     75%  235.13ms
+     90%  243.72ms
+     99%  270.82ms
+  32826 requests in 30.08s, 277.72MB read
+  Socket errors: connect 9, read 0, write 0, timeout 0
+Requests/sec:   1091.41
+Transfer/sec:      9.23MB

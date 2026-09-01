@@ -12,6 +12,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"xds-envoy-plane/core/filters"
+	"xds-envoy-plane/core/rlsconfig"
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/gsql"
@@ -25,106 +27,136 @@ import (
 
 const dbName = "xds_envoy_db"
 
+func listenerRowParams(tenantID string, spec types.ListenerSpec) gin.H {
+	return gin.H{
+		"tenant_id":                         tenantID,
+		"listener_name":                     spec.Name,
+		"listener_port":                     spec.Port,
+		"domain_names":                      spec.DomainNames,
+		"protocol":                          spec.Protocol,
+		"route_name":                        spec.RouteName,
+		"network_rbac_allow":                spec.NetworkRbacAllow,
+		"http_rbac_allow":                   spec.HTTPRbacAllow,
+		"http_rbac_block_user_ip":           spec.HTTPRbacBlockUserIP,
+		"stream_idle_timeout":               spec.StreamIdleTimeout,
+		"idle_timeout":                      spec.IdleTimeout,
+		"max_concurrent_streams":            spec.MaxConcurrentStreams,
+		"per_connection_buffer_limit_bytes": spec.PerConnectionBufferLimitBytes,
+		"filters":                           strings.Join(filters.CanonicalHTTPFilterNames(spec.Filters), ","),
+		"rls_algorithm":                     spec.BuildRlsAlgorithm().JSON(),
+		"description":                       spec.Description,
+		"created_at":                        utils.Now(),
+		"last_updated_at":                   utils.Now(),
+	}
+}
+
+func loadListenerRoutes(tenantID string, listener *conf.ListenerConf, spec types.ListenerSpec) map[string][]types.RouteSpec {
+	var updateRoutes map[string][]types.RouteSpec
+
+	if listener != nil && listener.RouteName != spec.RouteName {
+		if updates, err := UpdateRouteListener(tenantID, spec.RouteName, listener.RouteName); err == nil {
+			updateRoutes = updates
+		}
+	}
+
+	if rts, rerr := SelectRoutesByClusterName(tenantID, "", spec.RouteName); rerr == nil && len(rts) > 0 {
+		if updateRoutes == nil {
+			updateRoutes = rts
+		} else {
+			for k, v := range rts {
+				updateRoutes[k] = v
+			}
+		}
+	}
+
+	applyShadowToRouteMap(spec.Filters, updateRoutes)
+
+	return updateRoutes
+}
+
+func applyRouteShadow(names []string, spec *types.RouteSpec) {
+	if filters.HasShadow(names) {
+		spec.MirrorCluster = filters.ShadowCluster
+
+		return
+	}
+
+	spec.MirrorCluster = ""
+}
+
+func applyShadowToRouteMap(names []string, routes map[string][]types.RouteSpec) {
+	for routeName, specs := range routes {
+		for i := range specs {
+			applyRouteShadow(names, &specs[i])
+		}
+
+		routes[routeName] = specs
+	}
+}
+
+func listenerFiltersForRoute(tenantID, routeName string) []string {
+	listeners, err := SelectListeners(tenantID, nil)
+	if err != nil {
+		return nil
+	}
+
+	for _, lis := range listeners {
+		if lis.RouteName == routeName {
+			return lis.Filters
+		}
+	}
+
+	return nil
+}
+
 func AddListener(tenantID string, listener *conf.ListenerConf, spec types.ListenerSpec) (*types.ListenerSpec, map[string][]types.RouteSpec, error) {
 	ctx, cancelFunc := context.WithTimeout(context.Background(), time.Second*10)
 
 	defer cancelFunc()
 
+	params := listenerRowParams(tenantID, spec)
+
 	if listener != nil && (listener.ListenerName != spec.Name || listener.RouteName != spec.RouteName) {
-		// 更新
-		if _, err := gsql.Update(
-			ctx,
-			dbName,
-			"listeners_update.txt",
-			gin.H{
-				"tenant_id":                         tenantID,
-				"listenerName":                      listener.ListenerName,
-				"listener_name":                     spec.Name,
-				"listener_port":                     spec.Port,
-				"domain_names":                      spec.DomainNames,
-				"protocol":                          spec.Protocol,
-				"route_name":                        spec.RouteName,
-				"network_rbac_allow":                spec.NetworkRbacAllow,
-				"http_rbac_allow":                   spec.HTTPRbacAllow,
-				"http_rbac_block_user_ip":           spec.HTTPRbacBlockUserIP,
-				"stream_idle_timeout":               spec.StreamIdleTimeout,
-				"idle_timeout":                      spec.IdleTimeout,
-				"max_concurrent_streams":            spec.MaxConcurrentStreams,
-				"per_connection_buffer_limit_bytes": spec.PerConnectionBufferLimitBytes,
-				"description":                       spec.Description,
-				"created_at":                        utils.Now(),
-				"last_updated_at":                   utils.Now(),
-			},
-		); err != nil {
+		if listener.ListenerName != spec.Name {
+			if taken := LookupListener(tenantID, spec.Name); taken != nil {
+				return nil, nil, statusErr(400, "listener 名已存在: %s", spec.Name)
+			}
+		}
+
+		params["listenerName"] = listener.ListenerName
+
+		if _, err := gsql.Update(ctx, dbName, "listeners_update.txt", params); err != nil {
 			logx.Errorf("AddListener: Error=%+v", err)
+
+			if isDuplicateKey(err) {
+				return nil, nil, statusErr(400, "listener 名已存在: %s", spec.Name)
+			}
 
 			return nil, nil, err
 		}
 
-		var updateRoutes map[string][]types.RouteSpec
-
-		if listener.RouteName != spec.RouteName {
-			// route_name 变更: 级联更新 routes 表里的引用
-			if updates, err := UpdateRouteListener(tenantID, spec.RouteName, listener.RouteName); err == nil {
-				updateRoutes = updates
-			}
+		if listener.ListenerName != spec.Name {
+			rlsconfig.Delete(listener.ListenerName)
 		}
 
-		// 无论 route_name 是否变更, 都要把当前 route 配置查回返回,
-		// 否则上层 AddRDsListener 会用空 route 覆盖 envoy, 丢失 add_route 页面配的路由。
-		if rts, rerr := SelectRoutesByClusterName(tenantID, "", spec.RouteName); rerr == nil {
-			if updateRoutes == nil {
-				updateRoutes = rts
-			} else {
-				for k, v := range rts {
-					updateRoutes[k] = v
-				}
-			}
-		}
+		rlsconfig.Save(spec.Name, spec.BuildRlsAlgorithm())
 
-		logx.Infof("AddListener2: oldRouteName=%s, newRouteName=%s, updateRoutes=%d", listener.RouteName, spec.RouteName, len(updateRoutes))
-
-		return &spec, updateRoutes, nil
+		return &spec, loadListenerRoutes(tenantID, listener, spec), nil
 	}
 
-	// 新增或更新
-	if _, err := gsql.Insert(
-		ctx,
-		nil,
-		dbName,
-		"listeners_add.txt",
-		gin.H{
-			"tenant_id":                         tenantID,
-			"listener_name":                     spec.Name,
-			"listener_port":                     spec.Port,
-			"domain_names":                      spec.DomainNames,
-			"protocol":                          spec.Protocol,
-			"route_name":                        spec.RouteName,
-			"network_rbac_allow":                spec.NetworkRbacAllow,
-			"http_rbac_allow":                   spec.HTTPRbacAllow,
-			"http_rbac_block_user_ip":           spec.HTTPRbacBlockUserIP,
-			"stream_idle_timeout":               spec.StreamIdleTimeout,
-			"idle_timeout":                      spec.IdleTimeout,
-			"max_concurrent_streams":            spec.MaxConcurrentStreams,
-			"per_connection_buffer_limit_bytes": spec.PerConnectionBufferLimitBytes,
-			"description":                       spec.Description,
-			"created_at":                        utils.Now(),
-			"last_updated_at":                   utils.Now(),
-		},
-	); err != nil {
+	if _, err := gsql.Insert(ctx, nil, dbName, "listeners_add.txt", params); err != nil {
 		logx.Errorf("AddListener: Error=%+v", err)
+
+		if isDuplicateKey(err) {
+			return nil, nil, statusErr(400, "listener 名已存在: %s", spec.Name)
+		}
 
 		return nil, nil, err
 	}
 
-	// 无论新建还是更新(走 ON DUPLICATE KEY UPDATE), 都把当前 route 配置查回返回,
-	// 防止上层 AddRDsListener 用空 route 覆盖 envoy 导致路由丢失。
-	var updateRoutes map[string][]types.RouteSpec
-	if rts, rerr := SelectRoutesByClusterName(tenantID, "", spec.RouteName); rerr == nil {
-		updateRoutes = rts
-	}
+	rlsconfig.Save(spec.Name, spec.BuildRlsAlgorithm())
 
-	return &spec, updateRoutes, nil
+	return &spec, loadListenerRoutes(tenantID, listener, spec), nil
 }
 
 func DelListener(tenantID string, listenerName string) error {
@@ -140,6 +172,8 @@ func DelListener(tenantID string, listenerName string) error {
 	if err != nil {
 		return err
 	}
+
+	rlsconfig.Delete(listenerName)
 
 	return nil
 }
@@ -302,6 +336,91 @@ func SaveTlsFilesTx(tenantID, listenerName, routeName string, deletedIDs []uint6
 	committed = true
 
 	return nil
+}
+
+func SelectTlsFileByID(tenantID string, id uint64) (*records.TlsFileRecord, error) {
+	return gsql.SelectRow[records.TlsFileRecord](
+		dbName,
+		"tls_files_select_by_id.txt",
+		gin.H{
+			"tenant_id": tenantID,
+			"id":        id,
+		},
+	)
+}
+
+type TlsFileDownload struct {
+	Filename string
+	Body     string
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
+		}
+	}
+
+	return ""
+}
+
+func LoadTlsFileDownload(tenantID string, id uint64, kind string) (*TlsFileDownload, error) {
+	row, err := SelectTlsFileByID(tenantID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	if row == nil {
+		return nil, nil
+	}
+
+	kind = strings.ToLower(strings.TrimSpace(kind))
+	isCA := row.ClassifyRole == "ca" || row.ClassifyRole == "mtls-ca"
+
+	switch kind {
+	case "key":
+		if row.KeyPlain == "" {
+			return nil, nil
+		}
+
+		return &TlsFileDownload{
+			Filename: firstNonEmpty(row.KeyFilename, "private.key"),
+			Body:     row.KeyPlain,
+		}, nil
+	case "ca":
+		body := firstNonEmpty(row.CaPlain, row.CrtPlain)
+		if body == "" {
+			return nil, nil
+		}
+
+		return &TlsFileDownload{
+			Filename: firstNonEmpty(row.CaFilename, row.CrtFilename, "ca.crt"),
+			Body:     body,
+		}, nil
+	case "crt", "":
+		if isCA {
+			body := firstNonEmpty(row.CaPlain, row.CrtPlain)
+			if body == "" {
+				return nil, nil
+			}
+
+			return &TlsFileDownload{
+				Filename: firstNonEmpty(row.CaFilename, row.CrtFilename, "ca.crt"),
+				Body:     body,
+			}, nil
+		}
+
+		if row.CrtPlain == "" {
+			return nil, nil
+		}
+
+		return &TlsFileDownload{
+			Filename: firstNonEmpty(row.CrtFilename, "cert.crt"),
+			Body:     row.CrtPlain,
+		}, nil
+	default:
+		return nil, fmt.Errorf("invalid tls file kind: %s", kind)
+	}
 }
 
 func SelectTlsFiles(tenantID, listenerName, routeName string) ([]records.TlsFileRecord, error) {
@@ -518,7 +637,6 @@ func AddCluster(tenantID string, existsCluster *conf.ClusterConf, req requester.
 		SNI:          req.HostWriteLiteral,
 		HealthCheck: &types.HealthCheckSpec{
 			URi:    req.HealthCheckUri,
-			Log:    "/tmp/logs/health.log",
 			Enable: req.HealthCheckEnable,
 		},
 		HttpAuthUname: req.HttpAuthUname,
@@ -677,11 +795,9 @@ func AddRoute(tenantID string, existsRoute string, req requester.AddRouteRequest
 					HttpAuthPassd: cl.HttpAuthPassd,
 					Protocol:      types.Protocol(cl.Protocol),
 					// Envoy 转发时 upstream 收到的请求头不符合 WebSocket policy
-					HostRewrite:   cl.HostWriteLiteral,
-					RetryPolicy:   "5xx,409,connect-failure,refused-stream",
-					MirrorCluster: "shadow-service",
-					MirrorPercent: 100.0,
-					RouteIndex:    routeIndex,
+					HostRewrite: cl.HostWriteLiteral,
+					RetryPolicy: "5xx,409,connect-failure,refused-stream",
+					RouteIndex:  routeIndex,
 					RouteMapping: [][]string{
 						{item.MatchPrefix, item.RewriteTO},
 					},
@@ -701,8 +817,12 @@ func AddRoute(tenantID string, existsRoute string, req requester.AddRouteRequest
 		}
 	}
 
+	listenerFilters := listenerFiltersForRoute(tenantID, req.RouteName)
+
 	for _, key := range _ordered {
-		payloads = append(payloads, *_maps[key])
+		spec := *_maps[key]
+		applyRouteShadow(listenerFilters, &spec)
+		payloads = append(payloads, spec)
 	}
 
 	if len(_maps) == 0 {
@@ -951,10 +1071,14 @@ func SelectListeners(tenantID string, listererName *string) ([]conf.ListenerConf
 				IdleTimeout:                   listener.IdleTimeout,
 				MaxConcurrentStreams:          listener.MaxConcurrentStreams,
 				PerConnectionBufferLimitBytes: listener.PerConnectionBufferLimitBytes,
+				Filters:                       splitDomainNames(listener.Filters),
+				RlsAlgorithm:                  types.ParseRlsAlgorithm(listener.RlsAlgorithm),
 				Enable:                        true,
 				Description:                   listener.Description,
 			},
 		)
+
+		rlsconfig.Save(listener.ListenerName, specs[len(specs)-1].RlsAlgorithm)
 	}
 
 	return specs, nil
@@ -1100,8 +1224,6 @@ func SelectRoutesByClusterName(tenantID string, clusterName string, routeName st
 			routes[r.RouteName] = make([]types.RouteSpec, 0)
 		}
 
-		logx.Infof("_routesRow2: r.RouteName=%s, r.ClusterName=%s, HttpAuthUname=%s", r.RouteName, r.ClusterName, r.HttpAuthUname)
-
 		routes[r.RouteName] = append(
 			routes[r.RouteName],
 			types.RouteSpec{
@@ -1114,10 +1236,7 @@ func SelectRoutesByClusterName(tenantID string, clusterName string, routeName st
 				Protocol:      types.Protocol(r.Protocol),
 				HostRewrite:   r.HostWriteLiteral,
 				RetryPolicy:   "5xx,409,connect-failure,refused-stream",
-				MirrorCluster: "shadow-service",
-				MirrorPercent: 100.0,
-				// RouteMapping:  mapping,
-				RouteMapping: mm(mapping),
+				RouteMapping:  mm(mapping),
 			},
 		)
 	}
@@ -1137,7 +1256,31 @@ func SelectRoutesByClusterName(tenantID string, clusterName string, routeName st
 		routes[key] = append(new1, new2...)
 	}
 
+	applyShadowFromListeners(tenantID, routes)
+
 	return routes, nil
+}
+
+func applyShadowFromListeners(tenantID string, routes map[string][]types.RouteSpec) {
+	listeners, err := SelectListeners(tenantID, nil)
+
+	if err != nil {
+		return
+	}
+
+	byRoute := make(map[string][]string, len(listeners))
+
+	for _, lis := range listeners {
+		byRoute[lis.RouteName] = lis.Filters
+	}
+
+	for routeName, specs := range routes {
+		for i := range specs {
+			applyRouteShadow(byRoute[routeName], &specs[i])
+		}
+
+		routes[routeName] = specs
+	}
 }
 
 func mm(mapping map[string]string) [][]string {

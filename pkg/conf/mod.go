@@ -3,7 +3,12 @@ package conf
 import (
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
+
+	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/utils"
 
 	"github.com/goccy/go-yaml"
 )
@@ -40,16 +45,45 @@ type Config struct {
 }
 
 type ServerConf struct {
-	ServerMode              string `yaml:"server_mode"`
-	ServerDocker            bool   `yaml:"server_docker"`
-	ServerTimeZone          string `yaml:"server_time_zone"`
-	XdsServerPort           int    `yaml:"xds_server_port"`
-	XdsPlanePort            int    `yaml:"xds_plane_port"`
-	ShadowServerPort        int    `yaml:"shadow_server_port"`
-	InfuraProxyPortInternal int    `yaml:"infura_proxy_port_internal"`
-	InfuraProxyPortExternal int    `yaml:"infura_proxy_port_external"`
-	InfuraProxyPortDefault  int    `yaml:"infura_proxy_port_default"`
-	HealthServerPort        int    `yaml:"health_server_port"`
+	ServerMode                string `yaml:"server_mode"`
+	ServerDocker              bool   `yaml:"server_docker"`
+	ServerTimeZone            string `yaml:"server_time_zone"`
+	Role                      string `yaml:"role"` // all | xds | sidecar
+	XdsServerPort             int    `yaml:"xds_server_port"`
+	SidecarServerPort         int    `yaml:"sidecar_server_port"`
+	SidecarServerPortExtAuthz int    `yaml:"sidecar_server_port_ext_authz"`
+	SidecarServerPortAls      int    `yaml:"sidecar_server_port_als"`
+	SidecarServerPortRls      int    `yaml:"sidecar_server_port_rls"`
+	SidecarServerPortExtProc  int    `yaml:"sidecar_server_port_ext_proc"`
+	XdsPlanePort              int    `yaml:"xds_plane_port"`
+	ShadowServerPort          int    `yaml:"shadow_server_port"`
+	EnableInfura              bool   `yaml:"enable_infura"`
+	InfuraProxyPortInternal   int    `yaml:"infura_proxy_port_internal"`
+	InfuraProxyPortExternal   int    `yaml:"infura_proxy_port_external"`
+	InfuraProxyPortDefault    int    `yaml:"infura_proxy_port_default"`
+	HealthServerPort          int    `yaml:"health_server_port"`
+	AdminUser                 string `yaml:"admin_user"`
+	AdminPassword             string `yaml:"admin_password"`
+	SessionSecret             string `yaml:"session_secret"`
+}
+
+func (s ServerConf) EffectiveRole() string {
+	switch strings.ToLower(strings.TrimSpace(s.Role)) {
+	case "xds", "sidecar":
+		return strings.ToLower(strings.TrimSpace(s.Role))
+	default:
+		return "all"
+	}
+}
+
+func (s ServerConf) RunXDS() bool {
+	role := s.EffectiveRole()
+	return role == "all" || role == "xds"
+}
+
+func (s ServerConf) RunSidecar() bool {
+	role := s.EffectiveRole()
+	return role == "all" || role == "sidecar"
 }
 
 type LoggerConf struct {
@@ -61,6 +95,10 @@ type LoggerConf struct {
 	LogFileMaxBackups int    `yaml:"log_file_max_backups"`
 	LogFileMaxSize    int    `yaml:"log_file_max_size"`
 	LogFileMaxAge     int    `yaml:"log_file_max_age"`
+}
+
+func (l LoggerConf) LogFile() string {
+	return filepath.Join(utils.RootDir(), l.LogDir, utils.Default(l.LogFileName, "default.log"))
 }
 
 type RedisConf struct {
@@ -88,23 +126,24 @@ type ClickHouseConf struct {
 }
 
 type ListenerConf struct {
-	TenantID                      string        `json:"tenant_id"`
-	ListenerName                  string        `yaml:"listener_name"`
-	ListenerPort                  int           `yaml:"listener_port"`
-	RouteName                     string        `yaml:"route_name"`
-	DomainNames                   string        `yaml:"domain_names"`
-	Enable                        bool          `yaml:"enable"`
-	Filters                       []string      `yaml:"filters"`
-	Clusters                      []ClusterConf `yaml:"clusters"`
-	Protocol                      string        `yaml:"protocol"` // http / https
-	NetworkRbacAllow              string        `yaml:"network_rbac_allow"`
-	HTTPRbacAllow                 string        `yaml:"http_rbac_allow"`
-	HTTPRbacBlockUserIP           string        `yaml:"http_rbac_block_user_ip"`
-	StreamIdleTimeout             uint32        `yaml:"stream_idle_timeout"`
-	IdleTimeout                   uint32        `yaml:"idle_timeout"`
-	MaxConcurrentStreams          uint32        `yaml:"max_concurrent_streams"`
-	PerConnectionBufferLimitBytes uint32        `yaml:"per_connection_buffer_limit_bytes"`
-	Description                   string        `yaml:"description"`
+	TenantID                      string             `json:"tenant_id"`
+	ListenerName                  string             `yaml:"listener_name"`
+	ListenerPort                  int                `yaml:"listener_port"`
+	RouteName                     string             `yaml:"route_name"`
+	DomainNames                   string             `yaml:"domain_names"`
+	Enable                        bool               `yaml:"enable"`
+	Filters                       []string           `yaml:"filters"`
+	RlsAlgorithm                  types.RlsAlgorithm `json:"rls_algorithm"`
+	Clusters                      []ClusterConf      `yaml:"clusters"`
+	Protocol                      string             `yaml:"protocol"` // http / https
+	NetworkRbacAllow              string             `yaml:"network_rbac_allow"`
+	HTTPRbacAllow                 string             `yaml:"http_rbac_allow"`
+	HTTPRbacBlockUserIP           string             `yaml:"http_rbac_block_user_ip"`
+	StreamIdleTimeout             uint32             `yaml:"stream_idle_timeout"`
+	IdleTimeout                   uint32             `yaml:"idle_timeout"`
+	MaxConcurrentStreams          uint32             `yaml:"max_concurrent_streams"`
+	PerConnectionBufferLimitBytes uint32             `yaml:"per_connection_buffer_limit_bytes"`
+	Description                   string             `yaml:"description"`
 }
 
 type ClusterConf struct {

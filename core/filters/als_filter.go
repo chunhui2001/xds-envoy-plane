@@ -28,6 +28,7 @@ func AccessLogALS() *accesslogv3.AccessLog {
 			"x-api-key",
 			"x-user-role",
 			"x-forwarded-for",
+			"x-envoy-external-address",
 			"user-agent",
 		},
 	}

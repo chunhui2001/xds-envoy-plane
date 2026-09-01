@@ -1,8 +1,5 @@
 package cli
 
-// #cgo CFLAGS: -Wno-gnu-folding-constant
-import "C"
-
 import (
 	"fmt"
 	"log"
@@ -20,8 +17,6 @@ import (
 	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/logx"
 
-	// "xds-envoy-plane/x"
-
 	_ "xds-envoy-plane/pkg/stdout"
 )
 
@@ -35,7 +30,8 @@ var (
 var Cli CLI
 
 type CLI struct {
-	ConfigFile string `help:"config file folder, default: 'bootstrap.yaml'" short:"c"`
+	ConfigFile string `help:"config file, default: 'bootstrap.yaml'" short:"c"`
+	Role       string `help:"process role: all | xds | sidecar" short:"r"`
 }
 
 func init() {
@@ -68,13 +64,18 @@ func cliResolver() {
 
 	c := conf.Init(Cli.ConfigFile)
 
+	if Cli.Role != "" {
+		c.Server.Role = Cli.Role
+	}
+
 	if c != nil {
 		logx.Init(&c.Logger)
 
 		os.Setenv("TZ", c.Server.ServerTimeZone)
 	}
 
-	log.Printf("Config: File=%s, Timezone=%s", Cli.ConfigFile, c.Server.ServerTimeZone)
+	log.Printf("Config: File=%s, Timezone=%s, Role=%s", Cli.ConfigFile, c.Server.ServerTimeZone, c.Server.EffectiveRole())
+	log.Printf("Logger: LogOutput=%s, LogDir=%s", c.Logger.LogOutput, c.Logger.LogFile())
 
 	info()
 }
@@ -165,6 +166,7 @@ func info() {
 	// 		log.Printf("Write Bytes: %.2f MB/s", float64(counter2.WriteBytes-counter1.WriteBytes)/1024/1024)
 	// 	}
 	// }
+
 }
 
 func Hostname() string {

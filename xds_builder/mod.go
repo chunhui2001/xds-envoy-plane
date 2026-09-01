@@ -10,6 +10,7 @@ import (
 
 	"xds-envoy-plane/core/cluster"
 	"xds-envoy-plane/core/endpoint"
+	"xds-envoy-plane/core/filters"
 	"xds-envoy-plane/core/listener"
 	"xds-envoy-plane/core/resource"
 	"xds-envoy-plane/core/route"
@@ -27,14 +28,72 @@ import (
 // VHDS
 // RTDS
 func ReBuild(tenantID string) *resource.Resources {
-	return buildFromConf(tenantID).Merge(buildFromDB(tenantID))
+	res := buildFromConf(tenantID).Merge(buildFromDB(tenantID))
+	ensureYAMLSidecarClusters(res)
+	ensureHealthProbeCluster(res)
+
+	return res
+}
+
+// yaml 里的 sidecar cluster（尤其 rls-cluster）覆盖数据库同名项，避免 UI/DB 旧地址把流量打回本机。
+func ensureYAMLSidecarClusters(res *resource.Resources) {
+	if res == nil {
+		return
+	}
+
+	if res.Clusters == nil {
+		res.Clusters = make(map[string]*clusterpb.Cluster)
+	}
+
+	for _, name := range []string{"rls-cluster", "ext-authz-cluster", "access_log_cluster"} {
+		if cl := ClusterFromYAML(name); cl != nil {
+			res.Clusters[name] = cl
+		}
+	}
+}
+
+func ensureHealthProbeCluster(res *resource.Resources) {
+	if res == nil {
+		return
+	}
+
+	if res.Clusters == nil {
+		res.Clusters = make(map[string]*clusterpb.Cluster)
+	}
+
+	if res.Clusters[route.HealthProbeCluster] != nil {
+		return
+	}
+
+	if cl := ClusterFromYAML(route.HealthProbeCluster); cl != nil {
+		res.Clusters[route.HealthProbeCluster] = cl
+
+		return
+	}
+
+	port := uint32(13689)
+	if conf.Conf != nil && conf.Conf.Server.HealthServerPort > 0 {
+		port = uint32(conf.Conf.Server.HealthServerPort)
+	}
+
+	res.Clusters[route.HealthProbeCluster] = cluster.NewCluster(
+		types.ClusterSpec{
+			ClusterName:  route.HealthProbeCluster,
+			DiscoverType: "dns",
+			Protocol:     types.ProtoHTTP,
+		},
+		types.EndpointSpec{Address: "127.0.0.1", PortValue: port, Weight: 100},
+	)
 }
 
 func buildFromDB(tenantID string) *resource.Resources {
 	_resources := resource.NewResources(tenantID)
 
+	var listeners []conf.ListenerConf
+
 	// 从数据库加载 listeners
-	if listeners, _ := service.SelectListeners(tenantID, nil); listeners != nil {
+	if list, _ := service.SelectListeners(tenantID, nil); list != nil {
+		listeners = list
 		_resources = _resources.Merge(getListener(tenantID, listeners))
 	}
 
@@ -43,26 +102,56 @@ func buildFromDB(tenantID string) *resource.Resources {
 		_resources = _resources.Merge(getClusters(tenantID, clusters))
 	}
 
-	_routes := make(map[string]*routepb.RouteConfiguration, 0)
+	if _resources.Routes == nil {
+		_resources.Routes = make(map[string]*routepb.RouteConfiguration)
+	}
 
-	// 从数据库加载 routes
+	// 从数据库加载 routes（覆盖同名的默认 NewRoute0）
 	if routes, _ := service.SelectRoutesByClusterName(tenantID, "", ""); routes != nil {
 		for routeName, r := range routes {
-			_r := route.NewRoute1(routeName, r...)
-
-			_routes[routeName] = _r
+			_resources.Routes[routeName] = route.NewRoute1(routeName, r...)
 		}
 	}
 
 	if routeNames, err := service.SelectListenersEmptyRoutes(tenantID); err == nil {
 		for _, name := range routeNames {
-			_routes[name] = route.NewRoute0(name)
+			_resources.Routes[name] = route.NewRoute0(name)
 		}
 	}
 
-	_resources.Routes = _routes
+	ensureListenerDefaultRoutes(listeners, _resources)
 
 	return _resources
+}
+
+func routeHasEntries(rc *routepb.RouteConfiguration) bool {
+	if rc == nil {
+		return false
+	}
+
+	for _, vh := range rc.VirtualHosts {
+		if len(vh.Routes) > 0 {
+			return true
+		}
+	}
+
+	return false
+}
+
+func ensureListenerDefaultRoutes(listeners []conf.ListenerConf, res *resource.Resources) {
+	if res.Routes == nil {
+		res.Routes = make(map[string]*routepb.RouteConfiguration)
+	}
+
+	for _, lis := range listeners {
+		if !lis.Enable || lis.RouteName == "" {
+			continue
+		}
+
+		if !routeHasEntries(res.Routes[lis.RouteName]) {
+			res.Routes[lis.RouteName] = route.NewRoute0(lis.RouteName)
+		}
+	}
 }
 
 func buildFromConf(tenantID string) *resource.Resources {
@@ -107,7 +196,6 @@ func getClusters(tenantID string, clusters []conf.ClusterConf) *resource.Resourc
 			healthCheck = &types.HealthCheckSpec{
 				URi:    cls.HealthCheck.Path,
 				Enable: cls.HealthCheck.Enable,
-				Log:    "/tmp/logs/health.log",
 			}
 		}
 
@@ -145,6 +233,15 @@ func getClusters(tenantID string, clusters []conf.ClusterConf) *resource.Resourc
 		Endpoints: _edpts,
 		Routes:    nil,
 	}
+}
+
+// ClusterFromYAML returns a cluster defined in bootstrap yaml (e.g. shadow-service).
+func ClusterFromYAML(name string) *clusterpb.Cluster {
+	if conf.Conf == nil || name == "" {
+		return nil
+	}
+
+	return getClusters("", conf.Conf.Clusters).Clusters[name]
 }
 
 func getListener(
@@ -196,6 +293,7 @@ func getListener(
 				IdleTimeout:                   lis.IdleTimeout,
 				MaxConcurrentStreams:          lis.MaxConcurrentStreams,
 				PerConnectionBufferLimitBytes: lis.PerConnectionBufferLimitBytes,
+				Filters:                       lis.Filters,
 			},
 		)
 
@@ -223,7 +321,6 @@ func getListener(
 			if cls.HealthCheck != nil {
 				healthCheck = &types.HealthCheckSpec{
 					URi:    cls.HealthCheck.Path,
-					Log:    "/tmp/logs/health.log",
 					Enable: cls.HealthCheck.Enable,
 				}
 			}
@@ -256,27 +353,31 @@ func getListener(
 				mapping[route.Prefix] = route.PrefixRewrite
 			}
 
-			routes = append(
-				routes,
-				types.RouteSpec{
-					TenantID:      cls.TenantID,
-					ClusterName:   cls.ClusterName,
-					ServiceName:   cls.ServiceName,
-					HttpAuthUname: cls.HttpAuthUname,
-					HttpAuthPassd: cls.HttpAuthPassd,
-					Protocol:      types.Protocol(cls.Protocol),
-					HostRewrite:   cls.HostWriteLiteral,
-					RetryPolicy:   cls.RetryPolicy,
-					MirrorCluster: cls.MirrorCluster,
-					MirrorPercent: float64(cls.MirrorPercent),
-					RouteMapping:  applyMappings(mapping),
-				},
-			)
+			rs := types.RouteSpec{
+				TenantID:      cls.TenantID,
+				ClusterName:   cls.ClusterName,
+				ServiceName:   cls.ServiceName,
+				HttpAuthUname: cls.HttpAuthUname,
+				HttpAuthPassd: cls.HttpAuthPassd,
+				Protocol:      types.Protocol(cls.Protocol),
+				HostRewrite:   cls.HostWriteLiteral,
+				RetryPolicy:   cls.RetryPolicy,
+				RouteMapping:  applyMappings(mapping),
+			}
+
+			if filters.HasShadow(lis.Filters) {
+				rs.MirrorCluster = filters.ShadowCluster
+			}
+
+			routes = append(routes, rs)
 		}
 
-		r := route.NewRoute1(lis.RouteName, routes...)
-
-		_routes[r.Name] = r
+		if len(routes) == 0 {
+			_routes[lis.RouteName] = route.NewRoute0(lis.RouteName)
+		} else {
+			r := route.NewRoute1(lis.RouteName, routes...)
+			_routes[r.Name] = r
+		}
 	}
 
 	// // _routes["http_multi_domain_route"] = route.NewRoute0(

@@ -622,7 +622,7 @@ func getListenerProtocols(listenerName string, l map[string]any) (string, string
 				domains = append(domains, domain.(string))
 			}
 		} else {
-			logx.Infof("getListenerProtocols: name=%s, names=%v", listenerName, filter_chain_match["server_names"])
+			// logx.Infof("getListenerProtocols: name=%s, transport_protocol=%s, server_names=%v", listenerName, transport_protocol, filter_chain_match["server_names"])
 		}
 
 		if transport_protocol == "tls" {

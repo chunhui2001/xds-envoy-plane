@@ -21,6 +21,25 @@ type XdsCallbacks struct {
 	streamMap     map[int64]string // streamID -> nodeID
 }
 
+func (cb *XdsCallbacks) GetNodeIDs(tenantID string) []string {
+	cb.mu.RLock()
+	defer cb.mu.RUnlock()
+
+	ids := make([]string, 0)
+
+	for _, n := range cb.envoys {
+		if !n.Connected {
+			continue
+		}
+
+		if n.TenantID == tenantID || n.NodeID == tenantID {
+			ids = append(ids, n.NodeID)
+		}
+	}
+
+	return ids
+}
+
 func (cb *XdsCallbacks) ListNodes() []core.NodeInfo {
 	cb.mu.RLock()
 	defer cb.mu.RUnlock()
@@ -84,6 +103,7 @@ func (x *XdsCallbacks) OnStreamRequest(streamID int64, req *discoveryv3.Discover
 
 	if !exists || !info.Connected {
 		if _info := CreateConnector(streamID, req.Node); _info != nil {
+			_info.TenantID = core.ResolveTenant(_info.TenantID, _info.NodeID)
 			x.envoys[nodeID] = _info
 
 			x.StreamRequest.OnStreamRequest(_info)

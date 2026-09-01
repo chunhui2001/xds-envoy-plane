@@ -1,0 +1,96 @@
+--- 字段说明 ---
+host                         探测机器名，对照多机结果
+os                           Darwin=macOS；Linux 含 Ubuntu / CentOS
+time_utc                     采集时间（UTC）
+
+cpu_model                    CPU 型号，对照同档机器
+cpu_cores                    物理核。小于 threads 说明开了超线程
+* cpu_threads                逻辑 CPU。定 suggested_tier 和 hey/wrk -c/-t
+* cpu_governor               Linux 调频。powersave 压低峰值 RPS；macOS 为 n/a
+* numa_nodes                 >1 时跨节点访问抬延迟，worker 应绑同一 NUMA
+* mem_total                  物理内存。对照 Envoy heap monitor（bootstrap 常 1GiB）
+* mem_available              当前可分配。过低会 OOM / 换页；macOS 常为 n/a
+
+* ulimit_nofile              本进程 fd 上限。每条连接约占 1–2 个 fd，过低 EMFILE
+* fs_file_max                系统 fd 上限（Linux file-max / Darwin kern.maxfiles）
+* somaxconn                  listen backlog。过小则高并发 accept 排队、握手变慢
+* ip_local_port_range        客户端临时端口池。同机压测耗尽会连不上
+* tcp_tw_reuse               TIME_WAIT 复用。连接换手快时不够会端口枯竭；macOS 为 n/a
+
+* nic                        网卡状态/速率/RX 队列。同机压测先看是否打满网卡
+                             Darwin 只有名字列表，没有 speed/rx_queues
+
+pids                         cmdline 含 envoy 的进程（含 make envoy_run_*）
+cmdline                      启动命令。看有没有 --concurrency
+* rss                        Envoy 常驻内存
+* threads                    Envoy 线程数。应接近 --concurrency 或 cpu_threads
+* nofile                     Envoy 自己的 fd 上限（可能低于本 Health Server）
+
+listen ports                 仓库常见 listener/admin。压测打 10110，管理看 9911
+
+hey wrk h2load ...           本机客户端路径。missing 仍可从另一台打
+envoy                        本机 envoy 二进制
+
+* suggested_tier             按 cpu_threads：small<8  medium=8-31  large≥32
+
+标星 (*) 字段是影响压测上限的关键指标。n/a = 本 OS 没有这项或读不到。
+
+=== envoy bench hardware probe ===
+
+host                         envoy-1.39.1
+os                           Linux
+time_utc                     2026-09-05T14:10:24Z
+
+--- cpu / memory ---
+cpu_model                    unknown
+cpu_cores                    16
+cpu_threads                  16
+cpu_governor                 n/a
+numa_nodes                   1
+mem_total                    31.5GiB
+mem_available                8.6GiB
+
+--- kernel / ulimit ---
+ulimit_nofile                1048576
+fs_file_max                  3306034
+somaxconn                    4096
+ip_local_port_range          32768 60999
+tcp_tw_reuse                 2
+
+--- nic ---
+nic                          bonding_masters state=? speed=?Mb/s rx_queues=0
+nic                          erspan0 state=down speed=?Mb/s rx_queues=1
+nic                          eth0 state=up speed=10000Mb/s rx_queues=1
+nic                          gre0 state=down speed=?Mb/s rx_queues=1
+nic                          gretap0 state=down speed=?Mb/s rx_queues=1
+nic                          ip6_vti0 state=down speed=?Mb/s rx_queues=1
+nic                          ip6gre0 state=down speed=?Mb/s rx_queues=1
+nic                          ip6tnl0 state=down speed=?Mb/s rx_queues=1
+nic                          ip_vti0 state=down speed=?Mb/s rx_queues=1
+nic                          sit0 state=down speed=?Mb/s rx_queues=1
+nic                          tunl0 state=down speed=?Mb/s rx_queues=1
+
+--- envoy process (if any) ---
+pids                         7
+cmdline                      envoy --concurrency 4 -c /etc/envoy/envoy.yaml --log-level info --log-format [%Y-%m-%dT%H:%M:%S.%3fZ][%t][%l][%n] [%g:%#] %v 
+rss                          79496kB
+threads                      37
+nofile                       1048576
+
+--- listen ports (envoy-ish) ---
+Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+tcp   LISTEN 0      4096         0.0.0.0:9901       0.0.0.0:*          
+
+--- tools ---
+hey                          missing
+wrk                          missing
+h2load                       missing
+vegeta                       missing
+autocannon                   missing
+curl                         /usr/bin/curl
+envoy                        /usr/local/bin/envoy
+
+suggested_tier               medium
+
+tier：small=2-7 线程  medium=8-31  large=32+
+把本输出或 --json 文件发回 Agent，再出压测计划。

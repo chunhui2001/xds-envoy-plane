@@ -1,0 +1,51 @@
+
+----------------------------------------
+跑：hey -c 256
+hey -z 30s -c 256 http://localhost:19934/benchmark
+----------------------------------------
+
+Summary:
+  Total:	30.2562 secs
+  Slowest:	0.5708 secs
+  Fastest:	0.0247 secs
+  Average:	0.2664 secs
+  Requests/sec:	956.9951
+  
+  Total data:	252284915 bytes
+  Size/request:	8713 bytes
+
+Response time histogram:
+  0.025 [1]	|
+  0.079 [37]	|
+  0.134 [48]	|
+  0.189 [46]	|
+  0.243 [3526]	|■■■■■■
+  0.298 [22867]	|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+  0.352 [2323]	|■■■■
+  0.407 [66]	|
+  0.462 [2]	|
+  0.516 [25]	|
+  0.571 [14]	|
+
+
+Latency distribution:
+  10%% in 0.2410 secs
+  25%% in 0.2518 secs
+  50%% in 0.2639 secs
+  75%% in 0.2799 secs
+  90%% in 0.2950 secs
+  95%% in 0.3060 secs
+  99%% in 0.3245 secs
+
+Details (average, fastest, slowest):
+  DNS+dialup:	0.0001 secs, 0.0000 secs, 0.0227 secs
+  DNS-lookup:	0.0001 secs, 0.0000 secs, 0.0099 secs
+  req write:	0.0000 secs, 0.0000 secs, 0.0065 secs
+  resp wait:	0.2651 secs, 0.0133 secs, 0.3880 secs
+  resp read:	0.0012 secs, 0.0000 secs, 0.2695 secs
+
+Status code distribution:
+  [200]	28955 responses
+
+
+

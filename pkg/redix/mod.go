@@ -10,7 +10,7 @@ import (
 var Client *redis.Client
 
 func init() {
-	if conf.Conf == nil || conf.Conf.Redis.RedisMode == "disable" {
+	if conf.Conf == nil || conf.Conf.Redis.RedisHost == "" || conf.Conf.Redis.RedisMode == "disable" {
 
 		return
 	}

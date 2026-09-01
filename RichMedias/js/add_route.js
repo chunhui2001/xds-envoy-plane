@@ -1,3 +1,43 @@
+function showConfirm(message, anchorEl) {
+  return new Promise(function (resolve) {
+    var existing = document.querySelector('.confirm-popover');
+    if (existing) { existing.remove(); resolve(false); return; }
+
+    var pop = document.createElement('div');
+    pop.className = 'tw:z-[1050]';
+    pop.innerHTML =
+      '<div class="tw:absolute tw:-bottom-1 tw:left-1/2 tw:-translate-x-1/2 tw:w-2 tw:h-2 tw:bg-white tw:border-r tw:border-b tw:border-gray-300 tw:rotate-45"></div>' +
+      '<div class="tw:bg-white tw:border tw:border-gray-300 tw:rounded-md tw:px-3 tw:py-2 tw:shadow-md tw:flex tw:items-center tw:gap-2.5 tw:whitespace-nowrap">' +
+        '<span class="tw:text-xs tw:text-gray-700">' + message + '</span>' +
+        '<div class="tw:flex tw:gap-1">' +
+          '<button type="button" style="font-size: 12px;" class="tw:border-0 tw:rounded tw:px-2 tw:py-0.5 tw:text-sm tw:leading-3.5 tw:cursor-pointer tw:bg-zinc-400 tw:text-white tw:border-zinc-400 tw:transition-colors" data-action="cancel">取消</button>' +
+          '<button type="button" style="font-size: 12px;" class="tw:border-0 tw:rounded tw:px-2 tw:py-0.5 tw:text-sm tw:leading-3.5 tw:cursor-pointer tw:bg-emerald-500 tw:text-white hover:tw:bg-emerald-600 tw:transition-colors" data-action="ok">确定</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(pop);
+
+    var rect = anchorEl.getBoundingClientRect();
+    pop.style.position = 'absolute';
+    pop.style.left = (rect.left + rect.width / 2 - pop.offsetWidth / 2 + window.scrollX) + 'px';
+    pop.style.top = (rect.top - pop.offsetHeight - 8 + window.scrollY) + 'px';
+
+    function cleanup(result) {
+      pop.remove();
+      document.removeEventListener('mousedown', outsideClick);
+      resolve(result);
+    }
+
+    pop.querySelector('[data-action="ok"]').addEventListener('click', function () { cleanup(true); });
+    pop.querySelector('[data-action="cancel"]').addEventListener('click', function () { cleanup(false); });
+
+    function outsideClick(e) {
+      if (!pop.contains(e.target) && e.target !== anchorEl) cleanup(false);
+    }
+
+    setTimeout(function () { document.addEventListener('mousedown', outsideClick); }, 0);
+  });
+}
 
 const add_route_validation = new JustValidateManager("#add_route_form", {
     errorFieldCssClass: "is-invalid",
@@ -163,10 +203,8 @@ $("#add_route_form").on('submit', async (event) =>  {
   var _action=$(event.currentTarget).attr("action");
 
   if (value == "update") {
-    // 更新
-    if (!confirm("确定更新吗？")) {
-
-      return
+    if (!await showConfirm("确定更新吗？", submitter)) {
+      return;
     }
 
     _action = _action + "?routeName=" + readQueryString("routeName");

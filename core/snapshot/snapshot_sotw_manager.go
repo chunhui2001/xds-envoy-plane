@@ -39,7 +39,11 @@ func getVersion(resource string) (string, string, error) {
 func (m *SotwSnapshotManager) OnStreamRequest(node *core.NodeInfo) error {
 	logx.Infof("📥 OnStreamRequest: TenantID=%s, nodeID=%s, StreamID=%d", node.TenantID, node.NodeID, node.StreamID)
 
-	m.PushSnapshot(xds_builder.ReBuild(node.NodeID))
+	tenantID := core.ResolveTenant(node.TenantID, node.NodeID)
+	res := xds_builder.ReBuild(tenantID)
+	res.NodeID = node.NodeID
+	m.PushSnapshot(res)
+
 	return nil
 }
 

@@ -15,6 +15,8 @@ type ListenerRecord struct {
 	IdleTimeout                   uint32 `db:"f_idle_timeout" json:"idle_timeout"`
 	MaxConcurrentStreams          uint32 `db:"f_max_concurrent_streams" json:"max_concurrent_streams"`
 	PerConnectionBufferLimitBytes uint32 `db:"f_per_connection_buffer_limit_bytes" json:"per_connection_buffer_limit_bytes"`
+	Filters                       string `db:"f_filters" json:"filters"`
+	RlsAlgorithm                  string `db:"f_rls_algorithm" json:"rls_algorithm"`
 	Description                   string `db:"f_description" json:"description"`
 	CreatedAt                     uint64 `db:"f_created_at" json:"created_at"`
 	LastUpdatedAt                 uint64 `db:"f_last_updated_at" json:"last_updated_at"`

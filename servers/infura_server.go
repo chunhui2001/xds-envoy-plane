@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/pkg/server"
 )
 
 type Backend struct {
@@ -305,7 +306,7 @@ func accessLogMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func RunInfuraServer(port int, upstreams []string) {
+func RunInfuraServer(port int, upstreams []string) *http.Server {
 	lb := NewLoadBalancer(upstreams)
 
 	go lb.HealthCheck()
@@ -321,6 +322,8 @@ func RunInfuraServer(port int, upstreams []string) {
 
 	addr := fmt.Sprintf(":%d", port)
 
-	log.Printf("🖥️  Infura Load balancer listening on %s", addr)
-	log.Fatal(http.ListenAndServe(addr, accessLogMiddleware(mux)))
+	// https://getemoji.com/
+	log.Printf("⚾️ Infura Load balancer listening on %s", addr)
+
+	return server.ListenAndServe(addr, accessLogMiddleware(mux))
 }

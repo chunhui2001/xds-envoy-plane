@@ -2,7 +2,6 @@ package callbacks
 
 import (
 	"context"
-	"log"
 	"sync"
 
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
@@ -14,26 +13,36 @@ import (
 	"xds-envoy-plane/pkg/logx"
 )
 
-var mu sync.RWMutex
-var streams map[NodeID]*core.NodeInfo = make(map[NodeID]*core.NodeInfo)
-var nodes map[TenantID]map[NodeID]bool = make(map[TenantID]map[NodeID]bool)
-
 type NodeID string
 type TenantID string
 
 type DeltaCallback struct {
 	Callback serverv3.CallbackFuncs
+	mu       sync.RWMutex
+	streams  map[NodeID]*core.NodeInfo
+	nodes    map[TenantID]map[NodeID]bool
 }
 
 func (c *DeltaCallback) Streams() map[NodeID]*core.NodeInfo {
-	return streams
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	out := make(map[NodeID]*core.NodeInfo, len(c.streams))
+	for k, v := range c.streams {
+		copy := *v
+		out[k] = &copy
+	}
+
+	return out
 }
 
 func (c *DeltaCallback) GetNodeIDs(tenantID string) []string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
 	result := make([]string, 0)
 
-	if val, ok := nodes[TenantID(tenantID)]; ok {
-
+	if val, ok := c.nodes[TenantID(tenantID)]; ok {
 		for node, connected := range val {
 			if connected {
 				result = append(result, string(node))
@@ -41,13 +50,22 @@ func (c *DeltaCallback) GetNodeIDs(tenantID string) []string {
 		}
 	}
 
+	if len(result) == 0 {
+		if val, ok := c.streams[NodeID(tenantID)]; ok && val.Connected {
+			result = append(result, tenantID)
+		}
+	}
+
 	return result
 }
 
 func NewDeltaCallback(streamRequest resource.StreamRequest) *DeltaCallback {
-	var _cb *DeltaCallback = nil
+	cb := &DeltaCallback{
+		streams: make(map[NodeID]*core.NodeInfo),
+		nodes:   make(map[TenantID]map[NodeID]bool),
+	}
 
-	_fn := serverv3.CallbackFuncs{
+	cb.Callback = serverv3.CallbackFuncs{
 		DeltaStreamOpenFunc: func(_ context.Context, streamID int64, typeURL string) error {
 			logx.Infof("DeltaStreamOpen: streamID=%d, type=%s", streamID, typeURL)
 
@@ -65,18 +83,19 @@ func NewDeltaCallback(streamRequest resource.StreamRequest) *DeltaCallback {
 				return nil
 			}
 
-			mu.Lock()
-			defer mu.Unlock()
+			cb.mu.Lock()
+			defer cb.mu.Unlock()
 
-			if val, exists := streams[NodeID(req.GetNode().GetId())]; !exists || !val.Connected {
+			if val, exists := cb.streams[NodeID(req.GetNode().GetId())]; !exists || !val.Connected {
 				if _info := CreateConnector(streamID, req.Node); _info != nil {
-					streams[NodeID(req.GetNode().GetId())] = _info
+					_info.TenantID = core.ResolveTenant(_info.TenantID, _info.NodeID)
+					cb.streams[NodeID(req.GetNode().GetId())] = _info
 
-					if _, ok := nodes[TenantID(_info.TenantID)]; !ok {
-						nodes[TenantID(_info.TenantID)] = make(map[NodeID]bool)
+					if _, ok := cb.nodes[TenantID(_info.TenantID)]; !ok {
+						cb.nodes[TenantID(_info.TenantID)] = make(map[NodeID]bool)
 					}
 
-					nodes[TenantID(_info.TenantID)][NodeID(_info.NodeID)] = true
+					cb.nodes[TenantID(_info.TenantID)][NodeID(_info.NodeID)] = true
 
 					streamRequest.OnStreamRequest(_info)
 				}
@@ -92,21 +111,19 @@ func NewDeltaCallback(streamRequest resource.StreamRequest) *DeltaCallback {
 				streamID, resp.GetTypeUrl(), len(resp.GetResources()), len(resp.GetRemovedResources()), resp.GetNonce())
 		},
 		DeltaStreamClosedFunc: func(streamID int64, node *corev3.Node) {
-			mu.Lock()
-			defer mu.Unlock()
+			cb.mu.Lock()
+			defer cb.mu.Unlock()
 
-			if val, ok := streams[NodeID(node.GetId())]; ok {
-				log.Printf("DeltaStreamClosed: TenantID=%s, NodeID=%s, streamID=%d", val.TenantID, node.GetId(), streamID)
+			if val, ok := cb.streams[NodeID(node.GetId())]; ok {
+				logx.Infof("DeltaStreamClosed: TenantID=%s, NodeID=%s, streamID=%d", val.TenantID, node.GetId(), streamID)
 
-				streams[NodeID(node.GetId())].Connected = false
-				nodes[TenantID(val.TenantID)][NodeID(val.NodeID)] = false
+				val.Connected = false
+				if byTenant, ok := cb.nodes[TenantID(val.TenantID)]; ok {
+					byTenant[NodeID(val.NodeID)] = false
+				}
 			}
 		},
 	}
 
-	_cb = &DeltaCallback{
-		Callback: _fn,
-	}
-
-	return _cb
+	return cb
 }

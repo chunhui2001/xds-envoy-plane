@@ -4,13 +4,10 @@ import (
 	accesslogv3 "github.com/envoyproxy/go-control-plane/envoy/config/accesslog/v3"
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	routepb "github.com/envoyproxy/go-control-plane/envoy/config/route/v3"
-	filelog "github.com/envoyproxy/go-control-plane/envoy/extensions/access_loggers/file/v3"
-	streamv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/access_loggers/stream/v3"
 	routerpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/router/v3"
 	hcmpb "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/network/http_connection_manager/v3"
 
 	"google.golang.org/protobuf/types/known/durationpb"
-	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"time"
@@ -57,7 +54,8 @@ func NewDirectHcm(name string, routeName string, routes map[string]string) *hcmp
 		StatPrefix: "ingress_" + name,
 		RouteSpecifier: &hcmpb.HttpConnectionManager_RouteConfig{
 			RouteConfig: &routepb.RouteConfiguration{
-				Name: routeName,
+				Name:                           routeName,
+				MaxDirectResponseBodySizeBytes: wrapperspb.UInt32(64 * 1024),
 				VirtualHosts: []*routepb.VirtualHost{
 					{
 						Name:    "direct_vhost_" + name,
@@ -79,22 +77,25 @@ func NewDirectHcm(name string, routeName string, routes map[string]string) *hcmp
 }
 
 type HcmOptions struct {
-	StreamIdleTimeout             uint32 // 秒, 0=默认 300
-	IdleTimeout                   uint32 // 秒, 0=默认 300
-	MaxConcurrentStreams          uint32 // 0=默认 1000
-	PerConnectionBufferLimitBytes uint32 // 字节, 0=默认 4MB（由 listener 层控制，此处仅透传语义）
+	StreamIdleTimeout             uint32   // 秒, 0=默认 300
+	IdleTimeout                   uint32   // 秒, 0=默认 300
+	MaxConcurrentStreams          uint32   // 0=默认 1000
+	PerConnectionBufferLimitBytes uint32   // 字节, 0=默认 4MB（由 listener 层控制，此处仅透传语义）
+	HTTPFilters                   []string // 空则使用 DefaultHTTPFilterNames
 }
 
 func NewRdsHcm(listenerName string, routeName string, httpRbacBlockUserIP string, httpRbacAllow string, opts HcmOptions) *hcmpb.HttpConnectionManager {
-	if opts.StreamIdleTimeout == 0 {
-		opts.StreamIdleTimeout = 300
-	}
-	if opts.IdleTimeout == 0 {
-		opts.IdleTimeout = 300
-	}
-	if opts.MaxConcurrentStreams == 0 {
-		opts.MaxConcurrentStreams = 1000
-	}
+	// if opts.StreamIdleTimeout == 0 {
+	// 	opts.StreamIdleTimeout = 300
+	// }
+
+	// if opts.IdleTimeout == 0 {
+	// 	opts.IdleTimeout = 300
+	// }
+
+	// if opts.MaxConcurrentStreams == 0 {
+	// 	opts.MaxConcurrentStreams = 1000
+	// }
 
 	_filters := make([]*hcmpb.HttpFilter, 0)
 
@@ -106,16 +107,13 @@ func NewRdsHcm(listenerName string, routeName string, httpRbacBlockUserIP string
 		_filters = append(_filters, filters.RbacHTTPFilterAllowCloudflare(httpRbacAllow))
 	}
 
-	// Envoy 的 retry 策略对 POST 方法有保护机制：只有在 request body 已经被 buffer 的情况下才会重试 POST。
-	// _filters = append(_filters, filters.MaxRequestBytesFilter())
-	// _filters = append(_filters, filters.BuildLuaTargetClusterFilter())
-	// _filters = append(_filters, filters.BuildLuaRpcFilter())
-	_filters = append(_filters, filters.ExtAuthzFilter())
-	// _filters = append(_filters, filters.BuildLuaHeaderFilter())
-	_filters = append(_filters, filters.RlsFilter())
-	// _filters = append(_filters, filters.ExtProcFilter())
-	_filters = append(_filters, filters.ExtRewriteFilter())
-	// _filters = append(_filters, filters.CompressorFilter())
+	names := opts.HTTPFilters
+
+	for _, name := range names {
+		if f := filters.HTTPFilterByName(name, listenerName); f != nil {
+			_filters = append(_filters, f)
+		}
+	}
 
 	_filters = append(
 		_filters,
@@ -165,64 +163,7 @@ func NewRdsHcm(listenerName string, routeName string, httpRbacBlockUserIP string
 				UpgradeType: "websocket",
 			},
 		},
-		AccessLog: []*accesslogv3.AccessLog{
-			filters.AccessLogALS(),
-			{
-				Name: "envoy.access_loggers.stdout",
-				ConfigType: &accesslogv3.AccessLog_TypedConfig{
-					TypedConfig: utils.MustAny(
-						&streamv3.StdoutAccessLog{
-							AccessLogFormat: &streamv3.StdoutAccessLog_LogFormat{
-								LogFormat: &corev3.SubstitutionFormatString{
-									// Format: &corev3.SubstitutionFormatString_TextFormat{
-									// 	// TextFormat: `[%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% %BYTES_RECEIVED% %BYTES_SENT% %DURATION% %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(USER-AGENT)%" "%REQ(X-REQUEST-ID)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
-									// 	TextFormat: `[%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% TX:%BYTES_RECEIVED% RX:%BYTES_SENT% %DURATION%ms %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "%REQ(X-FORWARDED-FOR)%" "%REQ(:AUTHORITY)%" "%UPSTREAM_HOST%"` + "\r\n",
-									// },
-									Format: &corev3.SubstitutionFormatString_TextFormatSource{
-										TextFormatSource: &corev3.DataSource{
-											Specifier: &corev3.DataSource_InlineString{
-												InlineString: `[%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%] "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%" %RESPONSE_CODE% %RESPONSE_FLAGS% TX:%BYTES_RECEIVED% RX:%BYTES_SENT% %DURATION%ms %RESP(X-ENVOY-UPSTREAM-SERVICE-TIME)% "X-FORWARDED-FOR:%REQ(X-FORWARDED-FOR)%" "DOWNSTREAM_REMOTE_ADDRESS:[%DOWNSTREAM_REMOTE_ADDRESS%]" "AUTHORITY:%REQ(:AUTHORITY)%" "UPSTREAM_HOST:%UPSTREAM_HOST%"` + "\r\n",
-											},
-										},
-									},
-								},
-							},
-						},
-					),
-				},
-			},
-			{
-				Name: "envoy.access_loggers.file",
-				ConfigType: &accesslogv3.AccessLog_TypedConfig{
-					TypedConfig: utils.MustAny(
-						&filelog.FileAccessLog{
-							Path: "/tmp/envoy_" + listenerName + "_access.log",
-							AccessLogFormat: &filelog.FileAccessLog_LogFormat{
-								LogFormat: &corev3.SubstitutionFormatString{
-									Format: &corev3.SubstitutionFormatString_JsonFormat{
-										JsonFormat: &structpb.Struct{
-											Fields: map[string]*structpb.Value{
-												"@timestamp":                structpb.NewStringValue("%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%"),
-												"method":                    structpb.NewStringValue("%REQ(:METHOD)%"),
-												"path":                      structpb.NewStringValue("%REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%"),
-												"protocol":                  structpb.NewStringValue("%PROTOCOL%"),
-												"response_code":             structpb.NewStringValue("%RESPONSE_CODE%"),
-												"response_flags":            structpb.NewStringValue("%RESPONSE_FLAGS%"),
-												"x_forwarded_for":           structpb.NewStringValue("%REQ(X-FORWARDED-FOR)%"),
-												"DOWNSTREAM_REMOTE_ADDRESS": structpb.NewStringValue("%DOWNSTREAM_REMOTE_ADDRESS%"),
-												"duration_ms":               structpb.NewStringValue("%DURATION%"),
-												"upstream_host":             structpb.NewStringValue("%UPSTREAM_HOST%"),
-												// "grpc_status":   structpb.NewStringValue("%GRPC_STATUS%"),
-											},
-										},
-									},
-								},
-							},
-						},
-					),
-				},
-			},
-		},
+		AccessLog: hcmAccessLogs(listenerName, opts.HTTPFilters),
 	}
 
 	hcm.RouteSpecifier = &hcmpb.HttpConnectionManager_Rds{
@@ -308,19 +249,24 @@ func applyLocalReplyConfig(hcmConfig *hcmpb.HttpConnectionManager) {
 			// | DO    | Denied by RBAC/other filter          | **被拒绝（重点）**          | RBAC deny            |
 			// | DR    | Direct response reject               | 直接拒绝响应               | local reject         |
 			// | UDO   | Upstream disconnect overflow         | upstream断开溢出         | connection flood     |
-			errorMapper([]string{"DO"}, 403, "Access Forbidden"),
+			errorMapper([]string{"DO"}, 403, "Access Forbidden", ""),
 			// 404 - No Route
-			errorMapper([]string{"NR"}, 404, "Not Found"),
+			errorMapper([]string{"NR"}, 404, "Not Found", ""),
 			// 521 - Upstream connect failure
-			errorMapper([]string{"UF"}, 521, "Web Server Down"),
+			errorMapper([]string{"UF"}, 521, "Web Server Down", ""),
 			// 523 - No healthy upstream
-			errorMapper([]string{"UH"}, 523, "Origin Unreachable"),
+			errorMapper([]string{"UH"}, 523, "Origin Unreachable", ""),
 			// 504 - Timeout
-			errorMapper([]string{"UT"}, 504, "Gateway Timeout"),
+			errorMapper([]string{"UT"}, 504, "Gateway Timeout", ""),
 			// 502 - Upstream reset
-			errorMapper([]string{"UC"}, 502, "Bad Gateway"),
+			errorMapper([]string{"UC"}, 502, "Bad Gateway", ""),
 			// 503 - Overflow
-			errorMapper([]string{"UO"}, 503, "Service Unavailable"),
+			errorMapper([]string{"UO"}, 503, "Service Unavailable", ""),
+			// 429 - Rate limited (RLS 判定超限)
+			errorMapper([]string{"RL"}, 429, "Too Many Requests", "request_rate_limited：描述符已超限。"),
+			// 503 - Rate limit service error (连不上 / 超时 / gRPC 失败)
+			errorMapper([]string{"RLSE"}, 503, "Rate Limit Service Error",
+				"rate_limiter_error：Envoy 未能完成对 rls-cluster 的 ShouldRateLimit 调用。Duration 接近 0ms 多为连接被拒或无健康节点；接近 200ms 多为 RLS 超时。gRPC 具体 status/msg 仅在 Envoy filter debug 日志中。"),
 
 			// ===== fallback 5xx =====
 			// {
@@ -336,7 +282,15 @@ func applyLocalReplyConfig(hcmConfig *hcmpb.HttpConnectionManager) {
 	}
 }
 
-func errorMapper(flags []string, code uint32, title string) *hcmpb.ResponseMapper {
+func hintParagraph(hint string) string {
+	if hint == "" {
+		return ""
+	}
+
+	return "<p>" + hint + "</p>"
+}
+
+func errorMapper(flags []string, code uint32, title, hint string) *hcmpb.ResponseMapper {
 	return &hcmpb.ResponseMapper{
 		Filter: &accesslogv3.AccessLogFilter{
 			FilterSpecifier: &accesslogv3.AccessLogFilter_ResponseFlagFilter{
@@ -351,6 +305,18 @@ func errorMapper(flags []string, code uint32, title string) *hcmpb.ResponseMappe
 				Header: &corev3.HeaderValue{
 					Key:   "content-type",
 					Value: "text/html; charset=utf-8",
+				},
+			},
+			{
+				Header: &corev3.HeaderValue{
+					Key:   "x-envoy-response-flags",
+					Value: "%RESPONSE_FLAGS%",
+				},
+			},
+			{
+				Header: &corev3.HeaderValue{
+					Key:   "x-envoy-response-code-details",
+					Value: "%RESPONSE_CODE_DETAILS%",
 				},
 			},
 		},
@@ -373,6 +339,9 @@ func errorMapper(flags []string, code uint32, title string) *hcmpb.ResponseMappe
 <p>Cluster: %UPSTREAM_CLUSTER%</p>
 <p>Client IP: %DOWNSTREAM_REMOTE_ADDRESS%</p>
 <p>Error Flags: %RESPONSE_FLAGS%</p>
+<p>Details: %RESPONSE_CODE_DETAILS%</p>
+<p>Duration: %DURATION%ms</p>
+` + hintParagraph(hint) + `
 <p>Time: [%START_TIME(%Y-%m-%dT%H:%M:%S.%6fZ)%]</p>
 </body>
 </html>
@@ -396,7 +365,8 @@ func NewUnknownHostHcm(name string) *hcmpb.HttpConnectionManager {
 		StatPrefix: "unknown_" + name,
 		RouteSpecifier: &hcmpb.HttpConnectionManager_RouteConfig{
 			RouteConfig: &routepb.RouteConfiguration{
-				Name: "unknown_route_" + name,
+				Name:                           "unknown_route_" + name,
+				MaxDirectResponseBodySizeBytes: wrapperspb.UInt32(64 * 1024),
 				VirtualHosts: []*routepb.VirtualHost{
 					{
 						Name:    "unknown_vhost_" + name,

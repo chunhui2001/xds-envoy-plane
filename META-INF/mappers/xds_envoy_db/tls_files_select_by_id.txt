@@ -1,0 +1,10 @@
+{{ $CTX := $.CTX }}
+
+select
+    *
+from
+    t_tls_files
+where
+    f_tenant_id={{ sql_bind .tenant_id $CTX }}
+    and f_id={{ sql_bind .id $CTX }}
+    ;

@@ -2,277 +2,103 @@ package xds_server
 
 import (
 	"context"
-	"fmt"
-	"hash/fnv"
 	"log"
-	"strconv"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 
-	ratelimitv3 "github.com/envoyproxy/go-control-plane/envoy/extensions/common/ratelimit/v3"
-	rls "github.com/envoyproxy/go-control-plane/envoy/service/ratelimit/v3"
+	rlsv3 "github.com/envoyproxy/go-control-plane/envoy/service/ratelimit/v3"
 
+	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/redix"
-	"xds-envoy-plane/pkg/utils"
 )
 
+// RLsServer 实现 Envoy Rate Limit Service gRPC。
+// 本文件只做编排：按 descriptor 解析策略、分发给 Limiter、合并结果。
+// 具体算法（令牌桶等）在各自文件里，limiters 按 Algorithm 查找。
+type RLsServer struct {
+	rlsv3.UnimplementedRateLimitServiceServer
+	redis    *redis.Client
+	limiters map[Algorithm]Limiter
+}
+
 func NewRLsServer(port int) *RLsServer {
-	if redix.Client != nil {
-		tokenBucketScript.Load(context.Background(), redix.Client)
+	if port == 0 {
+		return nil
 	}
 
-	log.Printf("🖥️  RateLimit server listening on %d", port)
+	tb := newTokenBucketLimiter()
+	lb := newLeakyBucketLimiter()
+	fw := newFixedWindowLimiter()
+	sw := newSlidingWindowLimiter()
+	sl := newSlidingLogLimiter()
+	gc := newGCRALimiter()
+	cc := newConcurrencyLimiter()
 
 	s := &RLsServer{
 		redis: redix.Client,
+		limiters: map[Algorithm]Limiter{
+			AlgoTokenBucket:      tb,
+			AlgoLeakyBucket:      lb,
+			AlgoFixedWindow:      fw,
+			AlgoSlidingWindow:    sw,
+			AlgoSlidingWindowLog: sl,
+			AlgoGCRA:             gc,
+			AlgoConcurrency:      cc,
+		},
 	}
 
-	// 定期清理过期 L1 key：
-	go func() {
-		ticker := time.NewTicker(time.Minute)
-		defer ticker.Stop()
+	if redix.Client != nil {
+		ctx := context.Background()
 
-		for range ticker.C {
-			now := time.Now().UnixMilli()
+		tb.Load(ctx, redix.Client)
+		lb.Load(ctx, redix.Client)
+		fw.Load(ctx, redix.Client)
+		sw.Load(ctx, redix.Client)
+		sl.Load(ctx, redix.Client)
+		gc.Load(ctx, redix.Client)
+		cc.Load(ctx, redix.Client)
 
-			s.localCache.Range(func(key, value any) bool {
-				b := value.(*RLsBucket)
+		s.redis = redix.Client
+		log.Printf("🖥️  sidecar RLS gRPC server listening on %d (redis=%s)", port, redix.Client.Options().Addr)
+	} else {
+		log.Printf("🖥️  sidecar RLS gRPC server listening on %d (redis=off, L1-only)", port)
+	}
 
-				if b.expireAt <= now {
-					s.localCache.Delete(key)
-				}
-
-				return true
-			})
-		}
-	}()
+	go s.sweepLoop()
 
 	return s
 }
 
-var tokenBucketScript = redis.NewScript(`
--- KEYS[1] = bucket key 				-- (例如: user:123:limit)
--- ARGV[1] = rate (tokens per second) 	-- 每秒产生多少 token
--- ARGV[2] = burst 						-- 桶最大容量
--- ARGV[3] = now (ms) 					-- 当前时间，毫秒
--- ARGV[4] = request tokens (usually 1) -- 本次请求需要多少 token，通常为 1
--- ARGV[5] = ttl (ms) 					-- key 过期时间，毫秒
+// sweepLoop 每分钟让各算法清自己的过期 L1 key。
+func (s *RLsServer) sweepLoop() {
+	ticker := time.NewTicker(time.Minute)
+	defer ticker.Stop()
 
-local rate = tonumber(ARGV[1]) 			-- 每秒产生多少个 token
-local burst = tonumber(ARGV[2]) 		-- 桶的最大容量
-local now = tonumber(ARGV[3]) 			-- 当前时间（毫秒）
-local requested = tonumber(ARGV[4]) 	-- 本次请求需要 token 数
-local ttl = tonumber(ARGV[5]) 			-- key 过期时间
+	for range ticker.C {
+		now := time.Now().UnixMilli()
 
--- 从 Redis 读取当前桶状态
--- bucket[1] = tokens
--- bucket[2] = timestamp
-local bucket = redis.call("HMGET", KEYS[1], "tokens", "timestamp")
-
-local tokens = tonumber(bucket[1]) 		-- 当前桶里剩余多少 token
-local timestamp = tonumber(bucket[2]) 	-- 上次更新时间
-
--- 如果桶不存在（第一次请求）
-if tokens == nil then
-	tokens = burst 						-- 初始时桶是满的
-	timestamp = now 					-- 当前时间作为初始时间
-end
-
--- 计算距离上次请求过去了多少时间（毫秒）
-local delta = math.max(0, now - timestamp)
-
--- 每次请求时，不是定时补 token，而是“按时间差懒计算补 token”。
--- 根据时间差计算应该补充多少 token
--- delta(ms) * rate(token/s) / 1000 = 新增 token 数
--- floor 是避免小数 token
-local refill = math.floor((delta * rate) / 1000)
-
--- 更新当前 token 数
--- 不能超过桶容量 burst
-tokens = math.min(burst, tokens + refill)
-
--- 判断是否够 token
-local allowed = tokens >= requested
-
--- 如果允许，就扣减 token
-if allowed then
-	tokens = tokens - requested
-end
-
--- 更新 Redis 中的桶状态
-redis.call("HMSET", KEYS[1],
-	"tokens", tokens,
-	"timestamp", now
-)
-
--- 如果还没设置 TTL（PTTL < 0 表示没过期时间）
--- 设置一次过期时间，避免空桶永远占内存
-if redis.call("PTTL", KEYS[1]) < 0 then
-	redis.call("PEXPIRE", KEYS[1], ttl)
-end
-
--- 返回结果：
--- 1/0 表示是否允许
--- tokens 表示当前剩余 token
-return {allowed and 1 or 0, tokens}
-`)
-
-var (
-	globalPolicy = LimitPolicy{RatePerSec: 10000000, Burst: 2000000} // 🌍 全局限流, 长期平均 R(Rate) QPS, 瞬时最多 B(Burst) 个请求
-	userPolicy   = LimitPolicy{RatePerSec: 10000000, Burst: 100000}  // 👤 用户限流
-)
-
-type RLsServer struct {
-	rls.UnimplementedRateLimitServiceServer
-	redis *redis.Client
-
-	// L1 本地缓存: key -> RLsBucket
-	localCache sync.Map
-}
-
-type LimitPolicy struct {
-	RatePerSec int64
-	Burst      int64
-	Type_      string
-	Key_       string
-}
-
-type RLsBucket struct {
-	tokens     int64
-	lastRefill int64
-
-	expireAt int64 // UnixMilli
-}
-
-func (s *RLsServer) bucketKey(domain string, d *ratelimitv3.RateLimitDescriptor) string {
-	var b strings.Builder
-
-	b.WriteString(domain)
-
-	for _, e := range d.Entries {
-		b.WriteString("'")
-		b.WriteString(e.Key)
-		b.WriteString(":")
-		b.WriteString(e.Value)
-	}
-
-	return b.String()
-}
-
-func (p *LimitPolicy) calcTTL() int64 {
-	if p.RatePerSec <= 0 {
-		return 60000 // fallback
-	}
-
-	// T = burst / rate
-	seconds := float64(p.Burst) / float64(p.RatePerSec)
-
-	// TTL = T * 2
-	ttlMs := min(
-		// 最小 1 秒
-		max(int64(seconds*2*1000), 1000),
-		// 最大 10 分钟（防止 key 长期占用）
-		10*60*1000,
-	)
-
-	return ttlMs
-}
-
-func hashShard(key string, n int64) int64 {
-	h := fnv.New64a()
-	h.Write([]byte(key))
-
-	return int64(h.Sum64() % uint64(n))
-}
-
-func shortHash(s string) string {
-	h := fnv.New64a()
-	h.Write([]byte(s))
-
-	return fmt.Sprintf("%x", h.Sum64())
-}
-
-func classifyDescriptor(d *ratelimitv3.RateLimitDescriptor) string {
-	for _, e := range d.Entries {
-		if e.Key == "generic_key" && e.Value == "global" {
-			return "global"
+		for _, lim := range s.limiters {
+			lim.Sweep(now)
 		}
 	}
-
-	return "user"
 }
 
-// 获取 L1 缓存
-func (s *RLsServer) getLocalBucket(key string, policy LimitPolicy, now int64) (*RLsBucket, bool) {
-	v, ok := s.localCache.Load(key)
-
-	if !ok {
-		return nil, false
-	}
-
-	b := v.(*RLsBucket)
-
-	if b.expireAt <= now {
-		s.localCache.Delete(key)
-
-		return nil, false
-	}
-
-	// 计算 refill
-	delta := now - b.lastRefill
-
-	if delta > 0 {
-		refill := int64(float64(delta) * float64(policy.RatePerSec) / 1000)
-		b.tokens = min(policy.Burst, b.tokens+refill)
-		b.lastRefill = now
-		s.localCache.Store(key, b)
-	}
-
-	if b.tokens <= 0 {
-		return b, true // hit but no token
-	}
-
-	return b, true
-}
-
-// 消耗 L1 token
-func (s *RLsServer) consumeLocalBucket(key string, policy LimitPolicy, now int64, requested int64) (bool, int64) {
-	b, ok := s.getLocalBucket(key, policy, now)
-
-	if !ok {
-		b = &RLsBucket{
-			tokens:     policy.Burst - requested,
-			lastRefill: now,
-			expireAt:   now + policy.calcTTL(),
-		}
-	} else {
-		if b.tokens < requested {
-			return false, 0
-		}
-
-		b.tokens -= requested
-	}
-
-	s.localCache.Store(key, b)
-
-	return true, b.tokens
-}
-
+// ShouldRateLimit 对请求里每条 descriptor 独立判定；任一 OVER_LIMIT 即拒绝整单。
+// 未知算法 / 未启用 Redis / pipeline 失败：fail-open（放行）。
 func (s *RLsServer) ShouldRateLimit(
 	ctx context.Context,
-	req *rls.RateLimitRequest,
-) (*rls.RateLimitResponse, error) {
+	req *rlsv3.RateLimitRequest,
+) (*rlsv3.RateLimitResponse, error) {
+	// logx.Infof("[RLS] ShouldRateLimit domain=%s descriptors=%d", req.GetDomain(), len(req.Descriptors))
+
 	if len(req.Descriptors) == 0 {
-		return &rls.RateLimitResponse{
-			OverallCode: rls.RateLimitResponse_OK,
+		return &rlsv3.RateLimitResponse{
+			OverallCode: rlsv3.RateLimitResponse_OK,
 		}, nil
 	}
 
-	shardCount := int64(1)
 	now := time.Now().UnixMilli()
 	var pipe redis.Pipeliner
 
@@ -280,111 +106,91 @@ func (s *RLsServer) ShouldRateLimit(
 		pipe = s.redis.Pipeline()
 	}
 
-	type result struct {
-		key    string
-		cmd    *redis.Cmd
-		policy LimitPolicy
+	type pending struct {
+		limiter Limiter
+		cmd     *redis.Cmd
+		policy  LimitPolicy
 	}
 
-	var results []result
+	var remotes []pending
 
-	// 1️⃣ 构建 pipeline
 	for _, d := range req.Descriptors {
-		_key := ""
-		_descriptor := classifyDescriptor(d)
-		baseKey := s.bucketKey(req.Domain, d)
+		policy := resolvePolicy(req.Domain, d)
 
-		var policy LimitPolicy
+		if policy.Skip {
+			logx.Infof("[RLS] skip scope=%s key=`%s`", policy.Scope, policy.LogKey)
 
-		switch _descriptor {
-		case "global":
-			shard := hashShard(baseKey, shardCount)
-			basePolicy := globalPolicy
-
-			perRate := basePolicy.RatePerSec / shardCount
-			perBurst := basePolicy.Burst / shardCount
-
-			if shard == 0 {
-				perRate += basePolicy.RatePerSec % shardCount
-				perBurst += basePolicy.Burst % shardCount
-			}
-
-			policy = LimitPolicy{
-				RatePerSec: perRate,
-				Burst:      perBurst,
-				Type_:      _descriptor,
-			}
-
-			hash := shortHash(baseKey)
-			policy.Key_ = fmt.Sprintf("__rls:{%s:g:%d}", baseKey, shard)
-			_key = fmt.Sprintf("__rls:{%s:g:%d}", hash, shard)
-		default:
-			policy = userPolicy
-			policy.Type_ = _descriptor
-
-			hash := shortHash(baseKey)
-			policy.Key_ = fmt.Sprintf("__rls:{%s:g:u}", baseKey)
-			_key = fmt.Sprintf("__rls:{%s:g:u}", hash)
-		}
-
-		// ✅ 优先 L1
-		if allowed, tokens := s.consumeLocalBucket(_key, policy, now, 1); allowed {
-			// 1%
-			// if utils.SampleLog(100) {
-			logx.Infof(
-				"[RLS] L1 key=`%s`, policy=%s, allowed=%t, tokens=%d, Burst=%d",
-				policy.Key_,
-				policy.Type_,
-				allowed,
-				tokens,
-				policy.Burst,
-			)
-			// }
-
-			continue // L1 命中，直接允许
-		}
-
-		if redix.Client == nil {
-			// 未启用redis
 			continue
 		}
 
-		cmd := tokenBucketScript.Run(
-			ctx,
-			pipe,
-			[]string{_key},
-			policy.RatePerSec,
-			policy.Burst,
-			now,
-			1,
-			policy.calcTTL(),
-		)
+		limiter, ok := s.limiters[policy.Algorithm]
 
-		results = append(
-			results, result{
-				key:    _key,
-				cmd:    cmd,
-				policy: policy,
+		if !ok {
+			logx.Errorf("rls: unknown algorithm %s", policy.Algorithm)
+
+			continue // fail-open
+		}
+
+		// 无 Redis 时不能回源：关掉 L2，让令牌桶 miss 在本地满桶判定，否则会静默放行且不打 L1 日志。
+		if redix.Client == nil {
+			policy.EnableL2 = false
+		}
+
+		if policy.EnableL1 {
+			local := limiter.ConsumeLocal(policy.RedisKey, policy, now, 1)
+
+			if local.Handled {
+				logRlsResult("L1", policy, local.Allowed, local.Remaining)
+
+				if !local.Allowed {
+					return overLimitResponse(), nil // L1 已判定超限
+				}
+
+				continue
+			}
+		}
+
+		// L1 未开、或 L1 未判定（须回源）。无 Redis / 未开 L2：fail-open。
+		if !policy.EnableL2 || redix.Client == nil {
+			logx.Infof("[RLS] fail-open scope=%s L1=%t L2=%t redis=%t key=`%s`", policy.Scope, policy.EnableL1, policy.EnableL2, redix.Client != nil, policy.LogKey)
+
+			continue
+		}
+
+		cmd := limiter.EnqueueRemote(ctx, pipe, policy.RedisKey, policy, now, 1)
+
+		remotes = append(
+			remotes,
+			pending{
+				limiter: limiter,
+				cmd:     cmd,
+				policy:  policy,
 			},
 		)
 	}
 
-	// 执行 Redis pipeline
-	if len(results) > 0 {
+	if len(remotes) > 0 {
 		_, err := pipe.Exec(ctx)
 
 		if err != nil {
 			logx.Errorf("redis pipeline error: %v", err)
 
-			// 🔥 Fail Open
-			return &rls.RateLimitResponse{
-				OverallCode: rls.RateLimitResponse_OK,
+			// pipeline 失败：整单 fail-open
+			return &rlsv3.RateLimitResponse{
+				OverallCode: rlsv3.RateLimitResponse_OK,
 			}, nil
 		}
 
-		// 3️⃣ 检查结果
-		for _, r := range results {
+		for _, r := range remotes {
 			res, err := r.cmd.Result()
+
+			if err != nil {
+				logx.Errorf("redis cmd error: %v", err)
+
+				continue // 单条失败：该 descriptor 放行
+			}
+
+			allowed, remaining, err := r.limiter.ApplyRemote(r.policy.RedisKey, r.policy, now, res)
 
 			if err != nil {
 				logx.Errorf("redis cmd error: %v", err)
@@ -392,73 +198,55 @@ func (s *RLsServer) ShouldRateLimit(
 				continue
 			}
 
-			// res 是 []interface{}，第一个是 allowed，第二个是剩余 tokens
-			arr := res.([]any)
-			allowed := toInt64(arr[0]) == 1
-			remainingTokens := toInt64(arr[1])
-
-			s.localCache.Store(r.key, &RLsBucket{
-				tokens:     remainingTokens,
-				lastRefill: now,
-				expireAt:   now + r.policy.calcTTL(),
-			})
-
-			// 1%
-			if utils.SampleLog(100) {
-				logx.Infof(
-					"[RLS] L2 key=`%s`, policy=%s, allowed=%t, tokens=%d, Burst=%d",
-					r.policy.Key_,
-					r.policy.Type_,
-					allowed,
-					remainingTokens,
-					r.policy.Burst,
-				)
-			}
+			logRlsResult("L2", r.policy, allowed, remaining)
 
 			if !allowed {
-				return &rls.RateLimitResponse{
-					OverallCode: rls.RateLimitResponse_OVER_LIMIT,
-					Statuses: []*rls.RateLimitResponse_DescriptorStatus{
-						{
-							Code: rls.RateLimitResponse_OVER_LIMIT,
-						},
-					},
-				}, nil
+				return overLimitResponse(), nil
 			}
 		}
 	}
 
-	return &rls.RateLimitResponse{
-		OverallCode: rls.RateLimitResponse_OK,
+	return &rlsv3.RateLimitResponse{
+		OverallCode: rlsv3.RateLimitResponse_OK,
 	}, nil
 }
 
-func toInt64(v any) int64 {
-	switch val := v.(type) {
-	case int:
-		return int64(val)
-	case int32:
-		return int64(val)
-	case int64:
-		return val
-	case uint:
-		return int64(val)
-	case uint32:
-		return int64(val)
-	case uint64:
-		return int64(val)
-	case float32:
-		return int64(val)
-	case float64:
-		return int64(val)
-	case string:
-		// Redis 可能返回字符串形式的数字
-		if n, err := strconv.ParseInt(val, 10, 64); err == nil {
-			return n
-		}
+func logRlsResult(layer string, p LimitPolicy, allowed bool, remaining int64) {
+	if types.IsWindowAlgo(string(p.Algorithm)) {
+		logx.Infof(
+			"[RLS] %s Algorithm=%s, key=`%s`, policy=%s, allowed=%t, tokens=%d, Limit=%d/%dms",
+			layer,
+			p.Algorithm,
+			p.LogKey,
+			p.Scope,
+			allowed,
+			remaining,
+			p.Limit,
+			p.WindowMs,
+		)
 
-		return 0
-	default:
-		return 0
+		return
+	}
+
+	logx.Infof(
+		"[RLS] %s Algorithm=%s, key=`%s`, policy=%s, allowed=%t, tokens=%d, Burst=%d",
+		layer,
+		p.Algorithm,
+		p.LogKey,
+		p.Scope,
+		allowed,
+		remaining,
+		p.Burst,
+	)
+}
+
+func overLimitResponse() *rlsv3.RateLimitResponse {
+	return &rlsv3.RateLimitResponse{
+		OverallCode: rlsv3.RateLimitResponse_OVER_LIMIT,
+		Statuses: []*rlsv3.RateLimitResponse_DescriptorStatus{
+			{
+				Code: rlsv3.RateLimitResponse_OVER_LIMIT,
+			},
+		},
 	}
 }

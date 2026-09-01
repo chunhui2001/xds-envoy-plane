@@ -10,29 +10,38 @@
 .dropdown-menu {
     margin-top: -26px;
 }
-.domain-tag {
+.domain-tag,
+.filter-tag {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
     background: #e9ecef;
     border: 1px solid #dee2e6;
     border-radius: 4px;
-    padding: 2px 6px;
+    color: #343a40;
+    font-weight: 400;
     font-size: 0.875rem;
     line-height: 1.4;
-    color: #343a40;
+    padding: 2px 8px;
 }
-.domain-tag-remove {
+.domain-tag-remove,
+.filter-tag-remove {
+    display: inline-block;
+    box-sizing: content-box;
+    flex: 0 0 auto;
+    align-self: stretch;
+    width: 8px;
+    height: auto;
+    margin: 0 0 0 6px;
+    padding: 0 0 0 6px;
     border: none;
-    background: none;
-    color: #6c757d;
-    font-size: 1rem;
-    line-height: 1;
-    padding: 0 2px;
+    border-left: 1px solid #d6d6d6;
+    background-color: transparent;
+    background-image: url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjEiIGhlaWdodD0iMjEiIHZpZXdCb3g9IjAgMCAyMSAyMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjNkM3NTdEIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0yLjU5Mi4wNDRsMTguMzY0IDE4LjM2NC0yLjU0OCAyLjU0OEwuMDQ0IDIuNTkyeiIvPjxwYXRoIGQ9Ik0wIDE4LjM2NEwxOC4zNjQgMGwyLjU0OCAyLjU0OEwyLjU0OCAyMC45MTJ6Ii8+PC9nPjwvc3ZnPg==");
+    background-repeat: no-repeat;
+    background-origin: content-box;
+    background-position: center;
+    background-size: 8px;
     cursor: pointer;
-}
-.domain-tag-remove:hover {
-    color: #dc3545;
 }
 .cp-text-validate {
     padding-left: 2px;
@@ -44,6 +53,59 @@
     margin-inline-end: auto;
     padding-inline-start: 0;
 }
+#rls_algorithm_desc.cp-text {
+    padding-inline-start: 0.375rem;
+}
+.filter-note {
+    margin-top: 16px;
+    padding: 10px 12px;
+    border: 1px solid #eadfb8;
+    border-left: 3px solid #d4b44a;
+    /*border-radius: 4px;*/
+    background: #fffbeb;
+    font-size: 0.78rem;
+    color: #6c757d;
+    line-height: 1.55;
+}
+.rls-layers-box {
+    padding: 10px 12px;
+    border: 1px solid #bfdbfe;
+    border-left: 3px solid var(--tw-color-blue-400);
+    background: #eff6ff;
+}
+#rls_config_guide {
+    margin-top: 8px;
+}
+#rls_config_guide table {
+    width: 100%;
+    margin: 6px 0 4px;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+}
+#rls_config_guide th,
+#rls_config_guide td {
+    border: 1px solid #eadfb8;
+    padding: 4px 8px;
+    text-align: left;
+}
+#rls_config_guide th {
+    background: #fff7d6;
+    color: #5b5340;
+    font-weight: 600;
+}
+.filter-note code {
+    display: block;
+    margin-top: 4px;
+    padding: 4px 8px;
+    /*border: 1px solid #eadfb8;*/
+    /*border-radius: 4px;*/
+    /*background: #fff;*/
+    background: darkslateblue;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    /*color: #4b5563;*/
+    color: white;
+}
 details > summary .arrow {
     display: inline-block;
     transition: transform 0.15s ease;
@@ -51,6 +113,110 @@ details > summary .arrow {
 }
 details[open] > summary .arrow {
     transform: rotate(90deg);
+}
+#add_listener_form .choices {
+    margin-bottom: 0;
+}
+.filter-check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.filter-check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+.filter-check-row.rls-scope-check {
+    display: flex;
+    align-items: center;
+}
+.filter-check-row.rls-scope-check input[type="checkbox"] {
+    margin-top: 0;
+}
+.filter-check-row.rls-gray-check input[type="checkbox"]:focus {
+    outline-color: color-mix(in srgb, #94a3b8 45%, transparent);
+}
+.filter-check-row.rls-gray-check input[type="checkbox"]:checked,
+.filter-check-row.rls-gray-check input[type="checkbox"]:checked:hover,
+.filter-check-row.rls-gray-check input[type="checkbox"]:checked:focus {
+    border-color: transparent;
+    background-color: #94a3b8;
+}
+.filter-check-row input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin-top: 3px;
+    border: 1px solid var(--tw-color-gray-300);
+    border-radius: var(--tw-radius-sm);
+    background-color: #fff;
+    background-image: none;
+    box-shadow: none;
+    cursor: pointer;
+}
+.filter-check-row input[type="checkbox"]:focus {
+    outline: 2px solid color-mix(in srgb, var(--tw-color-blue-400) 35%, transparent);
+    outline-offset: 1px;
+    box-shadow: none;
+}
+.filter-check-row input[type="checkbox"]:checked {
+    border-color: transparent;
+    background-color: var(--tw-color-blue-400);
+    background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+.filter-check-row input[type="checkbox"]:checked:hover,
+.filter-check-row input[type="checkbox"]:checked:focus {
+    border-color: transparent;
+    background-color: var(--tw-color-blue-400);
+}
+.rls-layers-box input[type="checkbox"] {
+    border-radius: 50%;
+}
+.rls-layers-box input[type="checkbox"]:focus {
+    outline-color: color-mix(in srgb, #34d399 40%, transparent);
+}
+.rls-layers-box input[type="checkbox"]:checked,
+.rls-layers-box input[type="checkbox"]:checked:hover,
+.rls-layers-box input[type="checkbox"]:checked:focus {
+    border-color: transparent;
+    background-color: #34d399;
+}
+.filter-check-row .filter-check-name {
+    /*font-weight: 600;*/
+    color: #757575;
+}
+.filter-check-row .filter-check-desc {
+    font-size: 0.78rem;
+    color: #9f9f9f;
+    line-height: 1.4;
+    margin-top: 2px;
+}
+#rls_algorithm_section {
+    display: none;
+}
+#add_listener_form:has(input[name="filters"][value="RlsFilter"]:checked) #rls_algorithm_section {
+    display: block;
+}
+#rls_algorithm_section .cp-input:disabled,
+#rls_algorithm_section .cp-input[readonly],
+#rls_algorithm_section .rls-input-locked {
+    background-color: #e5e7eb !important;
+    color: #6b7280 !important;
+    -webkit-text-fill-color: #6b7280 !important;
+    border-color: #d1d5db !important;
+    cursor: not-allowed !important;
+    opacity: 1;
+    pointer-events: none;
+    box-shadow: none !important;
+}
+#rls_algorithm_section .rls-input-locked + .cp-text-validate .char-counter {
+    color: #9ca3af;
 }
 </style>
 {%end%}
@@ -102,13 +268,18 @@ details[open] > summary .arrow {
 
         <div class="tw:space-y-1">
             <label for="listener_port" class="cp-label">Listener Port</label>
-            <input id="listener_port" name="listener_port" type="text" class="cp-input"
-                data-count="true"
-                data-max="5"
-                autocomplete="off"
-                value="{% if isset(currListener) %}{% currListener.ListenerPort %}{% end %}"
-                aria-describedby="listener_port-counter"
-                placeholder="请输入 Listener Port" />
+            <div class="tw:relative tw:w-full">
+                <input id="listener_port" name="listener_port" type="text" class="cp-input tw:pr-10"
+                    data-count="true"
+                    data-max="5"
+                    autocomplete="off"
+                    value="{% if isset(currListener) %}{% currListener.ListenerPort %}{% end %}"
+                    aria-describedby="listener_port-counter"
+                    placeholder="请输入 Listener Port" />
+                <i id="listener_port_ok_icon"
+                   class="bi bi-check-circle-fill tw:absolute tw:right-2 tw:top-1/2 -tw:translate-y-1/2 tw:text-emerald-500 tw:hidden"
+                   aria-hidden="true"></i>
+            </div>
 
             <div class="cp-text-validate">
                 <div id="listener_port_validate_container" class="cp-text-error"></div>
@@ -141,6 +312,403 @@ details[open] > summary .arrow {
               <option {% if isset(currListener) && currListener.Protocol == "gRPC" %}selected{% end %}>gRPC</option>
               <option {% if isset(currListener) && currListener.Protocol == "gRPCs" %}selected{% end %}>gRPCs</option>
             </select>
+        </div>
+
+        <div class="tw:col-span-2 tw:space-y-1">
+            <details open class="tw:group tw:rounded tw:border tw:border-gray-300 tw:p-6 tw:bg-gray-50">
+                <summary class="cp-label tw:cursor-pointer tw:select-none tw:list-none tw:flex tw:items-center tw:gap-1">
+                    <span class="arrow">▶</span>
+                    Filters
+                    <span class="tw:ml-2 tw:text-xs tw:font-normal tw:text-gray-500">可选；不选则代码使用默认链</span>
+                </summary>
+                <div class="tw:mt-3 tw:space-y-2">
+                    <label class="cp-label">HTTP Filters</label>
+                    <div id="filters_container" class="filter-check-list">
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="AuthzFilter" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "AuthzFilter" %}checked{% end %}{% end %}{% end %} />
+                            <span>
+                                <span class="filter-check-name">AuthzFilter</span>
+                                <div class="filter-check-desc">外部授权（ext_authz → ext-authz-cluster）。未授权拒绝；授权服务不可用时不放行。</div>
+                            </span>
+                        </div>
+                        <div class="filter-check-row">
+                            <input type="checkbox" id="filter_rls" name="filters" value="RlsFilter" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "RlsFilter" %}checked{% end %}{% end %}{% end %} />
+                            <span>
+                                <span class="filter-check-name">RlsFilter</span>
+                                <div class="filter-check-desc">限流（ratelimit → rls-cluster，domain 为 listener 名）。超时或失败时放行。算法在独立的「限流算法」区配置。</div>
+                            </span>
+                        </div>
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="ExtRewriteFilter" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "ExtRewriteFilter" %}checked{% end %}{% end %}{% end %} />
+                            <span>
+                                <span class="filter-check-name">ExtRewriteFilter</span>
+                                <div class="filter-check-desc">外部改写（ext_proc → ext-proc-rewrite）。按请求/响应头改写路由；服务挂了放行。</div>
+                            </span>
+                        </div>
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="ExtProcFilter" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "ExtProcFilter" %}checked{% end %}{% end %}{% end %} />
+                            <span>
+                                <span class="filter-check-name">ExtProcFilter</span>
+                                <div class="filter-check-desc">外部处理（ext_proc → ext-proc-cluster）。把头和流式 body 交给外部服务，并转发 cluster 的 rpc metadata。</div>
+                            </span>
+                        </div>
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="CompressorFilter" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "CompressorFilter" %}checked{% end %}{% end %}{% end %} />
+                            <span>
+                                <span class="filter-check-name">CompressorFilter</span>
+                                <div class="filter-check-desc">对 JSON / text/* 且大于 100 字节的响应做 gzip 压缩。</div>
+                            </span>
+                        </div>
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="MaxRequestBytesFilter" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "MaxRequestBytesFilter" %}checked{% end %}{% end %}{% end %} />
+                            <span>
+                                <span class="filter-check-name">MaxRequestBytesFilter</span>
+                                <div class="filter-check-desc">缓冲并限制请求体，默认 10MB，超限返回 413。大文件或流式上传不要开。</div>
+                            </span>
+                        </div>
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="LuaRpcFilter" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "LuaRpcFilter" %}checked{% end %}{% end %}{% end %} />
+                            <span>
+                                <span class="filter-check-name">LuaRpcFilter</span>
+                                <div class="filter-check-desc">从 POST JSON 解析 "method"，写入 x-rpc-method 和动态 metadata，供限流和访问日志使用。</div>
+                            </span>
+                        </div>
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="LuaHeaderFilter" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "LuaHeaderFilter" %}checked{% end %}{% end %}{% end %} />
+                            <span>
+                                <span class="filter-check-name">LuaHeaderFilter</span>
+                                <div class="filter-check-desc">把 x-lb-role 写入 envoy.lb metadata，并去掉部分 Envoy 响应头。</div>
+                            </span>
+                        </div>
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="LuaTargetClusterFilter" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "LuaTargetClusterFilter" %}checked{% end %}{% end %}{% end %} />
+                            <span>
+                                <span class="filter-check-name">LuaTargetClusterFilter</span>
+                                <div class="filter-check-desc">按路径 /(network)/(api_key) 解析并改写目标 cluster。</div>
+                            </span>
+                        </div>
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="LuaInjectHeaderFilter" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "LuaInjectHeaderFilter" %}checked{% end %}{% end %}{% end %} />
+                            <span>
+                                <span class="filter-check-name">LuaInjectHeaderFilter</span>
+                                <div class="filter-check-desc">启用 BuildLuaGetHeadersFilter。HCM 挂独立 Lua（默认空脚本）；仅 NewRoute0 的 <code>/get</code> 用 per-route Lua 回显当前请求 header、remote / peer 地址。未勾选时 <code>/get</code> 只返回静态 DirectResponse。</div>
+                            </span>
+                        </div>
+                    </div>
+                    <label class="cp-label tw:mt-4">观测 / 镜像</label>
+                    <div class="filter-check-list">
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="AlsSidecar" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "AlsSidecar" || f == "AlsFilter" %}checked{% end %}{% end %}{% else %}checked{% end %} />
+                            <span>
+                                <span class="filter-check-name">AlsSidecar</span>
+                                <div class="filter-check-desc">gRPC ALS → control plane（终端 <code>[ALS]</code> + ClickHouse）。关掉后不再推给 sidecar。</div>
+                            </span>
+                        </div>
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="AlsLogFile" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "AlsLogFile" %}checked{% end %}{% end %}{% else %}checked{% end %} />
+                            <span>
+                                <span class="filter-check-name">AlsLogFile</span>
+                                <div class="filter-check-desc">Envoy 写文件（envoy.access_loggers.file → <b>{% alsLogFilePath %}</b>），不经过 control plane。</div>
+                            </span>
+                        </div>
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="AlsLogStdout" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "AlsLogStdout" %}checked{% end %}{% end %}{% else %}checked{% end %} />
+                            <span>
+                                <span class="filter-check-name">AlsLogStdout</span>
+                                <div class="filter-check-desc">Envoy 进程 stdout（envoy.access_loggers.stdout），不是 xds-envoy-plane 终端。</div>
+                            </span>
+                        </div>
+                        <div class="filter-check-row">
+                            <input type="checkbox" name="filters" value="ShadowFilter" {% if isset(currListener) %}{% range _, f := currListener.Filters %}{% if f == "ShadowFilter" %}checked{% end %}{% end %}{% else %}checked{% end %} />
+                            <span>
+                                <span class="filter-check-name">ShadowFilter</span>
+                                <div class="filter-check-desc">全量流量镜像到 shadow-service。关掉后该 listener 绑定的 route 不再带 RequestMirrorPolicy。</div>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="filter-note tw:space-y-2">
+                        <div>RBAC 仍由下方白名单 / 黑名单驱动。HTTP Filters 按上列顺序写入 HCM；AlsSidecar / AlsLogFile / AlsLogStdout / ShadowFilter 是 listener 开关，不进 HTTP 链。AlsSidecar 打到 control plane；AlsLogFile / AlsLogStdout 打到 Envoy 本机，互不依赖。</div>
+                        <div>
+                            <span class="tw:font-semibold tw:text-gray-700">注意：</span>LDS 更新只作用于新连接。浏览器 keep-alive / HTTP2 会继续走旧 filter 链，直到断开（Idle Timeout 默认 300s）。同一 tab 刷新看起来像没生效，属于 Envoy 预期行为。
+                        </div>
+                        <div>
+                            立即验证新链（不要复用连接）：
+                            <code>$ curl --http1.0 --no-keepalive http://127.0.0.1:&lt;监听端口&gt;/</code>
+                        </div>
+                    </div>
+                </div>
+            </details>
+        </div>
+
+        <div class="tw:col-span-2 tw:space-y-1" id="rls_algorithm_section">
+            <details open class="tw:group tw:rounded tw:border tw:border-gray-300 tw:p-6 tw:bg-gray-50">
+                <summary class="cp-label tw:cursor-pointer tw:select-none tw:list-none tw:flex tw:items-center tw:gap-1">
+                    <span class="arrow">▶</span>
+                    限流算法
+                    <span class="tw:ml-2 tw:text-xs tw:font-normal tw:text-gray-500">需勾选 RlsFilter 才生效</span>
+                </summary>
+                <div class="tw:mt-3 tw:space-y-3">
+                    <div class="tw:space-y-1">
+                        <label for="rls_algorithm" class="cp-label">算法</label>
+                        <select id="rls_algorithm" name="rls_algorithm" class="cp-input">
+                            <option value="token_bucket"
+                                data-burst="允许"
+                                data-smooth="否"
+                                data-state="tokens + timestamp"
+                                data-use="套餐 QPS、允许尖峰"
+                                data-role="平均速率 + 允许短时突发"
+                                data-layer="用户 / API Key（也可作全局默认）"
+                                {% if isset(rls) %}{% if rls.Algorithm == "token_bucket" %}selected{% end %}{% else %}selected{% end %}>令牌桶 token_bucket</option>
+                            <option value="leaky_bucket"
+                                data-burst="抹平"
+                                data-smooth="是"
+                                data-state="队列水位"
+                                data-use="保护下游恒定速率"
+                                data-role="把突发削成恒定出流"
+                                data-layer="全局 / 集群（保护下游）"
+                                {% if isset(rls) && rls.Algorithm == "leaky_bucket" %}selected{% end %}>漏桶 leaky_bucket</option>
+                            <option value="fixed_window"
+                                data-burst="边界可双倍"
+                                data-smooth="否"
+                                data-state="每窗一个计数"
+                                data-use="日 / 月硬上限"
+                                data-role="计费 / 配额硬封顶"
+                                data-layer="日 / 月配额"
+                                {% if isset(rls) && rls.Algorithm == "fixed_window" %}selected{% end %}>固定窗口 fixed_window</option>
+                            <option value="sliding_window"
+                                data-burst="近似平滑"
+                                data-smooth="否"
+                                data-state="两窗计数"
+                                data-use="每分钟 N 次"
+                                data-role="比固定窗口更平滑的次数上限"
+                                data-layer="全局 / 集群"
+                                {% if isset(rls) && rls.Algorithm == "sliding_window" %}selected{% end %}>滑动窗口 sliding_window</option>
+                            <option value="sliding_window_log"
+                                data-burst="精确"
+                                data-smooth="否"
+                                data-state="每请求一个时间戳"
+                                data-use="低 QPS 严格公平"
+                                data-role="无边界双倍的精确次数上限"
+                                data-layer="低 QPS 接口"
+                                {% if isset(rls) && rls.Algorithm == "sliding_window_log" %}selected{% end %}>滑动窗口日志 sliding_window_log</option>
+                            <option value="gcra"
+                                data-burst="接近令牌桶"
+                                data-smooth="否"
+                                data-state="一个时间戳"
+                                data-use="省状态的 QPS 限流"
+                                data-role="平均速率 + 允许短时突发"
+                                data-layer="用户 / API Key（也可作全局默认）"
+                                {% if isset(rls) && rls.Algorithm == "gcra" %}selected{% end %}>GCRA gcra</option>
+                            <option value="concurrency"
+                                data-burst="不管 QPS"
+                                data-smooth="—"
+                                data-state="在途数"
+                                data-use="慢/重 RPC"
+                                data-role="限制同时在途，不是次数"
+                                data-layer="方法 / 路由"
+                                {% if isset(rls) && rls.Algorithm == "concurrency" %}selected{% end %}>并发限流 concurrency</option>
+                        </select>
+                        <div id="rls_algorithm_desc" class="cp-text tw:mt-1 tw:grid tw:grid-cols-2 tw:gap-x-4 tw:gap-y-0.5 tw:p-1.5">
+                            <div class="tw:col-span-2"><span class="tw:font-semibold tw:text-gray-900">令牌桶 token_bucket</span></div>
+                            <div><span class="tw:font-semibold">突发：</span>允许</div>
+                            <div><span class="tw:font-semibold">平滑出流：</span>否</div>
+                            <div><span class="tw:font-semibold">状态量：</span>tokens + timestamp</div>
+                            <div><span class="tw:font-semibold">典型用途：</span>套餐 QPS、允许尖峰</div>
+                            <div><span class="tw:font-semibold">作用：</span>平均速率 + 允许短时突发</div>
+                            <div><span class="tw:font-semibold">用于哪一层：</span>用户 / API Key（也可作全局默认）</div>
+                        </div>
+                    </div>
+                    <div class="tw:space-y-1">
+                        <div class="tw:grid tw:grid-cols-2 tw:gap-4">
+                            <label class="cp-label filter-check-row rls-scope-check rls-gray-check tw:m-0" for="rls_enable_global">
+                                <input type="checkbox" id="rls_enable_global" name="rls_enable_global" value="true"
+                                    {% if isset(rls) %}{% if rls.EnableGlobal %}checked{% end %}{% else %}checked{% end %} />
+                                <span id="rls_global_scope_label">Global RatePerSec / Burst</span>
+                            </label>
+                            <label class="cp-label filter-check-row rls-scope-check rls-gray-check tw:m-0" for="rls_enable_user">
+                                <input type="checkbox" id="rls_enable_user" name="rls_enable_user" value="true"
+                                    {% if isset(rls) %}{% if rls.EnableUser %}checked{% end %}{% else %}checked{% end %} />
+                                <span id="rls_user_scope_label">User RatePerSec / Burst</span>
+                            </label>
+                        </div>
+                        <div id="rls_scope_validate_container" class="cp-text-error"></div>
+                    </div>
+                    <div id="rls_bucket_fields" class="tw:grid tw:grid-cols-2 tw:gap-4">
+                        <div class="tw:space-y-1">
+                            <div class="tw:flex tw:gap-2">
+                                <div class="tw:flex-1 tw:space-y-1">
+                                    <input id="rls_global_rate_per_sec" name="rls_global_rate_per_sec" type="text" class="cp-input"
+                                        data-count="true"
+                                        data-max="10"
+                                        value="{% if isset(rls) %}{% rls.Global.RatePerSec %}{% else %}10000{% end %}"
+                                        placeholder="10000"
+                                        autocomplete="off"
+                                        {% if isset(rls) && not rls.EnableGlobal %}disabled{% end %}
+                                        aria-describedby="rls_global_rate_per_sec-counter" />
+                                    <div class="cp-text-validate">
+                                        <div id="rls_global_rate_per_sec_validate_container" class="cp-text-error"></div>
+                                        <div id="rls_global_rate_per_sec-counter" class="char-counter ok" aria-live="polite">0/10</div>
+                                    </div>
+                                </div>
+                                <div class="tw:flex-1 tw:space-y-1">
+                                    <input id="rls_global_burst" name="rls_global_burst" type="text" class="cp-input"
+                                        data-count="true"
+                                        data-max="10"
+                                        value="{% if isset(rls) %}{% rls.Global.Burst %}{% else %}20000{% end %}"
+                                        placeholder="20000"
+                                        autocomplete="off"
+                                        {% if isset(rls) && not rls.EnableGlobal %}disabled{% end %}
+                                        aria-describedby="rls_global_burst-counter" />
+                                    <div class="cp-text-validate">
+                                        <div id="rls_global_burst_validate_container" class="cp-text-error"></div>
+                                        <div id="rls_global_burst-counter" class="char-counter ok" aria-live="polite">0/10</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tw:space-y-1">
+                            <div class="tw:flex tw:gap-2">
+                                <div class="tw:flex-1 tw:space-y-1">
+                                    <input id="rls_user_rate_per_sec" name="rls_user_rate_per_sec" type="text" class="cp-input"
+                                        data-count="true"
+                                        data-max="10"
+                                        value="{% if isset(rls) %}{% rls.User.RatePerSec %}{% else %}100{% end %}"
+                                        placeholder="100"
+                                        autocomplete="off"
+                                        {% if isset(rls) && not rls.EnableUser %}disabled{% end %}
+                                        aria-describedby="rls_user_rate_per_sec-counter" />
+                                    <div class="cp-text-validate">
+                                        <div id="rls_user_rate_per_sec_validate_container" class="cp-text-error"></div>
+                                        <div id="rls_user_rate_per_sec-counter" class="char-counter ok" aria-live="polite">0/10</div>
+                                    </div>
+                                </div>
+                                <div class="tw:flex-1 tw:space-y-1">
+                                    <input id="rls_user_burst" name="rls_user_burst" type="text" class="cp-input"
+                                        data-count="true"
+                                        data-max="10"
+                                        value="{% if isset(rls) %}{% rls.User.Burst %}{% else %}200{% end %}"
+                                        placeholder="200"
+                                        autocomplete="off"
+                                        {% if isset(rls) && not rls.EnableUser %}disabled{% end %}
+                                        aria-describedby="rls_user_burst-counter" />
+                                    <div class="cp-text-validate">
+                                        <div id="rls_user_burst_validate_container" class="cp-text-error"></div>
+                                        <div id="rls_user_burst-counter" class="char-counter ok" aria-live="polite">0/10</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="rls_window_fields" class="tw:grid tw:grid-cols-2 tw:gap-4" style="display:none">
+                        <div class="tw:space-y-1">
+                            <div class="tw:flex tw:gap-2">
+                                <div class="tw:flex-1 tw:space-y-1">
+                                    <input id="rls_global_limit" name="rls_global_limit" type="text" class="cp-input"
+                                        data-count="true"
+                                        data-max="10"
+                                        value="{% if isset(rls) %}{% rls.Global.Limit %}{% else %}10000{% end %}"
+                                        placeholder="10000"
+                                        autocomplete="off"
+                                        {% if isset(rls) && not rls.EnableGlobal %}disabled{% end %}
+                                        aria-describedby="rls_global_limit-counter" />
+                                    <div class="cp-text-validate">
+                                        <div id="rls_global_limit_validate_container" class="cp-text-error"></div>
+                                        <div id="rls_global_limit-counter" class="char-counter ok" aria-live="polite">0/10</div>
+                                    </div>
+                                </div>
+                                <div class="tw:flex-1 tw:space-y-1">
+                                    <input id="rls_global_window_sec" name="rls_global_window_sec" type="text" class="cp-input"
+                                        data-count="true"
+                                        data-max="10"
+                                        value="{% if isset(rls) %}{% rls.Global.WindowSec %}{% else %}1{% end %}"
+                                        placeholder="1"
+                                        autocomplete="off"
+                                        {% if isset(rls) && not rls.EnableGlobal %}disabled{% end %}
+                                        aria-describedby="rls_global_window_sec-counter" />
+                                    <div class="cp-text-validate">
+                                        <div id="rls_global_window_sec_validate_container" class="cp-text-error"></div>
+                                        <div id="rls_global_window_sec-counter" class="char-counter ok" aria-live="polite">0/10</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tw:space-y-1">
+                            <div class="tw:flex tw:gap-2">
+                                <div class="tw:flex-1 tw:space-y-1">
+                                    <input id="rls_user_limit" name="rls_user_limit" type="text" class="cp-input"
+                                        data-count="true"
+                                        data-max="10"
+                                        value="{% if isset(rls) %}{% rls.User.Limit %}{% else %}100{% end %}"
+                                        placeholder="100"
+                                        autocomplete="off"
+                                        {% if isset(rls) && not rls.EnableUser %}disabled{% end %}
+                                        aria-describedby="rls_user_limit-counter" />
+                                    <div class="cp-text-validate">
+                                        <div id="rls_user_limit_validate_container" class="cp-text-error"></div>
+                                        <div id="rls_user_limit-counter" class="char-counter ok" aria-live="polite">0/10</div>
+                                    </div>
+                                </div>
+                                <div class="tw:flex-1 tw:space-y-1">
+                                    <input id="rls_user_window_sec" name="rls_user_window_sec" type="text" class="cp-input"
+                                        data-count="true"
+                                        data-max="10"
+                                        value="{% if isset(rls) %}{% rls.User.WindowSec %}{% else %}1{% end %}"
+                                        placeholder="1"
+                                        autocomplete="off"
+                                        {% if isset(rls) && not rls.EnableUser %}disabled{% end %}
+                                        aria-describedby="rls_user_window_sec-counter" />
+                                    <div class="cp-text-validate">
+                                        <div id="rls_user_window_sec_validate_container" class="cp-text-error"></div>
+                                        <div id="rls_user_window_sec-counter" class="char-counter ok" aria-live="polite">0/10</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tw:space-y-1">
+                        <label class="cp-label">多级缓存设置</label>
+                        <div class="rls-layers-box tw:space-y-1">
+                            <div class="tw:grid tw:grid-cols-2 tw:gap-4">
+                                <div class="tw:space-y-1">
+                                    <label for="rls_enable_l1" class="cp-label">L1 本地</label>
+                                    <label class="filter-check-row rls-scope-check tw:m-0">
+                                        <input type="checkbox" id="rls_enable_l1" name="rls_enable_l1" value="true"
+                                            {% if isset(rls) %}{% if rls.EnableL1 %}checked{% end %}{% else %}checked{% end %} />
+                                        <span class="filter-check-name">本机判定</span>
+                                    </label>
+                                </div>
+                                <div class="tw:space-y-1">
+                                    <label for="rls_enable_l2" class="cp-label">L2 Redis</label>
+                                    <label class="filter-check-row rls-scope-check tw:m-0">
+                                        <input type="checkbox" id="rls_enable_l2" name="rls_enable_l2" value="true"
+                                            {% if isset(rls) %}{% if rls.EnableL2 %}checked{% end %}{% else %}checked{% end %} />
+                                        <span class="filter-check-name">Redis</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div id="rls_layers_hint" class="cp-text">至少选一层。L1 本机判定，L2 Redis；可只开一层或两层都开。</div>
+                            <div id="rls_layers_validate_container" class="cp-text-error"></div>
+                        </div>
+                        <div id="rls_config_guide" class="filter-note" role="note">
+                            <div class="tw:font-semibold tw:text-gray-800">配置指导</div>
+                            <div id="rls_config_guide_body">
+                                <p class="tw:m-0 tw:mt-1">默认令牌桶有流量时几乎只走 L1。配置的 RatePerSec 是<strong>每台</strong>的速率，不是集群总限额。</p>
+                                <table>
+                                    <thead>
+                                        <tr><th></th><th>单台</th><th>8 台</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td>稳态 QPS</td><td>≤ RatePerSec</td><td>约 8 × RatePerSec</td></tr>
+                                        <tr><td>瞬时突发</td><td>≤ Burst</td><td>最多约 8 × Burst（各桶都满时）</td></tr>
+                                    </tbody>
+                                </table>
+                                <p class="tw:m-0 tw:mt-1">L2 开着也改不了：只有 miss / 过期才打 Redis，命中会续期，空了本地 429。有持续流量时 Redis 不是账本，8 台就是 8 只独立桶。</p>
+                                <p class="tw:m-0 tw:mt-1">这是本机保护。要全局限额必须把 Redis 当唯一账本（尚未落地）。令牌桶 / 漏桶 / GCRA 可只开 L1。窗口 / 并发若要多台合计接近配额，才需要开 L2。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </details>
         </div>
 
         <div class="tw:col-span-2 tw:space-y-1">
@@ -262,7 +830,7 @@ details[open] > summary .arrow {
                 {% if isset(currListener) && currListener.DomainNames != "" %}
                     {% domains := splitLines(currListener.DomainNames, ",") %}
                     {% range _, d := domains %}
-                        <span class="domain-tag" data-value="{% d %}">{% d %}<button type="button" class="domain-tag-remove">&times;</button></span>
+                        <span class="domain-tag" data-value="{% d %}">{% d %}<button type="button" class="domain-tag-remove" aria-label="移除"></button></span>
                     {% end %}
                 {% end %}
                 <input id="listener_domains_input" type="text" class="tw:border-0 tw:outline-none tw:flex-1 tw:min-w-40 tw:bg-transparent tw:p-0 tw:px-1" placeholder="输入域名后按回车添加" autocomplete="off" />
@@ -435,18 +1003,21 @@ details[open] > summary .arrow {
       {{#if expired}}<span class="tw:text-xs tw:font-medium tw:bg-red-100 tw:text-red-700 tw:px-2 tw:py-0.5 tw:rounded-full">Expired</span>{{/if}}
       {{#if complete}}<span class="tw:text-xs tw:font-medium tw:bg-emerald-100 tw:text-emerald-700 tw:px-2 tw:py-0.5 tw:rounded-full">Ready</span>{{else}}<span class="tw:text-xs tw:font-medium tw:bg-amber-100 tw:text-amber-700 tw:px-2 tw:py-0.5 tw:rounded-full">Incomplete</span>{{/if}}
       {{/if}}
-      <button type="button" class="tw:text-gray-400 hover:tw:text-red-500 tw:transition-colors" data-domain="{{ domain }}" data-cid="{{ cid }}">{{#if deleted}}<i class="bi bi-arrow-counterclockwise" title="恢复"></i>{{else}}<i class="bi bi-x-lg" title="删除"></i>{{/if}}</button>
+      {{#unless deleted}}{{#if canDownload}}
+      <button type="button" class="tw:text-gray-400 hover:tw:text-blue-500 tw:transition-colors" data-action="download" data-domain="{{ domain }}" title="下载证书文件"><i class="bi bi-download"></i></button>
+      {{/if}}{{/unless}}
+      <button type="button" class="tw:text-gray-400 hover:tw:text-red-500 tw:transition-colors" data-action="remove" data-domain="{{ domain }}" data-cid="{{ cid }}">{{#if deleted}}<i class="bi bi-arrow-counterclockwise" title="恢复"></i>{{else}}<i class="bi bi-x-lg" title="删除"></i>{{/if}}</button>
     </div>
   </div>
   <div class="tw:px-4 tw:py-3 tw:space-y-2 tw:bg-white {{#if deleted}}tw:line-through{{/if}}">
     <div class="tw:flex tw:items-center tw:gap-4">
       <div class="tw:flex tw:items-center tw:gap-1.5">
         <i class="bi bi-file-earmark-text tw:text-gray-400"></i>
-        {{#if crtName}}<span class="tw:text-gray-700">{{ crtName }}</span>{{else}}<span class="tw:text-gray-400 tw:italic">证书未上传</span>{{/if}}
+        {{#if crtName}}<span class="tw:text-gray-700">{{ crtName }}</span>{{#unless deleted}}<button type="button" class="tw:text-gray-400 hover:tw:text-blue-500 tw:transition-colors tw:p-0 tw:border-0 tw:bg-transparent tw:cursor-pointer" data-action="download-file" data-domain="{{ domain }}" data-kind="crt" title="下载 {{ crtName }}"><i class="bi bi-download"></i></button>{{/unless}}{{else}}<span class="tw:text-gray-400 tw:italic">证书未上传</span>{{/if}}
       </div>
       {{#if needsKey}}<div class="tw:flex tw:items-center tw:gap-1.5">
         <i class="bi bi-key tw:text-gray-400"></i>
-        {{#if keyName}}<span class="tw:text-gray-700">{{ keyName }}</span>{{else}}<span class="tw:text-gray-400 tw:italic">私钥未上传</span>{{/if}}
+        {{#if keyName}}<span class="tw:text-gray-700">{{ keyName }}</span>{{#unless deleted}}<button type="button" class="tw:text-gray-400 hover:tw:text-blue-500 tw:transition-colors tw:p-0 tw:border-0 tw:bg-transparent tw:cursor-pointer" data-action="download-file" data-domain="{{ domain }}" data-kind="key" title="下载 {{ keyName }}"><i class="bi bi-download"></i></button>{{/unless}}{{else}}<span class="tw:text-gray-400 tw:italic">私钥未上传</span>{{/if}}
       </div>{{/if}}
     </div>
     {{#if hasInfo}}
@@ -470,6 +1041,7 @@ details[open] > summary .arrow {
 <script type="text/javascript" src="/RichMedias/js/add_listener.js?v={% now %}"></script>
 
 <script type="text/javascript">
+  const _tlsTenantID = "{% tenantID %}";
   const _existingTlsFiles = [
   {%- len := len(tlsFiles) -%}
   {%- range i, v := tlsFiles %}
@@ -499,7 +1071,7 @@ details[open] > summary .arrow {
     const counterEl = document.getElementById('listener_domains-counter');
     const max = 65;
 
-    $(".domain-tag").on("click", function () {
+    $("#listener_domains_container .domain-tag").on("click", function () {
       this.remove();
     });
 
@@ -530,7 +1102,7 @@ details[open] > summary .arrow {
 
       btn.type = 'button';
       btn.className = 'domain-tag-remove';
-      btn.innerHTML = '&times;';
+      btn.setAttribute('aria-label', '移除');
 
       btn.addEventListener('click', function () {
         debugger
@@ -740,6 +1312,15 @@ details[open] > summary .arrow {
         pair.crt = cert.file;
         pair.certInfo = cert.info;
         pair.baseName = cert.file.name.replace(/\.[^.]+$/, '');
+        if (cert.info && cert.info.isCA) {
+          pair.caPlain = cert.content || '';
+          pair.caName = cert.file.name;
+          pair.crtPlain = '';
+          pair.crtName = '';
+        } else {
+          pair.crtPlain = cert.content || '';
+          pair.crtName = cert.file.name;
+        }
       });
 
       keys.forEach(function (key) {
@@ -756,11 +1337,15 @@ details[open] > summary .arrow {
 
         if (matchedDomain) {
           tlsFiles[matchedDomain].key = key.file;
+          tlsFiles[matchedDomain].keyPlain = key.content || '';
+          tlsFiles[matchedDomain].keyName = key.file.name;
         } else {
           if (!tlsFiles[baseName]) {
             tlsFiles[baseName] = { crt: null, key: null, certInfo: null, baseName: baseName };
           }
           tlsFiles[baseName].key = key.file;
+          tlsFiles[baseName].keyPlain = key.content || '';
+          tlsFiles[baseName].keyName = key.file.name;
         }
       });
 
@@ -817,6 +1402,10 @@ details[open] > summary .arrow {
           displayDomain = info.subject;
         }
 
+        var crtName = (pair.crt && pair.crt.name) ? pair.crt.name : (pair.crtName || pair.caName || '');
+        var keyName = (pair.key && pair.key.name) ? pair.key.name : (pair.keyName || '');
+        var canDownload = !!(crtName || keyName);
+
         var htmlString = render(getTmpl('__tls_card_tmpl'), {
           domain: domain,
           displayDomain: displayDomain,
@@ -826,8 +1415,9 @@ details[open] > summary .arrow {
           complete: complete,
           needsKey: needsKey,
           isWildcard: info && info.isWildcard,
-          crtName: (pair.crt && pair.crt.name) ? pair.crt.name : (pair.crtName || pair.caName || ''),
-          keyName: (pair.key && pair.key.name) ? pair.key.name : (pair.keyName || ''),
+          crtName: crtName,
+          keyName: keyName,
+          canDownload: canDownload,
           hasInfo: !!info,
           subject: info ? (info.subject || '-') : '',
           issuer: info ? (info.issuerFull || info.issuer || '-') : '',
@@ -844,7 +1434,7 @@ details[open] > summary .arrow {
         fileList.insertAdjacentHTML('beforeend', htmlString);
       });
 
-      fileList.querySelectorAll('button[data-domain]').forEach(function (btn) {
+      fileList.querySelectorAll('button[data-action="remove"]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var domain = btn.getAttribute('data-domain');
           var cid = btn.getAttribute('data-cid');
@@ -867,6 +1457,107 @@ details[open] > summary .arrow {
             renderFileList();
           }
         });
+      });
+
+      fileList.querySelectorAll('button[data-action="download"]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          downloadTlsPair(btn.getAttribute('data-domain'));
+        });
+      });
+
+      fileList.querySelectorAll('button[data-action="download-file"]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          downloadTlsKind(btn.getAttribute('data-domain'), btn.getAttribute('data-kind'));
+        });
+      });
+    }
+
+    function tlsFilePayload(pair, kind) {
+      if (!pair) return null;
+
+      if (kind === 'key') {
+        return {
+          file: pair.key,
+          text: pair.keyPlain || '',
+          name: (pair.key && pair.key.name) || pair.keyName || 'private.key'
+        };
+      }
+
+      var isCA = pair.certInfo && pair.certInfo.isCA;
+      if (isCA) {
+        return {
+          file: pair.crt,
+          text: pair.caPlain || pair.crtPlain || '',
+          name: (pair.crt && pair.crt.name) || pair.caName || pair.crtName || 'ca.crt'
+        };
+      }
+
+      return {
+        file: pair.crt,
+        text: pair.crtPlain || '',
+        name: (pair.crt && pair.crt.name) || pair.crtName || 'cert.crt'
+      };
+    }
+
+    function triggerDownload(name, href, revoke) {
+      var a = document.createElement('a');
+      a.href = href;
+      a.download = name;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (revoke) {
+        setTimeout(function () { URL.revokeObjectURL(href); }, 1000);
+      }
+    }
+
+    function downloadPayload(payload) {
+      if (!payload) return false;
+      if (payload.file) {
+        triggerDownload(payload.file.name || payload.name, URL.createObjectURL(payload.file), true);
+        return true;
+      }
+      if (payload.text) {
+        triggerDownload(payload.name, URL.createObjectURL(new Blob([payload.text], { type: 'application/x-pem-file' })), true);
+        return true;
+      }
+      return false;
+    }
+
+    function downloadFromDb(cid, kind) {
+      var a = document.createElement('a');
+      a.href = '/tls-file/' + encodeURIComponent(_tlsTenantID) + '/' + encodeURIComponent(cid) + '?kind=' + encodeURIComponent(kind);
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function downloadTlsKind(domain, kind) {
+      var pair = tlsFiles[domain];
+      if (!pair) return;
+
+      var payload = tlsFilePayload(pair, kind);
+      if (pair.cid && !(payload && payload.file)) {
+        downloadFromDb(pair.cid, kind);
+        return;
+      }
+
+      downloadPayload(payload);
+    }
+
+    function downloadTlsPair(domain) {
+      var pair = tlsFiles[domain];
+      if (!pair || pair.deleted) return;
+
+      var kinds = ['crt'];
+      if (!(pair.certInfo && pair.certInfo.isCA)) {
+        kinds.push('key');
+      }
+
+      kinds.forEach(function (kind, i) {
+        setTimeout(function () { downloadTlsKind(domain, kind); }, i * 150);
       });
     }
 
@@ -895,6 +1586,16 @@ details[open] > summary .arrow {
     //   $(".tls-crt,.tls-key").hide();
     // }
   });
+  initChoices("#add_listener_form", "#rls_algorithm", null, function (value) {
+    window.syncRlsFields(value);
+  });
+  var rlsSelect = document.querySelector("#add_listener_form select#rls_algorithm");
+  if (rlsSelect) {
+    rlsSelect.addEventListener("addItem", function (event) {
+      window.syncRlsFields(event.detail && event.detail.value);
+    });
+  }
+  window.syncRlsFields();
 
   // 每个高级设置字段：验证容器有错误文字时隐藏 field hint，清空时恢复
   // 每个 observer 只监听自己字段的容器，互不影响
@@ -925,11 +1626,10 @@ details[open] > summary .arrow {
   }, false);
 
   $(function () {
-    $('button[value="delete"]').on("click", function (event) {
+    $('button[value="delete"]').on("click", async function (event) {
       event.preventDefault();
 
-      if (!confirm("确定删除吗？")) {
-
+      if (!await showConfirm("确认删除么?", this)) {
         return
       }
 

@@ -15,19 +15,19 @@
             });
 
             Handlebars.registerHelper('isEqual', function(value1, value2, options) {
-                if (value1 === value2) {
-                    return options.fn(this);
-                } else {
-                    return options.inverse(this);
+                const equal = value1 === value2;
+                if (options && typeof options.fn === 'function') {
+                    return equal ? options.fn(this) : options.inverse(this);
                 }
+                return equal;
             });
 
             Handlebars.registerHelper('notEqual', function(value1, value2, options) {
-                if (value1 !== value2) {
-                    return options.fn(this);
-                } else {
-                    return options.inverse(this);
+                const unequal = value1 !== value2;
+                if (options && typeof options.fn === 'function') {
+                    return unequal ? options.fn(this) : options.inverse(this);
                 }
+                return unequal;
             });
 
             function uuid() {

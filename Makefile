@@ -8,7 +8,18 @@ GIT_HASH 	?=$(shell git rev-parse HEAD)
 COMMITER 	?=$(shell git log -1 --pretty=format:'%ae')
 TIME 		?=$(shell date +%s)
 BUILD_IMAGE 	?=chunhui2001/debian_13.10:go-1.26.5
+
+# # 本机: darwin/arm64；容器内: linux/arm64（Linux uname -m 是 aarch64）
 TARGETARCH  ?=$(shell uname -m)
+SERVE_ARCH  := $(TARGETARCH)
+SERVE_OS    := $(shell uname -s | tr '[:upper:]' '[:lower:]')
+
+# ifeq ($(SERVE_ARCH),aarch64)
+# SERVE_ARCH := arm64
+# endif
+# ifeq ($(SERVE_ARCH),x86_64)
+# SERVE_ARCH := amd64
+# endif
 
 CGO_ENABLED ?=0
 GOPROXY 	?=go env -w GO111MODULE=on && go env -w GOPROXY=https://goproxy.io,https://goproxy.cn,direct
@@ -84,14 +95,19 @@ fmt:
 	@#goimports -w .
 	go fmt ./...
 
-run: fmt
-	TZ=$(zone) go run -trimpath . -c ./config/bootstrap.yaml
+# 控制面。docker-compose-rls 时保持 sidecar_server_port_rls 注释，rls-cluster 指向 127.0.0.1:18303-18305
+run-plane: fmt
+	TZ=$(zone) go run -trimpath . -c ./config/bootstrap-plane.yaml
+
+# 本机拆分 RLS（:18503）。容器拆分用 make up-rls
+run-rls: fmt
+	TZ=$(zone) go run -trimpath . -c ./config/bootstrap-rls.yaml
 
 Built1:
-	env GOOS=darwin GOARCH=$(TARGETARCH) CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-darwin-amd64 ./main.go
+	env GOOS=darwin GOARCH=$(TARGETARCH) CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-darwin-$(TARGETARCH) ./main.go
 
 Built2:
-	env GOOS=linux  GOARCH=$(TARGETARCH) CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-linux-amd64 ./main.go
+	env GOOS=linux  GOARCH=$(TARGETARCH) CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-linux-$(TARGETARCH) ./main.go
 
 Build0:
 	docker rm -f build_$(APP_NAME) >/dev/null 2>&1 && \
@@ -104,17 +120,28 @@ Build:
 	docker run --platform linux/$(TARGETARCH) --rm -it -v $(PWD):/app:rw --name build_$(APP_NAME) $(BUILD_IMAGE) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 8g
 
 ### 通过容器启动
-up:
-	docker rm -f $(APP_NAME) >/dev/null 2>&1
-	docker-compose -f docker-compose.yml up -d
-	docker logs -f $(APP_NAME)
+up-plane:
+	docker rm -f xds-envoy-plane >/dev/null 2>&1
+	docker-compose -f docker-compose-plane.yml up -d
+	docker logs -f xds-envoy-plane
+
+up-rls:
+	docker rm -f xds-envoy-rls-01 xds-envoy-rls-02 xds-envoy-rls-03 >/dev/null 2>&1
+	docker-compose -f docker-compose-rls.yml up -d
+	docker logs -f xds-envoy-rls-01
+
+serve-plane:
+	TZ=$(zone) ./dist/$(APP_NAME)-$(SERVE_OS)-$(shell uname -m) -c ./config/bootstrap-plane.yaml
+
+serve-rls:
+	TZ=$(zone) ./dist/$(APP_NAME)-$(SERVE_OS)-$(shell uname -m) -c ./config/bootstrap-rls.yaml
+
+echo:
+	echo $(shell uname -m)
 
 ### 查看程序日志
 logs:
 	docker logs -f --tail 1000 $(APP_NAME)
-
-serve:
-	TZ=$(zone) ./dist/$(APP_NAME)-darwin-amd64 -c ./config/bootstrap.yaml
 
 lsof:
 	@#netstat -anv | grep $(p)
@@ -159,3 +186,25 @@ diff3:
 
 amend:
 	git commit --amend -m "$(msg)"
+
+run-test:
+	go test ./xds_server/ -count=1 -timeout 60s -v
+	#go test ./xds_server/ -count=1 -timeout 60s -v -run 'TestToken|TestLeaky|TestFixed|TestSliding|TestGCRA|TestConcurrency|TestL1|TestWindow'
+
+BENCH_URL ?= http://localhost:18111/info
+N ?= 30
+
+.PHONY: bench-wrk bench-hey bench-hey-hot bench-tokens
+
+# 摸吞吐（不拆状态码）
+bench-wrk:
+	wrk -t4 -c64 -d30s --latency $(BENCH_URL)
+
+# 约 400 QPS：看 200 / 429（用户桶 100 + Burst 200）
+bench-hey:
+	hey -z 30s -q 20 -c 20 $(BENCH_URL)
+
+# 更高速率打满
+# make bench-hey-hot N=50 BENCH_URL=http://127.0.0.1:19201/info
+bench-hey-hot:
+	hey -z 30s -q 50 -c 50 $(BENCH_URL)

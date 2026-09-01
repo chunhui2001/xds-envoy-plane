@@ -1,7 +1,15 @@
 package main
 
 import (
+	"context"
+	"os/signal"
+	"syscall"
+	"time"
+
+	_ "xds-envoy-plane/pkg/cli"
 	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/pkg/lifecycle"
+	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/servers"
 	"xds-envoy-plane/xds_server"
 )
@@ -30,14 +38,49 @@ var urls_default = []string{
 }
 
 func main() {
-	srv := xds_server.RunGRPC()
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
-	go xds_server.RunShadowServer(conf.Conf.Server.ShadowServerPort)
-	go servers.RunHealthServer(conf.Conf.Server.HealthServerPort)
-	go servers.RunHTTPServer(conf.Conf.Server.XdsPlanePort, srv)
-	go servers.RunInfuraServer(conf.Conf.Server.InfuraProxyPortInternal, urls_internal)
-	go servers.RunInfuraServer(conf.Conf.Server.InfuraProxyPortExternal, urls_external)
-	go servers.RunInfuraServer(conf.Conf.Server.InfuraProxyPortDefault, urls_default)
+	reg := &lifecycle.Registry{}
+	srvConf := conf.Conf.Server
 
-	select {}
+	if srvConf.RunXDS() {
+		ads, grpcSrv := xds_server.RunXDS()
+
+		reg.AddGRPC(grpcSrv)
+
+		if _srv := xds_server.RunShadowServer(srvConf.ShadowServerPort); _srv != nil {
+			reg.AddHTTP(_srv)
+		}
+
+		if _srv := servers.RunHealthServer(srvConf.HealthServerPort); _srv != nil {
+			reg.AddHTTP(_srv)
+		}
+
+		if _srv := servers.RunHTTPServer(srvConf.XdsPlanePort, ads); _srv != nil {
+			reg.AddHTTP(_srv)
+		}
+	}
+
+	reg.AddGRPC(xds_server.RunSidecarExtAuthz(srvConf.SidecarServerPortExtAuthz))
+	reg.AddGRPC(xds_server.RunSidecarRls(srvConf.SidecarServerPortRls))
+	reg.AddGRPC(xds_server.RunSidecarAls(srvConf.SidecarServerPortAls))
+	reg.AddGRPC(xds_server.RunSidecarExtProc(srvConf.SidecarServerPortExtProc))
+
+	if srvConf.EnableInfura {
+		reg.AddHTTP(servers.RunInfuraServer(srvConf.InfuraProxyPortInternal, urls_internal))
+		reg.AddHTTP(servers.RunInfuraServer(srvConf.InfuraProxyPortExternal, urls_external))
+		reg.AddHTTP(servers.RunInfuraServer(srvConf.InfuraProxyPortDefault, urls_default))
+	}
+
+	logx.Infof("role=%s, waiting for signal", srvConf.EffectiveRole())
+
+	<-ctx.Done()
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	reg.Shutdown(shutdownCtx)
+
+	logx.Infof("shutdown complete")
 }

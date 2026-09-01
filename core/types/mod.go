@@ -30,7 +30,21 @@ type ListenerSpec struct {
 	IdleTimeout                   uint32       `json:"idle_timeout" form:"idle_timeout"`
 	MaxConcurrentStreams          uint32       `json:"max_concurrent_streams" form:"max_concurrent_streams"`
 	PerConnectionBufferLimitBytes uint32       `json:"per_connection_buffer_limit_bytes" form:"per_connection_buffer_limit_bytes"`
+	Filters                       []string     `json:"filters" form:"filters"`
 	Description                   string       `json:"description" form:"description"`
+	RlsAlgorithm                  string       `json:"rls_algorithm" form:"rls_algorithm"`
+	RlsEnableL1                   bool         `json:"rls_enable_l1" form:"rls_enable_l1"`
+	RlsEnableL2                   bool         `json:"rls_enable_l2" form:"rls_enable_l2"`
+	RlsEnableGlobal               bool         `json:"rls_enable_global" form:"rls_enable_global"`
+	RlsEnableUser                 bool         `json:"rls_enable_user" form:"rls_enable_user"`
+	RlsGlobalRatePerSec           int64        `json:"rls_global_rate_per_sec" form:"rls_global_rate_per_sec"`
+	RlsGlobalBurst                int64        `json:"rls_global_burst" form:"rls_global_burst"`
+	RlsGlobalLimit                int64        `json:"rls_global_limit" form:"rls_global_limit"`
+	RlsGlobalWindowSec            int64        `json:"rls_global_window_sec" form:"rls_global_window_sec"`
+	RlsUserRatePerSec             int64        `json:"rls_user_rate_per_sec" form:"rls_user_rate_per_sec"`
+	RlsUserBurst                  int64        `json:"rls_user_burst" form:"rls_user_burst"`
+	RlsUserLimit                  int64        `json:"rls_user_limit" form:"rls_user_limit"`
+	RlsUserWindowSec              int64        `json:"rls_user_window_sec" form:"rls_user_window_sec"`
 }
 
 type ClusterSpec struct {
@@ -65,14 +79,14 @@ type RouteSpec struct {
 	HttpAuthUname string `json:"http_auth_uname"`
 	HttpAuthPassd string `json:"http_auth_passd"`
 	// RouteMapping  map[string]string `json:"route_mapping"`
-	RouteMapping  [][]string        `json:"route_mapping"`
-	Protocol      Protocol          `json:"protocol"`
-	TimeoutSec    int               `json:"timeout_sec"`    // 0 = default, grpc 强制 override
-	RetryPolicy   string            `json:"retry_policy"`   // 5xx,connect-failure,refused-stream
-	MirrorCluster string            `json:"mirror_cluster"` // 流量镜像, 目标 cluster
-	MirrorPercent float64           `json:"mirror_percent"` // 流量镜像, 百分比: 0-100, 0=不镜像, 100=全量, 例如: 50%
-	HostRewrite   string            `json:"host_rewrite"`
-	Headers       map[string]string `json:"headers"`
+	RouteMapping  [][]string `json:"route_mapping"`
+	Protocol      Protocol   `json:"protocol"`
+	TimeoutSec    int        `json:"timeout_sec"`    // 0 = default, grpc 强制 override
+	RetryPolicy   string     `json:"retry_policy"`   // 5xx,connect-failure,refused-stream
+	MirrorCluster string     `json:"mirror_cluster"` // 流量镜像, 目标 cluster
+	// MirrorPercent float64           `json:"mirror_percent"` // 流量镜像, 百分比: 0-100, 0=不镜像, 100=全量, 例如: 50%
+	HostRewrite string            `json:"host_rewrite"`
+	Headers     map[string]string `json:"headers"`
 	// Weight        uint32            `json:"weight"`
 	RouteIndex int // 排序
 }
@@ -80,6 +94,6 @@ type RouteSpec struct {
 type HealthCheckSpec struct {
 	URi string `json:"health_check_uri"`
 	// Host   string `json:"health_check_host"`
-	Log    string `json:"health_log_path"`
-	Enable bool   `json:"health_check_enable"`
+	// Log    string `json:"health_log_path"`
+	Enable bool `json:"health_check_enable"`
 }

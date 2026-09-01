@@ -11,21 +11,33 @@ logger:
 server:
   # server_mode: sotw
   server_mode: delta
-  server_docker: false
+  role: all
+  server_docker: true
   #server_time_zone: UTC
   server_time_zone: Asia/Shanghai
-  xds_server_port: 18000
-  xds_plane_port: 8120
-  shadow_server_port: 16370
+  xds_server_port: 18100
+  sidecar_server_port: 18101
+
+  sidecar_server_port_ext_authz: 18201    # ext_authz
+  # sidecar_server_port_rls: 18503    # 拆分到 docker-compose-rls，由 rls-cluster 指向三副本
+  sidecar_server_port_als: 18203    # access log
+  sidecar_server_port_ext_proc: 18204    # ext_proc
+
+  xds_plane_port: 8000
+  shadow_server_port: 16374
   health_server_port: 13689
-  infura_proxy_port_internal: 19870
-  infura_proxy_port_external: 19880
+  admin_user:
+  admin_password:
+  session_secret:
+  enable_infura: true
+  infura_proxy_port_internal: 19873
+  infura_proxy_port_external: 19883
   infura_proxy_port_default: 19890
 
 redis:
-  # redis_mode: "disable"
+  #redis_mode: "disable"
   redis_mode: "standalone"
-  redis_host: 127.0.0.1:6579
+  redis_host: redis-8.8.0:6379
   # redis_url: redis://<user>:<pass>@localhost:6379/<db>
   #redis_password: cc
   redis_password:
@@ -41,29 +53,28 @@ redis:
   redis_route_randomly: true
 
 click_house:
-  disable: false
-  server: "127.0.0.1:19000"
+  server: "clickhouse-26.2:9000"
   database: "default"
   username: "default"
   password: "123456"
   dial_timeout: 5s
 
 etcd_conf:
-  server: 127.0.0.1:2379
+  server: etcd-3.6.8:2379
 
 # 多数据源配置
 data_sources:
   - MYSQL_NAME: xds_envoy_db
     MYSQL_ENABLE: true
-    MYSQL_SERVER: 127.0.0.1:3308
-    MYSQL_DATABASE: xds_envoy_db?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
+    MYSQL_SERVER: mysql_8.4:3306
+    MYSQL_DATABASE: xds_envoy_docker?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
     MYSQL_USER_NAME: keesh
     MYSQL_PASSWD: Cc
     MYSQL_MAPPER_LOCATION: "./META-INF/mappers/xds_envoy_db/*.txt"
   - MYSQL_NAME: nodehub_db
     MYSQL_ENABLE: true
-    MYSQL_SERVER: 127.0.0.1:3307
-    MYSQL_DATABASE: nodehub_db?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
+    MYSQL_SERVER: mysql_8.4:3306
+    MYSQL_DATABASE: nodehub_docker?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
     MYSQL_USER_NAME: keesh
     MYSQL_PASSWD: Cc
     MYSQL_MAPPER_LOCATION: "./META-INF/mappers/nodehub_db/*.txt"
@@ -76,19 +87,25 @@ clusters:
     protocol: gRPC
     insecure_skip_verify: true
     endpoints:
-      - host: 127.0.0.1
-        port: 18000
+      - host: xds-envoy-plane
+        port: 18203
         weight: 100
-  - cluster_name: rls-cluster
-    tenant_id: tenant-0
-    host_name: ""
-    discover_type: dns
-    protocol: gRPC
-    insecure_skip_verify: true
-    endpoints:
-      - host: 127.0.0.1
-        port: 18000
-        weight: 100
+  # - cluster_name: rls-cluster
+  #   tenant_id: tenant-0
+  #   host_name: ""
+  #   discover_type: dns
+  #   protocol: gRPC
+  #   insecure_skip_verify: true
+  #   endpoints:
+  #     - host: 172.16.197.219
+  #       port: 18503
+  #       weight: 100
+  #     - host: 172.16.197.220
+  #       port: 18503
+  #       weight: 100
+  #     - host: 172.16.197.221
+  #       port: 18503
+  #       weight: 100
   - cluster_name: ext-authz-cluster
     tenant_id: tenant-0
     host_name: ""
@@ -96,8 +113,8 @@ clusters:
     protocol: gRPC
     insecure_skip_verify: true
     endpoints:
-      - host: 127.0.0.1
-        port: 18000
+      - host: xds-envoy-plane
+        port: 18201
         weight: 100
   - cluster_name: shadow-service
     tenant_id: tenant-0
@@ -106,29 +123,8 @@ clusters:
     protocol: HTTP
     insecure_skip_verify: true
     endpoints:
-      - host: 127.0.0.1
-        port: 16370
-        weight: 100
-  - cluster_name: health_check_cluster
-    tenant_id: tenant-0
-    host_name: ""
-    discover_type: dns
-    protocol: HTTP
-    insecure_skip_verify: true
-    endpoints:
-      - host: 127.0.0.1
-        port: 13689
-        weight: 100
-  - cluster_name: ext-proc-cluster
-    disabled: true
-    tenant_id: tenant-0
-    host_name: ""
-    discover_type: dns
-    protocol: gRPC
-    insecure_skip_verify: true
-    endpoints:
-      - host: 127.0.0.1
-        port: 18000
+      - host: xds-envoy-plane
+        port: 16374
         weight: 100
   - cluster_name: ext-proc-rewrite
     disabled: false
@@ -138,52 +134,67 @@ clusters:
     protocol: gRPC
     insecure_skip_verify: true
     endpoints:
-      - host: 127.0.0.1
-        port: 18000
+      - host: xds-envoy-plane
+        port: 18204
         weight: 100
 
 listeners:
   - listener_name: listener_infura_mainnet
+    listener_port: 19936
     tenant_id: tenant-0
-    listener_port: 19930
     route_name: infura_mainnet_route
     enable: false
   - listener_name: listener_binance_stream
+    listener_port: 18990
     tenant_id: tenant-0
-    listener_port: 18989
     route_name: binance_stream_route
     enable: false
+  # grpcurl -plaintext localhost:18111 list
+  # grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10012 rpc.Greeter/SayHello
   - listener_name: listener_zero4go
+    listener_port: 18111
     tenant_id: tenant-0
-    listener_port: 18110
     route_name: zero4go_route
     enable: false
-  - listener_name: listener_zero4go_grpc
-    tenant_id: tenant-0
-    listener_port: 18210
-    route_name: zero4go_grpc_route
-    enable: false
+  # grpcurl -plaintext localhost:19200 list
   - listener_name: listener_zero4rs
+    listener_port: 19200
     tenant_id: tenant-0
-    listener_port: 19201
     route_name: zero4rs_route
     enable: false
   - listener_name: listener_blog2013
+    listener_port: 16600
     tenant_id: tenant-0
-    listener_port: 16601
     route_name: blog2013_route
     enable: false
-  # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17611 rpc.Greeter/SayInfo
-  # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17611 greeting.Greeter/SayInfo
-  # grpcurl -H "network: :::drogon41m" -plaintext 127.0.0.1:17611 greeting.Greeter/SayInfo
-  - listener_name: listener_grpc
+  - listener_name: listener_verify_contract
+    listener_port: 13111
     tenant_id: tenant-0
-    listener_port: 17611
+    route_name: verify_contract_route
+    enable: false
+  - listener_name: listener_microee_cdn
+    listener_port: 19001
+    tenant_id: tenant-0
+    route_name: microee_cdn_route
+    enable: false
+  - listener_name: listener_minio
+    listener_port: 19011
+    tenant_id: tenant-0
+    route_name: minio_route
+    enable: false
+  # grpcurl -plaintext -import-path . -proto your.proto 127.0.0.1:55051 rpc.Greeter/SayInfo2
+  # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17601 rpc.Greeter/SayInfo
+  # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:51051 rpc.Greeter/SayInfo
+  # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17601 greeting.Greeter/SayInfo
+  # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:61051 greeting.Greeter/SayInfo
+  - listener_name: listener_grpc
+    listener_port: 17601
+    tenant_id: tenant-0
     route_name: grpc_route
     enable: false
   - listener_name: listener_http
-    tenant_id: tenant-0
     listener_port: 10010
+    tenant_id: tenant-0
     route_name: main_route
     enable: false
     filters:
@@ -275,10 +286,6 @@ listeners:
           - host: 127.0.0.1
             port: 8111
             weight: 100
-  # grpcurl -plaintext localhost:10012 list
-  # grpcurl -plaintext localhost:10012 list
-  # grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10012 zero4go/rpc.Greeter/SayHello
-  # grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10012 rpc.Greeter/SayHello
   - listener_name: listener_zero4go_grpc
     listener_port: 10012
     tenant_id: tenant-0
@@ -395,8 +402,8 @@ listeners:
       - EXTProcFilter
     clusters:
       - cluster_name: solana_mainnet
-        tenant_id: tenant-0
         service_name: infura_service
+        tenant_id: tenant-0
         host_name: "api.mainnet-beta.solana.com"
         host_write_literal: api.mainnet-beta.solana.com
         port: 443

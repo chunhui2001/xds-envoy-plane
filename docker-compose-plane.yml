@@ -13,7 +13,6 @@ networks:
 services:
   xds-envoy-plane:
     container_name: xds-envoy-plane
-    # platform: linux/amd64
     image: chunhui2001/debian_13.10:go-1.26.5
     hostname: xds-envoy-plane
     restart: always
@@ -21,22 +20,24 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "18100:18100" # xds cluster 端口
+      - "18101:18101" # sidecar authz/rls/ext_proc/als
       - "18230:8000"  # plane 控制面端口
       - "19873:19873" # infura service 端口
     environment:
       #- TZ=UTC
       - TZ=Asia/Shanghai
       - WORK_ROOT=/app/xds-envoy-plane
-    #entrypoint: ["/bin/sh", "-c", "while true; do echo 1 >/dev/null 2>/dev/null; sleep 1; done"]
-    entrypoint: ["/app/xds-envoy-plane/xds-envoy-plane-linux-amd64", "-c", "/app/xds-envoy-plane/config/bootstrap-docker.yaml"]
+    working_dir: /app/xds-envoy-plane
+    # entrypoint: ["/bin/sh", "-c", "while true; do echo 1 >/dev/null 2>/dev/null; sleep 1; done"]
+    entrypoint: ["make", "serve-plane"]
     volumes:
-      - ${PWD}/config/bootstrap-docker.yaml:/app/xds-envoy-plane/config/bootstrap-docker.yaml:ro
+      - ${PWD}/config/bootstrap-plane-docker.yaml:/app/xds-envoy-plane/config/bootstrap-plane.yaml:ro
+      - ${PWD}/Makefile:/app/xds-envoy-plane/Makefile:ro
       - ${PWD}/views:/app/xds-envoy-plane/views:ro
       - ${PWD}/META-INF:/app/xds-envoy-plane/META-INF:ro
+      - ${PWD}/logs:/app/xds-envoy-plane/logs:rw
       - ${PWD}/RichMedias:/app/xds-envoy-plane/RichMedias:ro
-      - ${PWD}/dist/xds-envoy-plane-linux-amd64:/app/xds-envoy-plane/xds-envoy-plane-linux-amd64:ro
-      - ${PWD}/config/server.crt:/etc/envoy/certs/server.crt:ro
-      - ${PWD}/config/server.key:/etc/envoy/certs/server.key:ro
+      - ${PWD}/dist:/app/xds-envoy-plane/dist:ro
     networks:
       br0:
         ipv4_address: 172.16.197.218

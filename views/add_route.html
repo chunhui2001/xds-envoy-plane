@@ -209,11 +209,10 @@ document.addEventListener('DOMContentLoaded', e => {
 
 
 $(function () {
-  $('#add_route_form button[value="delete"]').on("click", function (event) {
+  $('#add_route_form button[value="delete"]').on("click", async function (event) {
     event.preventDefault();
 
-    if (!confirm("确定删除吗？")) {
-
+    if (!await showConfirm("确认删除么?", this)) {
       return
     }
 
