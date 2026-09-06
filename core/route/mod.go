@@ -447,6 +447,7 @@ func applyHostRewrite(route *routepb.Route, spec types.RouteSpec) {
 // 5xx,409,connect-failure,refused-stream
 // Envoy 的 retry_on 不支持直接写 HTTP 状态码（如 409）。
 // 要对特定状态码重试，需要用 retriable-status-codes 策略，并通过 retriable_status_codes 字段单独列出。
+// POST / DELETE 通过 retriable_request_headers invert(:method=POST|DELETE) 排除，避免非幂等请求被重试。
 func applyRouteRetryPolicy(route *routepb.Route, spec types.RouteSpec) {
 	if spec.RetryPolicy != "" {
 		var statusCodes []uint32
@@ -469,7 +470,24 @@ func applyRouteRetryPolicy(route *routepb.Route, spec types.RouteSpec) {
 		rp := &routepb.RetryPolicy{
 			RetryOn:       strings.Join(policyTokens, ","),
 			NumRetries:    &wrapperspb.UInt32Value{Value: 3},
-			PerTryTimeout: durationpb.New(5 * time.Second),
+			PerTryTimeout: durationpb.New(25 * time.Second),
+			// POST / DELETE 非幂等，重试会重复提交或重复删除。
+			// invert(:method=POST|DELETE)，只有其它方法才允许进入 retry_on / retriable_status_codes。
+			RetriableRequestHeaders: []*routepb.HeaderMatcher{
+				{
+					Name:        ":method",
+					InvertMatch: true,
+					HeaderMatchSpecifier: &routepb.HeaderMatcher_StringMatch{
+						StringMatch: &matcherv3.StringMatcher{
+							MatchPattern: &matcherv3.StringMatcher_SafeRegex{
+								SafeRegex: &matcherv3.RegexMatcher{
+									Regex: "^(POST|DELETE)$",
+								},
+							},
+						},
+					},
+				},
+			},
 		}
 
 		if len(statusCodes) > 0 {

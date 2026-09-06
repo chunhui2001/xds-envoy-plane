@@ -362,9 +362,17 @@ function add_tls_key_file_validation() {
 }
 
 function getListenerDomains() {
-  return Array.from($('#listener_domains_container .domain-tag')).map(function (tag) {
-    return tag.getAttribute('data-value');
+  var seen = {};
+  var domains = [];
+
+  Array.from($('#listener_domains_container .domain-tag')).forEach(function (tag) {
+    var value = (tag.getAttribute('data-value') || '').trim();
+    if (!value || seen[value]) return;
+    seen[value] = true;
+    domains.push(value);
   });
+
+  return domains;
 };
 
 $("#add_listener_form").on('submit', async (event) =>  {

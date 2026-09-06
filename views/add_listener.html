@@ -23,6 +23,11 @@
     line-height: 1.4;
     padding: 2px 8px;
 }
+.domain-tag {
+    cursor: text;
+    user-select: text;
+    -webkit-user-select: text;
+}
 .domain-tag-remove,
 .filter-tag-remove {
     display: inline-block;
@@ -986,15 +991,16 @@ details[open] > summary .arrow {
 {% block scriptBlock() %}
 <script type="text/template" id="__tls_card_tmpl">
 <div class="tw:rounded-t-lg tw:rounded-b-none tw:text-sm tw:overflow-hidden tw:border {{#if expired}}tw:border-red-200{{else}}tw:border-gray-200{{/if}}" data-cid="{{ cid }}" data-domain="{{ domain }}">
-  <div class="tw:flex tw:items-center tw:justify-between tw:px-4 tw:py-2.5 {{#if expired}}tw:bg-red-50{{else}}{{#if complete}}tw:bg-emerald-50{{else}}tw:bg-amber-50{{/if}}{{/if}} tw:border-b tw:border-gray-200">
+  <div class="tw:flex tw:items-center tw:justify-between tw:px-4 tw:py-2.5 {{#if deleted}}tw:bg-gray-100{{else}}{{#if pending}}tw:bg-sky-100{{else}}{{#if expired}}tw:bg-red-50{{else}}{{#if complete}}tw:bg-emerald-50{{else}}tw:bg-amber-50{{/if}}{{/if}}{{/if}}{{/if}} tw:border-b tw:border-gray-200">
     <div class="tw:flex tw:items-center tw:gap-2">
-      <i class="bi bi-shield-lock {{#if deleted}}tw:text-gray-400{{else}}{{#if expired}}tw:text-red-500{{else}}tw:text-emerald-600{{/if}}{{/if}} tw:text-base"></i>
+      <i class="bi bi-shield-lock {{#if deleted}}tw:text-gray-400{{else}}{{#if pending}}tw:text-sky-600{{else}}{{#if expired}}tw:text-red-500{{else}}tw:text-emerald-600{{/if}}{{/if}}{{/if}} tw:text-base"></i>
       <span class="tw:font-semibold {{#if deleted}}tw:text-gray-400{{else}}tw:text-gray-900{{/if}}">{{ displayDomain }}</span>
     </div>
     <div class="tw:flex tw:items-center tw:gap-2">
       {{#if deleted}}
       <i class="bi bi-trash tw:text-gray-400 tw:text-base"></i>
       {{else}}
+      {{#if pending}}<span class="tw:text-xs tw:font-medium tw:bg-sky-200 tw:text-sky-800 tw:px-2 tw:py-0.5 tw:rounded-full">待上传</span>{{/if}}
       {{#isEqual role "ca"}}<span class="tw:text-xs tw:font-medium tw:bg-purple-100 tw:text-purple-700 tw:px-2 tw:py-0.5 tw:rounded-full">CA</span>{{/isEqual}}
       {{#isEqual role "mtls-ca"}}<span class="tw:text-xs tw:font-medium tw:bg-purple-100 tw:text-purple-700 tw:px-2 tw:py-0.5 tw:rounded-full">mTLS-CA</span>{{/isEqual}}
       {{#isEqual role "server"}}<span class="tw:text-xs tw:font-medium tw:bg-orange-100 tw:text-orange-700 tw:px-2 tw:py-0.5 tw:rounded-full">Server</span>{{/isEqual}}
@@ -1071,11 +1077,22 @@ details[open] > summary .arrow {
     const counterEl = document.getElementById('listener_domains-counter');
     const max = 65;
 
-    $("#listener_domains_container .domain-tag").on("click", function () {
-      this.remove();
-    });
-
-    container.addEventListener('click', function () {
+    container.addEventListener('click', function (e) {
+      const removeBtn = e.target.closest('.domain-tag-remove');
+      if (removeBtn) {
+        e.preventDefault();
+        const tag = removeBtn.closest('.domain-tag');
+        if (tag) tag.remove();
+        return;
+      }
+      // 点在域名上时不要抢焦点，否则无法选中/复制文字
+      if (e.target.closest('.domain-tag')) {
+        return;
+      }
+      const sel = window.getSelection();
+      if (sel && sel.toString() && container.contains(sel.anchorNode)) {
+        return;
+      }
       input.focus();
     });
 
@@ -1091,7 +1108,6 @@ details[open] > summary .arrow {
 
       if (!value) return;
 
-      if (container.querySelector('.domain-tag[data-value="' + CSS.escape(value) + '"]')) return;
       const tag = document.createElement('span');
 
       tag.className = 'domain-tag';
@@ -1103,11 +1119,6 @@ details[open] > summary .arrow {
       btn.type = 'button';
       btn.className = 'domain-tag-remove';
       btn.setAttribute('aria-label', '移除');
-
-      btn.addEventListener('click', function () {
-        debugger
-        tag.remove();
-      });
 
       tag.appendChild(btn);
       container.insertBefore(tag, input);
@@ -1289,29 +1300,69 @@ details[open] > summary .arrow {
       return certKeyOfInfo(cert.info, cert.file.name.replace(/\.[^.]+$/, ''));
     }
 
+    function stripExt(name) {
+      return (name || '').replace(/\.[^.]+$/, '');
+    }
+
+    function findLiveByBaseName(baseName) {
+      if (!baseName) return '';
+      var domains = Object.keys(tlsFiles);
+      for (var i = 0; i < domains.length; i++) {
+        var item = tlsFiles[domains[i]];
+        if (item.baseName === baseName && !item.deleted) return domains[i];
+      }
+      return '';
+    }
+
+    function markSavedDeleted(pair) {
+      if (!pair || !pair.cid || pair.deleted) return;
+      pair.deleted = true;
+      if (deletedTlsIds.indexOf(pair.cid) < 0) {
+        deletedTlsIds.push(pair.cid);
+      }
+    }
+
+    // 占用中的槽(已删除, 或已保存)都另开 key; 未保存的待上传卡可复用。
+    function nextUploadKey(preferred) {
+      if (!preferred) preferred = 'upload';
+      var slot = tlsFiles[preferred];
+      if (!slot || (!slot.deleted && !slot.cid)) return preferred;
+      var n = 1;
+      var alt;
+      do {
+        alt = preferred + '::new' + n;
+        n += 1;
+      } while (tlsFiles[alt]);
+      return alt;
+    }
+
     function matchAndStore(certs, keys) {
       certs.forEach(function (cert) {
-        var domain = certKeyOf(cert);
+        var baseName = stripExt(cert.file.name);
+        var preferred = certKeyOf(cert) || baseName;
+        var live = findLiveByBaseName(baseName);
+        if (!live && tlsFiles[preferred] && !tlsFiles[preferred].deleted) {
+          live = preferred;
+        }
+
+        // 同名已保存卡: 标待删除, 新文件另开待上传卡, 不覆盖原文件。
+        if (live && tlsFiles[live].cid) {
+          markSavedDeleted(tlsFiles[live]);
+          live = '';
+        }
+
+        var domain = live || nextUploadKey(preferred);
 
         if (!tlsFiles[domain]) {
-          tlsFiles[domain] = { crt: null, key: null, certInfo: null, baseName: cert.file.name.replace(/\.[^.]+$/, '') };
+          tlsFiles[domain] = { crt: null, key: null, certInfo: null, baseName: baseName };
         }
 
-        // 重新上传证书覆盖已有项时, 清掉 DB 标记: 让新证书走新上传提交路径(后端靠 upsert 覆盖旧行)。
-        // 已标记删除的, 同时从 deletedTlsIds 撤销。
         var pair = tlsFiles[domain];
-        if (pair.cid) {
-          if (pair.deleted) {
-            var idx = deletedTlsIds.indexOf(pair.cid);
-            if (idx >= 0) deletedTlsIds.splice(idx, 1);
-          }
-          pair.cid = null;
-          pair.deleted = false;
-        }
-
         pair.crt = cert.file;
         pair.certInfo = cert.info;
-        pair.baseName = cert.file.name.replace(/\.[^.]+$/, '');
+        pair.baseName = baseName;
+        pair.deleted = false;
+        pair.cid = null;
         if (cert.info && cert.info.isCA) {
           pair.caPlain = cert.content || '';
           pair.caName = cert.file.name;
@@ -1324,28 +1375,28 @@ details[open] > summary .arrow {
       });
 
       keys.forEach(function (key) {
-        var baseName = key.file.name.replace(/\.[^.]+$/, '');
-        var matchedDomain = null;
-        var domains = Object.keys(tlsFiles);
+        var baseName = stripExt(key.file.name);
+        var matchedDomain = findLiveByBaseName(baseName);
 
-        for (var i = 0; i < domains.length; i++) {
-          if (tlsFiles[domains[i]].baseName === baseName) {
-            matchedDomain = domains[i];
-            break;
-          }
+        if (matchedDomain && tlsFiles[matchedDomain].cid) {
+          markSavedDeleted(tlsFiles[matchedDomain]);
+          matchedDomain = '';
         }
 
-        if (matchedDomain) {
+        if (matchedDomain && tlsFiles[matchedDomain] && !tlsFiles[matchedDomain].deleted) {
           tlsFiles[matchedDomain].key = key.file;
           tlsFiles[matchedDomain].keyPlain = key.content || '';
           tlsFiles[matchedDomain].keyName = key.file.name;
         } else {
-          if (!tlsFiles[baseName]) {
-            tlsFiles[baseName] = { crt: null, key: null, certInfo: null, baseName: baseName };
+          var slot = nextUploadKey(baseName);
+          if (!tlsFiles[slot]) {
+            tlsFiles[slot] = { crt: null, key: null, certInfo: null, baseName: baseName };
           }
-          tlsFiles[baseName].key = key.file;
-          tlsFiles[baseName].keyPlain = key.content || '';
-          tlsFiles[baseName].keyName = key.file.name;
+          tlsFiles[slot].key = key.file;
+          tlsFiles[slot].keyPlain = key.content || '';
+          tlsFiles[slot].keyName = key.file.name;
+          tlsFiles[slot].deleted = false;
+          tlsFiles[slot].cid = null;
         }
       });
 
@@ -1429,6 +1480,7 @@ details[open] > summary .arrow {
           spiffeIds: info ? info.spiffeIds : [],
           san: san,
           cid: pair.cid || '',
+          pending: !pair.cid,
         });
 
         fileList.insertAdjacentHTML('beforeend', htmlString);

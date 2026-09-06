@@ -193,13 +193,151 @@ type HealthCheckConf struct {
 type MySQLConf struct {
 	Enable   bool   `yaml:"MYSQL_ENABLE"`
 	Name     string `yaml:"MYSQL_NAME"`
-	Server   string `yaml:"MYSQL_SERVER" json:"server"`
+	Server   string `yaml:"MYSQL_SERVER" json:"server"` // 主库；写与事务始终走这里
 	Database string `yaml:"MYSQL_DATABASE" json:"database"`
 	User     string `yaml:"MYSQL_USER_NAME" json:"user_name"`
 	Passwd   string `yaml:"MYSQL_PASSWD" json:"passwd"`
 	Location string `yaml:"MYSQL_MAPPER_LOCATION" json:"mapper_location"`
+
+	MaxOpenConns    int           `yaml:"max_open_conns"`
+	MaxIdleConns    int           `yaml:"max_idle_conns"`
+	ConnMaxLifetime time.Duration `yaml:"conn_max_lifetime"`
+
+	RWSplit  MySQLRWSplitConf   `yaml:"rw_split"`
+	Replicas []MySQLReplicaConf `yaml:"replicas"`
+}
+
+type MySQLRWSplitConf struct {
+	Enable           bool   `yaml:"enable"`
+	Policy           string `yaml:"policy"`             // round_robin | random | weight
+	FallbackToMaster bool   `yaml:"fallback_to_master"` // 从库不可用时读回退主库
+	ReadOnMaster     bool   `yaml:"read_on_master"`     // 主库是否参与读负载
+	LagStats         bool   `yaml:"lag_stats"`          // 是否后台轮询并打印主从 GTID 延迟
+}
+
+type MySQLReplicaConf struct {
+	Name     string `yaml:"name"`
+	Enable   bool   `yaml:"enable"`
+	Server   string `yaml:"server"`
+	Database string `yaml:"database"`
+	User     string `yaml:"user_name"`
+	Passwd   string `yaml:"passwd"`
+	Weight   int    `yaml:"weight"`
+
+	MaxOpenConns    int           `yaml:"max_open_conns"`
+	MaxIdleConns    int           `yaml:"max_idle_conns"`
+	ConnMaxLifetime time.Duration `yaml:"conn_max_lifetime"`
 }
 
 func (c *MySQLConf) String(passwd string) string {
 	return fmt.Sprintf(`%s:%s@tcp(%s)/%s`, c.User, passwd, c.Server, c.Database)
+}
+
+func (c *MySQLConf) RWSplitEnabled() bool {
+	if c == nil || !c.RWSplit.Enable {
+		return false
+	}
+
+	for _, replica := range c.Replicas {
+		if replica.Usable() {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (c *MySQLConf) EnabledReplicas() []MySQLReplicaConf {
+	if c == nil {
+		return nil
+	}
+
+	out := make([]MySQLReplicaConf, 0, len(c.Replicas))
+
+	for _, replica := range c.Replicas {
+		if replica.Usable() {
+			out = append(out, replica)
+		}
+	}
+
+	return out
+}
+
+func (c *MySQLConf) ReplicaDSN(replica MySQLReplicaConf) string {
+	user := firstNonEmpty(replica.User, c.User)
+	passwd := firstNonEmpty(replica.Passwd, c.Passwd)
+	database := firstNonEmpty(replica.Database, c.Database)
+
+	return fmt.Sprintf(`%s:%s@tcp(%s)/%s`, user, passwd, replica.Server, database)
+}
+
+func (c *MySQLConf) PoolSettings() (maxOpen, maxIdle int, lifetime time.Duration) {
+	return resolvePool(c.MaxOpenConns, c.MaxIdleConns, c.ConnMaxLifetime)
+}
+
+func (c *MySQLConf) ReplicaPoolSettings(replica MySQLReplicaConf) (maxOpen, maxIdle int, lifetime time.Duration) {
+	return resolvePool(
+		firstPositive(replica.MaxOpenConns, c.MaxOpenConns),
+		firstPositive(replica.MaxIdleConns, c.MaxIdleConns),
+		firstDuration(replica.ConnMaxLifetime, c.ConnMaxLifetime),
+	)
+}
+
+func (c MySQLRWSplitConf) EffectivePolicy() string {
+	switch strings.ToLower(strings.TrimSpace(c.Policy)) {
+	case "random", "weight", "round_robin":
+		return strings.ToLower(strings.TrimSpace(c.Policy))
+	default:
+		return "round_robin"
+	}
+}
+
+func (r MySQLReplicaConf) Usable() bool {
+	return r.Enable && strings.TrimSpace(r.Server) != ""
+}
+
+func resolvePool(maxOpen, maxIdle int, lifetime time.Duration) (int, int, time.Duration) {
+	if maxOpen <= 0 {
+		maxOpen = 10
+	}
+
+	if maxIdle <= 0 {
+		maxIdle = 10
+	}
+
+	if lifetime <= 0 {
+		lifetime = 3 * time.Minute
+	}
+
+	return maxOpen, maxIdle, lifetime
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if strings.TrimSpace(value) != "" {
+			return value
+		}
+	}
+
+	return ""
+}
+
+func firstPositive(values ...int) int {
+	for _, value := range values {
+		if value > 0 {
+			return value
+		}
+	}
+
+	return 0
+}
+
+func firstDuration(values ...time.Duration) time.Duration {
+	for _, value := range values {
+		if value > 0 {
+			return value
+		}
+	}
+
+	return 0
 }

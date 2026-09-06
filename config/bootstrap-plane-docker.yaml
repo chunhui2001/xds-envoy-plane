@@ -63,21 +63,52 @@ etcd_conf:
   server: etcd-3.6.8:2379
 
 # 多数据源配置
+# MYSQL_SERVER 始终是主库（写、事务）。replicas 为空或 rw_split.enable=false 时，读写都走主库。
 data_sources:
   - MYSQL_NAME: xds_envoy_db
     MYSQL_ENABLE: true
-    MYSQL_SERVER: mysql_8.4:3306
+    MYSQL_SERVER: mysql-8.4-master-25:3306
     MYSQL_DATABASE: xds_envoy_docker?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
     MYSQL_USER_NAME: keesh
     MYSQL_PASSWD: Cc
     MYSQL_MAPPER_LOCATION: "./META-INF/mappers/xds_envoy_db/*.txt"
+    rw_split:
+      enable: true
+      policy: round_robin
+      fallback_to_master: true
+      read_on_master: false
+      lag_stats: true
+    replicas:
+      - name: xds_envoy_db_r1
+        enable: true
+        server: mysql-8.4-slaver-26:3306
+        weight: 100
+      - name: xds_envoy_db_r1
+        enable: true
+        server: mysql-8.4-slaver-27:3306
+        weight: 100
   - MYSQL_NAME: nodehub_db
     MYSQL_ENABLE: true
-    MYSQL_SERVER: mysql_8.4:3306
+    MYSQL_SERVER: mysql-8.4-master-25:3306
     MYSQL_DATABASE: nodehub_docker?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
     MYSQL_USER_NAME: keesh
     MYSQL_PASSWD: Cc
     MYSQL_MAPPER_LOCATION: "./META-INF/mappers/nodehub_db/*.txt"
+    rw_split:
+      enable: true
+      policy: round_robin
+      fallback_to_master: true
+      read_on_master: false
+      lag_stats: false
+    replicas:
+      - name: nodehub_db_r1
+        enable: true
+        server: mysql-8.4-slaver-26:3306
+        weight: 100
+      - name: nodehub_db_r2
+        enable: true
+        server: mysql-8.4-slaver-27:3306
+        weight: 100
 
 clusters:
   - cluster_name: access_log_cluster

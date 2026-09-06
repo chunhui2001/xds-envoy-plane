@@ -11,21 +11,28 @@ import (
 	"xds-envoy-plane/pkg/utils"
 )
 
+type replicaNode struct {
+	*sql.DB
+	conf conf.MySQLReplicaConf
+}
+
 type MySQLClient struct {
 	*sql.DB
 	//render *pongo2.TemplateSet
-	render *template.Template
-	conf   *conf.MySQLConf
+	render   *template.Template
+	conf     *conf.MySQLConf
+	replicas []*replicaNode
 }
 
-// RenderSQL 1️⃣ 渲染 SQL + 获取绑定值
+// RenderSQL 1️⃣ 渲染 SQL + 获取绑定值。
+// 只在 params 的浅拷贝上写入 CTX，调用方的 map 不会被改，也可被多个 goroutine 只读共享。
 func (s *MySQLClient) RenderSQL(tplName string, params map[string]any) (string, []any, error) {
 	bindCtx := NewSqlBindContext()
-
-	params["CTX"] = bindCtx
+	execParams := cloneSQLParams(params)
+	execParams["CTX"] = bindCtx
 
 	var buf bytes.Buffer
-	err := s.render.ExecuteTemplate(&buf, tplName, params)
+	err := s.render.ExecuteTemplate(&buf, tplName, execParams)
 
 	if err != nil {
 		logx.Errorf("RenderSQL: DataSource=%s, tplName=%s, Error=%s", s.conf.Name, tplName, err.Error())
@@ -52,8 +59,22 @@ func (s *MySQLClient) Version() (string, error) {
 	return version, err2
 }
 
+func cloneSQLParams(params map[string]any) map[string]any {
+	out := make(map[string]any, len(params)+1)
+
+	for k, v := range params {
+		out[k] = v
+	}
+
+	return out
+}
+
 func BeginTx(ctx context.Context, dbname string) (*sql.Tx, error) {
-	var _client = DataSouces[dbname]
+	_client, err := clientOf(dbname)
+
+	if err != nil {
+		return nil, err
+	}
 
 	// const (
 	//     LevelDefault          IsolationLevel = 0  // 数据库默认隔离级别
@@ -71,7 +92,11 @@ func BeginTx(ctx context.Context, dbname string) (*sql.Tx, error) {
 
 // tx, err := gsql.BeginTx(ctx, dbName)
 func Insert(ctx context.Context, tx *sql.Tx, dbname string, tplName string, params map[string]any) (int64, error) {
-	var _client = DataSouces[dbname]
+	_client, err := clientOf(dbname)
+
+	if err != nil {
+		return -1, err
+	}
 
 	sqlStr, binds, err := _client.RenderSQL(tplName, params)
 
@@ -109,7 +134,11 @@ func Insert(ctx context.Context, tx *sql.Tx, dbname string, tplName string, para
 }
 
 func Update(ctx context.Context, dbname string, tplName string, params map[string]any) (int64, error) {
-	var _client = DataSouces[dbname]
+	_client, err := clientOf(dbname)
+
+	if err != nil {
+		return 0, err
+	}
 
 	sqlStr, binds, err := _client.RenderSQL(tplName, params)
 
@@ -144,7 +173,11 @@ func Update(ctx context.Context, dbname string, tplName string, params map[strin
 
 // tx, err := gsql.BeginTx(ctx, dbName)
 func UpdateWithTx(ctx context.Context, tx *sql.Tx, dbname string, tplName string, params map[string]any) (int64, error) {
-	var _client = DataSouces[dbname]
+	_client, err := clientOf(dbname)
+
+	if err != nil {
+		return 0, err
+	}
 
 	sqlStr, binds, err := _client.RenderSQL(tplName, params)
 
@@ -188,7 +221,11 @@ func Delete(ctx context.Context, dbname string, tplName string, params map[strin
 }
 
 func DeleteWithTx(ctx context.Context, tx *sql.Tx, dbname string, tplName string, params map[string]any) (int64, error) {
-	var _client = DataSouces[dbname]
+	_client, err := clientOf(dbname)
+
+	if err != nil {
+		return -1, err
+	}
 
 	sqlStr, binds, err := _client.RenderSQL(tplName, params)
 
@@ -226,7 +263,11 @@ func DeleteWithTx(ctx context.Context, tx *sql.Tx, dbname string, tplName string
 }
 
 func SelectRow[T any](dbname string, tplName string, params map[string]any) (*T, error) {
-	var _client = DataSouces[dbname]
+	_client, err := clientOf(dbname)
+
+	if err != nil {
+		return nil, err
+	}
 
 	// 1️⃣ 渲染 SQL + 获取绑定值
 	sqlStr, binds, err := _client.RenderSQL(tplName, params)
@@ -275,7 +316,11 @@ func SelectRow[T any](dbname string, tplName string, params map[string]any) (*T,
 }
 
 func SelectRows[T any](dbname string, tplName string, params map[string]any) ([]T, error) {
-	var _client = DataSouces[dbname]
+	_client, err := clientOf(dbname)
+
+	if err != nil {
+		return nil, err
+	}
 
 	// 1️⃣ 渲染 SQL + 获取绑定值
 	sqlStr, binds, err := _client.RenderSQL(tplName, params)

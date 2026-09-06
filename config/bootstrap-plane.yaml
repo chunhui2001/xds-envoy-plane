@@ -23,6 +23,7 @@ server:
   session_secret:
 
   xds_plane_port: 8120
+  # xds_server_port: 28100
   xds_server_port: 18000
   sidecar_server_port: 18001
 
@@ -70,21 +71,58 @@ etcd_conf:
   server: 127.0.0.1:2379
 
 # 多数据源配置
+# MYSQL_SERVER 始终是主库（写、事务）。replicas 为空或 rw_split.enable=false 时，读写都走主库。
+# 写高可用更常见的做法是：**应用仍只认一个主库地址**，换主交给集群或 ProxySQL。
+# 例如 `MYSQL_SERVER` 填 ProxySQL 写端口 `127.0.0.1:3307`，后面的主从切换应用无感。
 data_sources:
   - MYSQL_NAME: xds_envoy_db
     MYSQL_ENABLE: true
-    MYSQL_SERVER: 127.0.0.1:3308
+    MYSQL_SERVER: 127.0.0.1:3318
     MYSQL_DATABASE: xds_envoy_db?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
     MYSQL_USER_NAME: keesh
     MYSQL_PASSWD: Cc
     MYSQL_MAPPER_LOCATION: "./META-INF/mappers/xds_envoy_db/*.txt"
+    # max_open_conns: 10
+    # max_idle_conns: 10
+    # conn_max_lifetime: 3m
+    rw_split:
+      enable: true              # true 且 replicas 有可用节点后才分流读请求
+      policy: round_robin        # round_robin | random | weight
+      fallback_to_master: true   # 从库不可用时读回退主库
+      read_on_master: false      # 主库是否参与读负载
+      lag_stats: true           # 是否后台统计主从 GTID 延迟并打 Lag 日志
+    replicas:
+      - name: xds_envoy_db_r1
+        enable: true
+        server: 127.0.0.1:3319
+        weight: 100
+        # user_name / passwd / database 省略则继承主库
+      - name: xds_envoy_db_r2
+        enable: true
+        server: 127.0.0.1:3320
+        weight: 100
   - MYSQL_NAME: nodehub_db
     MYSQL_ENABLE: true
-    MYSQL_SERVER: 127.0.0.1:3307
+    MYSQL_SERVER: 127.0.0.1:3318
     MYSQL_DATABASE: nodehub_db?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
     MYSQL_USER_NAME: keesh
     MYSQL_PASSWD: Cc
     MYSQL_MAPPER_LOCATION: "./META-INF/mappers/nodehub_db/*.txt"
+    rw_split:
+      enable: false
+      policy: round_robin
+      fallback_to_master: true
+      read_on_master: false
+      lag_stats: true
+    replicas:
+      - name: nodehub_db_r1
+        enable: true
+        server: 127.0.0.1:3319
+        weight: 100
+      - name: nodehub_db_r2
+        enable: true
+        server: 127.0.0.1:3320
+        weight: 100
 
 clusters:
   - cluster_name: access_log_cluster

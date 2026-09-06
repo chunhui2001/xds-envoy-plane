@@ -312,8 +312,15 @@
       var extBlock = findExtensions(bytes, tbs.offset, tbsEnd);
       var extInfo = extBlock ? parseExtensions(bytes, extBlock.offset, extBlock.end) : { san: [], eku: [] };
 
-      var isCA = issuerParts.join(',') === subjectParts.join(',');
+      var isCA = issuerParts.join(',') === subjectParts.join(',') && issuerParts.length > 0;
 
+      var spiffeIds = extInfo.san
+        .filter(function (s) { return s.type === 'URI' && s.value.indexOf('spiffe://') === 0; })
+        .map(function (s) { return s.value; });
+
+      // 与后端 pkg/tlsutil.classifyRole 一致: 无 EKU 时按 SAN 兜底。
+      // 本页 Makefile 签的单向 TLS 证书常常没有 serverAuth, 否则会被当成 unknown,
+      // 存储 key 变成 CN, 回显却是 server::SAN, 再上传会拆成两张卡且私钥对不上。
       var role = 'unknown';
       if (isCA) {
         role = 'ca';
@@ -321,11 +328,11 @@
         role = 'client';
       } else if (extInfo.eku.indexOf('serverAuth') !== -1) {
         role = 'server';
+      } else if (spiffeIds.length) {
+        role = 'client';
+      } else if (extInfo.san.some(function (s) { return s.type === 'DNS' || s.type === 'IP'; })) {
+        role = 'server';
       }
-
-      var spiffeIds = extInfo.san
-        .filter(function (s) { return s.type === 'URI' && s.value.indexOf('spiffe://') === 0; })
-        .map(function (s) { return s.value; });
 
       return {
         subject: subjectCN,

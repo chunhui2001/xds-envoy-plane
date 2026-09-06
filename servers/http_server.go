@@ -89,6 +89,12 @@ func registerDeveloperAPI(r *server.Application, x core.ADSServer) {
 
 	g.GET("/promise-nodejs-style", developer.DemoPromise)
 	g.GET("/promise-go-style", developer.DemoGo)
+
+	// mysql
+	g.GET("/mysql-rw", developer.DemoMySQLRW)
+	g.GET("/mysql-rw/read", developer.DemoMySQLRWRead)
+	g.GET("/mysql-rw/write", developer.DemoMySQLRWWrite)
+	g.GET("/mysql-rw/probe", developer.DemoMySQLRWProbe)
 }
 
 func registerJSONAPI(r *server.Application, x core.ADSServer) {
@@ -96,6 +102,10 @@ func registerJSONAPI(r *server.Application, x core.ADSServer) {
 
 	g.GET("/developer/promise", developer.DemoPromise)
 	g.GET("/developer/go", developer.DemoGo)
+	g.GET("/developer/mysql-rw", developer.DemoMySQLRW)
+	g.GET("/developer/mysql-rw/read", developer.DemoMySQLRWRead)
+	g.GET("/developer/mysql-rw/write", developer.DemoMySQLRWWrite)
+	g.POST("/developer/mysql-rw/probe", developer.DemoMySQLRWProbe)
 
 	g.GET("/push-changed/:tenantID", func(c *request.Context) {
 		api.PushChanged(c, x)

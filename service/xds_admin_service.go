@@ -121,7 +121,7 @@ func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 	raw, ok := result2["configs"].([]any)
 
 	if !ok {
-		panic("type error")
+		return nil, fmt.Errorf("config_dump missing configs array")
 	}
 
 	// healthStatusMap := make(map[string]bool, 0)
@@ -141,7 +141,7 @@ func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 			err := protojson.UnmarshalOptions{DiscardUnknown: true}.Unmarshal([]byte(clusterJsonString), &clusterDump)
 
 			if err != nil {
-				panic(err)
+				return nil, fmt.Errorf("unmarshal ClustersConfigDump: %w", err)
 			}
 
 			for _, item := range clusterDump.StaticClusters {
@@ -149,7 +149,9 @@ func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 				err := item.Cluster.UnmarshalTo(cluster)
 
 				if err != nil {
-					panic(err)
+					logx.Errorf("skip static cluster: %+v", err)
+
+					continue
 				}
 
 				for i := range clusterStatsResponse.ClusterStatuses {
@@ -164,7 +166,9 @@ func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 				err := item.Cluster.UnmarshalTo(cluster)
 
 				if err != nil {
-					panic(err)
+					logx.Errorf("skip dynamic cluster: %+v", err)
+
+					continue
 				}
 
 				for i := range clusterStatsResponse.ClusterStatuses {
@@ -237,7 +241,7 @@ func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 			err := protojson.UnmarshalOptions{DiscardUnknown: true}.Unmarshal([]byte(clusterJsonString), &endpointDump)
 
 			if err != nil {
-				panic(err)
+				return nil, fmt.Errorf("unmarshal EndpointsConfigDump: %w", err)
 			}
 
 			for _, item := range endpointDump.StaticEndpointConfigs {

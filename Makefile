@@ -25,7 +25,7 @@ CGO_ENABLED ?=0
 GOPROXY 	?=go env -w GO111MODULE=on && go env -w GOPROXY=https://goproxy.io,https://goproxy.cn,direct
 BS_VERSION  ?=5.3.8
 
-.PHONY: logs
+.PHONY: logs check-deps
 
 envoy_run_delta:
 	# envoy --concurrency 1 -c ./config/bootstrap-delta-ads.yaml --log-level info
@@ -60,6 +60,10 @@ clear:
 	@#rm -rf `go env GOPATH`/bin/*
 	rm -rf dist gin-bin
 	docker image prune -a -f
+
+# 只检测 go.mod 最新版本（含不兼容主版本），不改文件
+check-deps:
+	$(GOPROXY) && ./check-deps.sh
 
 udeps:
 	@echo "✅ 1. 查看当前可升级依赖"
