@@ -212,3 +212,12 @@ bench-hey:
 # make bench-hey-hot N=50 BENCH_URL=http://127.0.0.1:19201/info
 bench-hey-hot:
 	hey -z 30s -q 50 -c 50 $(BENCH_URL)
+
+bench-ac1:
+	autocannon -m GET -c 20 -d 20 -p 2 -w 2 http://localhost:19934/benchmark
+
+# bench-ac1:
+# 	autocannon -m GET -c 20 -d 20 -p 2 -w 2 http://localhost:19200/info
+
+# bench-ac2:
+# 	autocannon -m GET -c 20 -d 20 -p 2 -w 2 http://localhost:9200/
