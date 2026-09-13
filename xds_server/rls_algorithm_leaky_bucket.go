@@ -70,7 +70,7 @@ func (l *leakyBucketLimiter) Algorithm() Algorithm {
 	return AlgoLeakyBucket
 }
 
-func (l *leakyBucketLimiter) Load(ctx context.Context, rdb *redis.Client) {
+func (l *leakyBucketLimiter) Load(ctx context.Context, rdb redis.UniversalClient) {
 	if rdb == nil {
 		return
 	}

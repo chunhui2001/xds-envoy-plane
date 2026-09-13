@@ -67,6 +67,9 @@ func Delete(listenerName string) {
 	}
 }
 
+// Load 读取 listener 的限流配置（算法、L1/L2、Global / User 配额），RLS 每条 descriptor 判定都会调用。
+// 来源：进程内缓存 → Redis __rls_cfg:<listener>（由控制面 Save 写入，内容同 MySQL t_listeners.f_rls_algorithm）→ 默认配置。
+// 结果缓存 cacheTTL，因此控制面修改配置后最多 5s 才在 RLS 生效。
 func Load(listenerName string) types.RlsAlgorithm {
 	if listenerName == "" {
 		return types.DefaultRlsAlgorithm()
@@ -74,27 +77,33 @@ func Load(listenerName string) types.RlsAlgorithm {
 
 	now := time.Now()
 
+	// 命中且未过期直接返回，避免每个请求都访问 Redis
 	cacheMu.Lock()
+
 	if hit, ok := cache[listenerName]; ok && hit.expireAt.After(now) {
 		cfg := hit.cfg
 		cacheMu.Unlock()
 
 		return cfg
 	}
+
 	cacheMu.Unlock()
 
+	// 未启用 Redis、key 不存在、读取失败或 JSON 非法时都使用默认配置（User 100/s · Burst 200）
 	cfg := types.DefaultRlsAlgorithm()
 
 	if redix.Client != nil {
 		raw, err := redix.Client.Get(context.Background(), redisKey(listenerName)).Result()
 
 		if err == nil {
+			// 解析时会 Normalize：缺失或 <= 0 的字段回退到默认值
 			cfg = types.ParseRlsAlgorithm(raw)
 		} else if err != redis.Nil {
 			logx.Errorf("rlsconfig.Load: listener=%s err=%v", listenerName, err)
 		}
 	}
 
+	// 默认配置也会被缓存：Redis 故障期间这 5s 内按默认配额限流
 	cacheMu.Lock()
 	cache[listenerName] = cachedCfg{cfg: cfg, expireAt: now.Add(cacheTTL)}
 	cacheMu.Unlock()

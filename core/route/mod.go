@@ -119,7 +119,7 @@ func NewRoute0(routeName string, domains ...string) *routepb.RouteConfiguration 
 
 	routes = append(
 		routes,
-		directFaviconRoute(routeName, "/favicon.ico", faviconIcoBytes),
+		directFaviconRoute(routeName, "/favicon.ico", faviconIcoBytes1),
 		directResponseRoute(routeName, "/info", "Yeah, your server running and kicked."),
 		// /get 只挂在 NewRoute0 占位 RDS（本函数）。NewRoute1 / NewRoute2 没有这条路由，
 		// 生产 listener 访问 /get 一般是 404，而不是回显 header。
@@ -149,6 +149,33 @@ func NewRoute0(routeName string, domains ...string) *routepb.RouteConfiguration 
 }
 
 func directFaviconRoute(routeName string, path string, favicon []byte) *routepb.Route {
+	return directFaviconRouteWithMime(routeName, path, favicon, "image/x-icon")
+}
+
+func directFaviconRouteWithMime(routeName string, path string, favicon []byte, mimeType string) *routepb.Route {
+	headers := []*corev3.HeaderValueOption{
+		{
+			Header: &corev3.HeaderValue{
+				Key:   "content-type",
+				Value: mimeType,
+			},
+		},
+		{
+			Header: &corev3.HeaderValue{
+				Key:   "cache-control",
+				Value: "no-store",
+			},
+		},
+	}
+	if mimeType == "image/svg+xml" {
+		headers = append(headers, &corev3.HeaderValueOption{
+			Header: &corev3.HeaderValue{
+				Key:   "content-security-policy",
+				Value: "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'",
+			},
+		})
+	}
+
 	return &routepb.Route{
 		Name: routeName,
 		Match: &routepb.RouteMatch{
@@ -166,21 +193,16 @@ func directFaviconRoute(routeName string, path string, favicon []byte) *routepb.
 				},
 			},
 		},
-		ResponseHeadersToAdd: []*corev3.HeaderValueOption{
-			{
-				Header: &corev3.HeaderValue{
-					Key:   "content-type",
-					Value: "image/x-icon",
-				},
-			},
-			{
-				Header: &corev3.HeaderValue{
-					Key:   "cache-control",
-					Value: "no-store",
-				},
-			},
-		},
+		ResponseHeadersToAdd: headers,
 	}
+}
+
+func NewRoute0WithFavicon(routeName, mimeType string, favicon []byte) *routepb.RouteConfiguration {
+	rc := NewRoute0(routeName)
+	if len(rc.VirtualHosts) > 0 && len(rc.VirtualHosts[0].Routes) > 0 && len(favicon) > 0 {
+		rc.VirtualHosts[0].Routes[0] = directFaviconRouteWithMime(routeName, "/favicon.ico", favicon, mimeType)
+	}
+	return rc
 }
 
 // directGetHeadersRoute 仅由 NewRoute0 使用。
@@ -468,9 +490,8 @@ func applyRouteRetryPolicy(route *routepb.Route, spec types.RouteSpec) {
 		}
 
 		rp := &routepb.RetryPolicy{
-			RetryOn:       strings.Join(policyTokens, ","),
-			NumRetries:    &wrapperspb.UInt32Value{Value: 3},
-			PerTryTimeout: durationpb.New(25 * time.Second),
+			RetryOn:    strings.Join(policyTokens, ","),
+			NumRetries: &wrapperspb.UInt32Value{Value: 3},
 			// POST / DELETE 非幂等，重试会重复提交或重复删除。
 			// invert(:method=POST|DELETE)，只有其它方法才允许进入 retry_on / retriable_status_codes。
 			RetriableRequestHeaders: []*routepb.HeaderMatcher{
@@ -492,6 +513,11 @@ func applyRouteRetryPolicy(route *routepb.Route, spec types.RouteSpec) {
 
 		if len(statusCodes) > 0 {
 			rp.RetriableStatusCodes = statusCodes
+		}
+
+		// timeout_sec=0 表示禁用路由超时；再写 per_try_timeout 会把首次尝试也卡死（如 TTS POST）。
+		if spec.TimeoutSec > 0 {
+			rp.PerTryTimeout = durationpb.New(time.Duration(spec.TimeoutSec) * time.Second)
 		}
 
 		route.GetRoute().RetryPolicy = rp
@@ -519,7 +545,13 @@ func applyRouteRetryPolicy(route *routepb.Route, spec types.RouteSpec) {
 func applyRouteService(route *routepb.Route, spec types.RouteSpec) {
 	if spec.ServiceName != "" {
 		_fields := make(map[string]*structpb.Value, 0)
+		_fields["tenant_id"] = structpb.NewStringValue(spec.TenantID)
+		_fields["cluster_name"] = structpb.NewStringValue(spec.ClusterName)
 		_fields["service_name"] = structpb.NewStringValue(spec.ServiceName)
+
+		if spec.EnableAuthz {
+			_fields["enable_authz"] = structpb.NewBoolValue(spec.EnableAuthz)
+		}
 
 		if spec.HttpAuthUname != "" {
 			_fields["http_auth_uname"] = structpb.NewStringValue(spec.HttpAuthUname)
@@ -604,6 +636,22 @@ func newRoute(routeName string, spec types.RouteSpec) *routepb.Route {
 func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfiguration {
 	routes := make([]*routepb.Route, 0)
 
+	favicon, mimeType := []byte(nil), ""
+	for _, spec := range specs {
+		if len(spec.Favicon) > 0 {
+			favicon, mimeType = spec.Favicon, spec.FaviconMimeType
+			break
+		}
+	}
+	if len(favicon) == 0 {
+		favicon = faviconIcoBytes2
+		mimeType = "image/x-icon"
+	}
+	routes = append(
+		routes,
+		directFaviconRouteWithMime(routeName, "/favicon.ico", favicon, mimeType),
+	)
+
 	for _, spec := range specs {
 		for _, rewrite := range spec.RouteMapping {
 			route := newRoute(routeName, spec)
@@ -613,7 +661,7 @@ func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigu
 			applyRouteUpgrade(route, spec)
 			applyRouteMatchRewrite(route, spec, rewrite[0], rewrite[1])
 			applyHostRewrite(route, spec)
-			ApplyRateLimits(spec.ClusterName, route.GetRoute()) // 设计限流 key
+			ApplyRateLimits(spec.TenantID, spec.ClusterName, route.GetRoute()) // 设计限流 key
 			applyRouteRetryPolicy(route, spec)
 			applyRouteService(route, spec)
 			applyRouteFilter(route, spec)
@@ -635,7 +683,8 @@ func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigu
 	}
 
 	route := &routepb.RouteConfiguration{
-		Name: routeName,
+		Name:                           routeName,
+		MaxDirectResponseBodySizeBytes: wrapperspb.UInt32(maxDirectResponseBodySizeBytes),
 		Metadata: &corev3.Metadata{
 			FilterMetadata: map[string]*structpb.Struct{
 				"xds.listener_extras": {
@@ -677,7 +726,7 @@ func NewRoute2(routeName string, specs map[string][]types.RouteSpec) *routepb.Ro
 				applyRouteUpgrade(route, spec)
 				applyRouteMatchRewrite(route, spec, rewrite[0], rewrite[1])
 				applyHostRewrite(route, spec)
-				ApplyRateLimits(spec.ClusterName, route.GetRoute()) // 设计限流 key
+				ApplyRateLimits(spec.TenantID, spec.ClusterName, route.GetRoute()) // 设计限流 key
 				applyRouteRetryPolicy(route, spec)
 				applyRouteService(route, spec)
 				applyRouteFilter(route, spec)
@@ -714,27 +763,45 @@ func NewPb(src proto.Message) *anypb.Any {
 }
 
 // 开启 RateLimit descriptor
-func ApplyRateLimits(cluster string, action *routepb.RouteAction) {
-	action.RateLimits = []*routepb.RateLimit{
-		// ✅ 规则 1：全局限流
+// 规则 1 每个请求都会生成，携带 cluster / tenant_id 供 RLS 识别当前路由（见 xds_server requestRouteInfo）。
+func ApplyRateLimits(tenantID string, cluster string, action *routepb.RouteAction) {
+	globalActions := []*routepb.RateLimit_Action{
 		{
-			Actions: []*routepb.RateLimit_Action{
-				{
-					ActionSpecifier: &routepb.RateLimit_Action_GenericKey_{
-						GenericKey: &routepb.RateLimit_Action_GenericKey{
-							DescriptorValue: "global",
-						},
-					},
+			ActionSpecifier: &routepb.RateLimit_Action_GenericKey_{
+				GenericKey: &routepb.RateLimit_Action_GenericKey{
+					DescriptorValue: "global",
 				},
-				{
-					ActionSpecifier: &routepb.RateLimit_Action_GenericKey_{
-						GenericKey: &routepb.RateLimit_Action_GenericKey{
-							DescriptorKey:   "cluster",
-							DescriptorValue: cluster,
-						},
+			},
+		},
+		{
+			ActionSpecifier: &routepb.RateLimit_Action_GenericKey_{
+				GenericKey: &routepb.RateLimit_Action_GenericKey{
+					DescriptorKey:   "cluster",
+					DescriptorValue: cluster,
+				},
+			},
+		},
+	}
+
+	// Envoy 要求 descriptor_value 非空，否则整个 RDS 被 NACK
+	if tenantID != "" {
+		globalActions = append(
+			globalActions,
+			&routepb.RateLimit_Action{
+				ActionSpecifier: &routepb.RateLimit_Action_GenericKey_{
+					GenericKey: &routepb.RateLimit_Action_GenericKey{
+						DescriptorKey:   "tenant_id",
+						DescriptorValue: tenantID,
 					},
 				},
 			},
+		)
+	}
+
+	action.RateLimits = []*routepb.RateLimit{
+		// ✅ 规则 1：全局限流
+		{
+			Actions: globalActions,
 		},
 		// ✅ 规则 2, 未登录用户限流：（ip + path + method）
 		{

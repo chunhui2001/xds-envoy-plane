@@ -32,6 +32,8 @@ CREATE TABLE `t_listeners` (
   `f_domain_names` varchar(4096) NOT NULL default '' COMMENT '域名',
   `f_filters` varchar(512) NOT NULL default '' COMMENT 'HTTP filters, 逗号分隔, 空=默认链',
   `f_rls_algorithm` varchar(1024) NOT NULL default '' COMMENT 'RLS 算法与配额 JSON',
+  `f_favicon_mime_type` VARCHAR(100) NULL AFTER f_rls_algorithm,
+  `f_favicon` MEDIUMBLOB NULL AFTER f_favicon_mime_type;
   `f_network_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'f_network_rbac_allow',
   `f_http_rbac_allow` varchar(4096) NOT NULL default '' COMMENT 'f_http_rbac_allow',
   `f_http_rbac_block_user_ip` varchar(4096) NOT NULL default '' COMMENT 'f_http_rbac_block_user_ip',
@@ -130,3 +132,9 @@ CREATE TABLE `t_tls_files` (
   PRIMARY KEY (`f_id`),
   UNIQUE KEY `uniq_tls_domain` (`f_tenant_id`, `f_listener_name`, `f_route_name`, `f_domain_name`)
 ) ENGINE=InnoDB default CHARSET=utf8mb3 COMMENT='TLS 证书';
+
+
+
+ALTER TABLE t_listeners
+    ADD COLUMN f_favicon_mime_type VARCHAR(100) NULL AFTER f_rls_algorithm,
+    ADD COLUMN f_favicon MEDIUMBLOB NULL AFTER f_favicon_mime_type;

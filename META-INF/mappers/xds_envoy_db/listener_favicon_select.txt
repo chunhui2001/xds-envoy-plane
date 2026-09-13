@@ -1,0 +1,12 @@
+{{ $CTX := $.CTX }}
+
+select
+    COALESCE(f_favicon_mime_type, '') AS f_favicon_mime_type,
+    COALESCE(f_favicon, CAST('' AS BINARY)) AS f_favicon
+from
+    t_listeners
+where
+    f_tenant_id={{ sql_bind .tenantID $CTX }}
+    and f_listener_name={{ sql_bind .listenerName $CTX }}
+limit 1
+;

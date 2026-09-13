@@ -93,7 +93,7 @@ func (x *DeltaServer) AddRDsListener(tenantID string, _listener *conf.ListenerCo
 				logx.Errorf("Error=%+v", err)
 			} else {
 				x.pushShadowCluster(nodeID)
-				x.pushListenerRoutes(nodeID, spec.RouteName, spec.Filters, updateRoutes)
+				x.pushListenerRoutes(nodeID, spec.RouteName, spec.Filters, spec.FaviconMimeType, spec.Favicon, updateRoutes)
 				logx.Infof("AddRDsListener: TenantID=%s, ListenerName=%s, RouteName=%s", tenantID, spec.Name, spec.RouteName)
 			}
 		}
@@ -144,10 +144,23 @@ func (x *DeltaServer) pushShadowCluster(nodeID string) {
 	}
 }
 
-func (x *DeltaServer) pushListenerRoutes(nodeID, specRouteName string, filterNames []string, updateRoutes map[string][]types.RouteSpec) {
+func (x *DeltaServer) pushListenerRoutes(nodeID, specRouteName string, filterNames []string, faviconMimeType string, favicon []byte, updateRoutes map[string][]types.RouteSpec) {
 	for routeName, specs := range listenerRouteUpdates(specRouteName, updateRoutes) {
-		rc := route.NewRoute0(routeName)
+		routeFaviconMimeType := ""
+		var routeFavicon []byte
+		if routeName == specRouteName {
+			routeFaviconMimeType = faviconMimeType
+			routeFavicon = favicon
+		}
+		rc := route.NewRoute0WithFavicon(routeName, routeFaviconMimeType, routeFavicon)
+
 		if len(specs) > 0 {
+			if routeName == specRouteName {
+				for i := range specs {
+					specs[i].FaviconMimeType = faviconMimeType
+					specs[i].Favicon = favicon
+				}
+			}
 			rc = route.NewRoute1(routeName, applyShadowOnSpecs(filterNames, specs)...)
 		}
 

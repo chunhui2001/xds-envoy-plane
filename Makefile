@@ -13,7 +13,11 @@ BUILD_IMAGE 	?=chunhui2001/debian_13.10:go-1.26.5
 TARGETARCH  ?=$(shell uname -m)
 SERVE_ARCH  := $(TARGETARCH)
 SERVE_OS    := $(shell uname -s | tr '[:upper:]' '[:lower:]')
+LD_FLARGS 	:=-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)
+DIST_NAME 	:=$(APP_NAME)-$(SERVE_OS)-$(TARGETARCH)
 
+echo0:
+	echo $(DIST_NAME)
 # ifeq ($(SERVE_ARCH),aarch64)
 # SERVE_ARCH := arm64
 # endif
@@ -107,11 +111,8 @@ run-plane: fmt
 run-rls: fmt
 	TZ=$(zone) go run -trimpath . -c ./config/bootstrap-rls.yaml
 
-Built1:
-	env GOOS=darwin GOARCH=$(TARGETARCH) CGO_ENABLED=0 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-darwin-$(TARGETARCH) ./main.go
-
 Built2:
-	env GOOS=linux  GOARCH=$(TARGETARCH) CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)" -o ./dist/$(APP_NAME)-linux-$(TARGETARCH) ./main.go
+	env GOOS=$(SERVE_OS) GOARCH=$(TARGETARCH) CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "$(LD_FLARGS)" -o ./dist/$(DIST_NAME) ./main.go
 
 Build0:
 	docker rm -f build_$(APP_NAME) >/dev/null 2>&1 && \
@@ -135,10 +136,10 @@ up-rls:
 	docker logs -f xds-envoy-rls-01
 
 serve-plane:
-	TZ=$(zone) ./dist/$(APP_NAME)-$(SERVE_OS)-$(shell uname -m) -c ./config/bootstrap-plane.yaml
+	TZ=$(zone) ./dist/$(DIST_NAME) -c ./config/bootstrap-plane.yaml
 
 serve-rls:
-	TZ=$(zone) ./dist/$(APP_NAME)-$(SERVE_OS)-$(shell uname -m) -c ./config/bootstrap-rls.yaml
+	TZ=$(zone) ./dist/$(DIST_NAME) -c ./config/bootstrap-rls.yaml
 
 echo:
 	echo $(shell uname -m)
@@ -218,6 +219,13 @@ bench-ac1:
 
 # bench-ac1:
 # 	autocannon -m GET -c 20 -d 20 -p 2 -w 2 http://localhost:19200/info
+
+
+
+# autocannon -m GET -c 20 -d 20 -p 2 -w 2 \
+#   -H "authorization=Bearer <your-api-key>" \
+#   -H "x-user-id=12345" \
+#   http://localhost:16600/
 
 # bench-ac2:
 # 	autocannon -m GET -c 20 -d 20 -p 2 -w 2 http://localhost:9200/

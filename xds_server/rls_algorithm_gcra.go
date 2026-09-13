@@ -79,7 +79,7 @@ func (l *gcraLimiter) Algorithm() Algorithm {
 	return AlgoGCRA
 }
 
-func (l *gcraLimiter) Load(ctx context.Context, rdb *redis.Client) {
+func (l *gcraLimiter) Load(ctx context.Context, rdb redis.UniversalClient) {
 	if rdb == nil {
 		return
 	}

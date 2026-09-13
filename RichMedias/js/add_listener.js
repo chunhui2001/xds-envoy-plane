@@ -439,6 +439,15 @@ $("#add_listener_form").on('submit', async (event) =>  {
 
   const formData = new FormData();
 
+  if (window._getListenerFaviconFile) {
+    const faviconFile = window._getListenerFaviconFile();
+    if (faviconFile) formData.append("favicon_file", faviconFile);
+  }
+  formData.append(
+    "favicon_remove",
+    window._shouldRemoveListenerFavicon && window._shouldRemoveListenerFavicon() ? "true" : "false"
+  );
+
   formData.append("listener_name", $("#listener_name").val());
   formData.append("listener_port", parseInt($("#listener_port").val()));
   formData.append("protocol", $("#protocol").val());
@@ -778,6 +787,146 @@ window.syncRlsFields = function (algo) {
 };
 
 $(function () {
+  const faviconInput = document.getElementById("listener_favicon");
+  const faviconDropzone = document.getElementById("listener_favicon_dropzone");
+
+  if (faviconInput && faviconDropzone) {
+    const faviconPreview = document.getElementById("listener_favicon_preview");
+    const faviconPlaceholder = document.getElementById("listener_favicon_placeholder");
+    const faviconFilename = document.getElementById("listener_favicon_filename");
+    const faviconStatus = document.getElementById("listener_favicon_status");
+    const faviconError = document.getElementById("listener_favicon_error");
+    const faviconAction = document.getElementById("listener_favicon_action");
+    const faviconActionIcon = document.getElementById("listener_favicon_action_icon");
+    const faviconActionText = document.getElementById("listener_favicon_action_text");
+    const faviconExistingSrc = faviconPreview.dataset.existingSrc;
+    let faviconObjectURL = null;
+    let selectedFaviconFile = null;
+    let removeStoredFavicon = false;
+
+    function setFaviconSelected(selected) {
+      faviconAction.dataset.hasFile = selected ? "true" : "false";
+      faviconAction.setAttribute("aria-label", selected ? "移除已选图标" : "选择图标文件");
+      faviconActionIcon.className = selected ? "bi bi-x-lg" : "bi bi-upload";
+      faviconActionText.textContent = selected ? "移除" : "选择文件";
+    }
+
+    function clearFaviconPreview() {
+      if (faviconObjectURL) {
+        URL.revokeObjectURL(faviconObjectURL);
+        faviconObjectURL = null;
+      }
+
+      selectedFaviconFile = null;
+      faviconPreview.removeAttribute("src");
+      faviconPreview.classList.add("tw:hidden");
+      faviconPlaceholder.classList.remove("tw:hidden");
+      faviconFilename.textContent = removeStoredFavicon ? "当前图标已标记移除" : "尚未选择图标";
+      faviconStatus.textContent = removeStoredFavicon
+        ? "保存 Listener 后将移除现有图标。"
+        : "拖放 PNG、SVG 或 ICO（最大 128 KB）到此处，或点击选择。保存 Listener 时一并上传。";
+      setFaviconSelected(false);
+    }
+
+    function showExistingFavicon() {
+      if (!faviconExistingSrc) {
+        clearFaviconPreview();
+        return;
+      }
+      faviconPreview.onload = function () {
+        faviconPreview.classList.remove("tw:hidden");
+        faviconPlaceholder.classList.add("tw:hidden");
+        faviconFilename.textContent = "当前已设置图标";
+        faviconStatus.textContent = "已保存的 Listener 图标；选择新文件可替换。";
+        setFaviconSelected(true);
+      };
+      faviconPreview.onerror = function () {
+        faviconPreview.classList.add("tw:hidden");
+        faviconPlaceholder.classList.remove("tw:hidden");
+        faviconFilename.textContent = "已有图标，但无法预览";
+        faviconStatus.textContent = "可以选择新文件替换此图标。";
+        setFaviconSelected(true);
+      };
+      faviconPreview.src = faviconExistingSrc;
+    }
+
+    function previewFavicon(file) {
+      faviconError.textContent = "";
+      if (!file) return;
+
+      if (!/\.(png|svg|ico)$/i.test(file.name)) {
+        faviconInput.value = "";
+        faviconError.textContent = "请选择 PNG、SVG 或 ICO 格式的图标文件。";
+        return;
+      }
+      if (file.size > 128 * 1024) {
+        faviconInput.value = "";
+        faviconError.textContent = "图标文件不能超过 128 KB。";
+        return;
+      }
+
+      if (faviconObjectURL) URL.revokeObjectURL(faviconObjectURL);
+      faviconObjectURL = URL.createObjectURL(file);
+      selectedFaviconFile = file;
+      removeStoredFavicon = false;
+      const objectURL = faviconObjectURL;
+      faviconPreview.onload = function () {
+        if (faviconObjectURL !== objectURL) return;
+        faviconPreview.classList.remove("tw:hidden");
+        faviconPlaceholder.classList.add("tw:hidden");
+        faviconFilename.textContent = file.name;
+        faviconStatus.textContent = "本地预览已就绪；提交表单后保存并应用。";
+        setFaviconSelected(true);
+      };
+      faviconPreview.onerror = function () {
+        if (faviconObjectURL !== objectURL) return;
+        clearFaviconPreview();
+        faviconInput.value = "";
+        faviconError.textContent = "无法预览此文件，请确认它是有效的 PNG、SVG 或 ICO 图标。";
+        showExistingFavicon();
+      };
+      faviconPreview.src = objectURL;
+    }
+
+    faviconInput.addEventListener("change", function () {
+      previewFavicon(faviconInput.files && faviconInput.files[0]);
+    });
+    faviconAction.addEventListener("click", function () {
+      if (faviconAction.dataset.hasFile === "true") {
+        faviconInput.value = "";
+        faviconError.textContent = "";
+        removeStoredFavicon = !!faviconExistingSrc;
+        clearFaviconPreview();
+        faviconInput.focus();
+      } else {
+        faviconInput.click();
+      }
+    });
+
+    faviconDropzone.addEventListener("dragover", function (event) {
+      event.preventDefault();
+      faviconDropzone.dataset.dragging = "true";
+    });
+    faviconDropzone.addEventListener("dragleave", function (event) {
+      if (!faviconDropzone.contains(event.relatedTarget)) {
+        faviconDropzone.dataset.dragging = "false";
+      }
+    });
+    faviconDropzone.addEventListener("drop", function (event) {
+      event.preventDefault();
+      faviconDropzone.dataset.dragging = "false";
+      previewFavicon(event.dataTransfer.files && event.dataTransfer.files[0]);
+    });
+
+    window._getListenerFaviconFile = function () {
+      return selectedFaviconFile;
+    };
+    window._shouldRemoveListenerFavicon = function () {
+      return removeStoredFavicon;
+    };
+    showExistingFavicon();
+  }
+
   window.syncRlsFields();
   var rlsFilterEl = document.getElementById("filter_rls") ||
     document.querySelector('#add_listener_form input[name="filters"][value="RlsFilter"]');

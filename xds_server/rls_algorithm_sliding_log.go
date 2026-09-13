@@ -54,7 +54,7 @@ func (l *slidingLogLimiter) Algorithm() Algorithm {
 	return AlgoSlidingWindowLog
 }
 
-func (l *slidingLogLimiter) Load(ctx context.Context, rdb *redis.Client) {
+func (l *slidingLogLimiter) Load(ctx context.Context, rdb redis.UniversalClient) {
 	if rdb == nil {
 		return
 	}

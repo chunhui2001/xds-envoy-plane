@@ -15,7 +15,9 @@ server:
   role: sidecar
   server_docker: false
   server_time_zone: Asia/Shanghai
-  sidecar_server_port_rls: 18503    # 限流服务。须与 bootstrap-plane.yaml 的 rls-cluster 端口一致
+  sidecar_server_port_rls: 28503    # 限流服务。须与 bootstrap-plane.yaml 的 rls-cluster 端口一致
+
+  xds_plane_port: 8120
 
 redis:
   redis_mode: "standalone"

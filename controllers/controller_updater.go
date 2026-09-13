@@ -3,6 +3,7 @@ package controllers
 import (
 	"fmt"
 	"mime/multipart"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -10,6 +11,7 @@ import (
 
 	"xds-envoy-plane/core"
 	"xds-envoy-plane/core/types"
+	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/request"
 	"xds-envoy-plane/pkg/tlsutil"
 	"xds-envoy-plane/pkg/utils"
@@ -46,6 +48,19 @@ func AddListenerForm(c *request.Context) {
 		rls = data.CurrListener.RlsAlgorithm
 	}
 
+	faviconURL := ""
+	if data.CurrListener != nil {
+		favicon, err := service.SelectListenerFavicon(tenantID, data.CurrListener.ListenerName)
+		if err != nil {
+			c.Failc(500, "读取 Listener 图标失败: %v", err)
+			return
+		}
+		if favicon != nil && len(favicon.Data) > 0 {
+			faviconURL = "/listener-favicon/" + url.PathEscape(tenantID) +
+				"?listenerName=" + url.QueryEscape(data.CurrListener.ListenerName)
+		}
+	}
+
 	c.Jet(
 		200,
 		"add_listener.html",
@@ -57,8 +72,41 @@ func AddListenerForm(c *request.Context) {
 			"rootDir":        utils.RootDir(),
 			"alsLogFilePath": utils.EnvoyLogFile("envoy_" + alsListenerName + "_access.log"),
 			"rls":            rls,
+			"faviconURL":     faviconURL,
 		},
 	)
+}
+
+func AddListenerFavicon(c *request.Context) {
+	tenantID := c.Param("tenantID")
+	listenerName := c.Query("listenerName")
+	if tenantID == "" || listenerName == "" {
+		c.Status(400)
+		return
+	}
+
+	favicon, err := service.SelectListenerFavicon(tenantID, listenerName)
+	if err != nil {
+		logx.Errorf("AddListenerFavicon: tenantID=%s, listenerName=%s, error=%v", tenantID, listenerName, err)
+		c.String(500, "读取 Listener 图标失败")
+		return
+	}
+	if favicon == nil || len(favicon.Data) == 0 {
+		c.String(404, "Listener 图标不存在")
+		return
+	}
+	if favicon.MimeType != "image/png" && favicon.MimeType != "image/svg+xml" && favicon.MimeType != "image/x-icon" {
+		logx.Errorf("AddListenerFavicon: unsupported content type %q for tenantID=%s listenerName=%s", favicon.MimeType, tenantID, listenerName)
+		c.String(500, "Listener 图标类型无效")
+		return
+	}
+
+	c.Header("Cache-Control", "no-store")
+	c.Header("X-Content-Type-Options", "nosniff")
+	if favicon.MimeType == "image/svg+xml" {
+		c.Header("Content-Security-Policy", "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'")
+	}
+	c.Data(200, favicon.MimeType, favicon.Data)
 }
 
 func AddListenerPost(c *request.Context, x core.ADSServer) {
@@ -79,8 +127,36 @@ func AddListenerPost(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	form, _ := c.MultipartForm()
+	form, err := c.MultipartForm()
+	if err != nil {
+		c.Failc(400, "读取表单失败: %v", err)
+		return
+	}
 	deletedIDs := parseDeletedIDs(form)
+
+	payload.FaviconAction = "keep"
+	faviconFiles := form.File["favicon_file"]
+	removeFavicon := form.Value["favicon_remove"]
+	if len(faviconFiles) > 1 {
+		c.Failc(400, "一次只能上传一个图标文件")
+		return
+	}
+	if len(faviconFiles) == 1 {
+		if len(removeFavicon) > 0 && strings.EqualFold(removeFavicon[0], "true") {
+			c.Failc(400, "不能同时上传和移除图标")
+			return
+		}
+		data, mimeType, err := readFaviconUpload(faviconFiles[0])
+		if err != nil {
+			c.Failc(400, "%v", err)
+			return
+		}
+		payload.FaviconAction = "replace"
+		payload.FaviconMimeType = mimeType
+		payload.Favicon = data
+	} else if len(removeFavicon) > 0 && strings.EqualFold(removeFavicon[0], "true") {
+		payload.FaviconAction = "remove"
+	}
 
 	var newCerts []tlsutil.DomainCert
 

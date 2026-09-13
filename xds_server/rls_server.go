@@ -9,6 +9,7 @@ import (
 
 	rlsv3 "github.com/envoyproxy/go-control-plane/envoy/service/ratelimit/v3"
 
+	"xds-envoy-plane/core/rlsconfig"
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/redix"
@@ -19,7 +20,7 @@ import (
 // 具体算法（令牌桶等）在各自文件里，limiters 按 Algorithm 查找。
 type RLsServer struct {
 	rlsv3.UnimplementedRateLimitServiceServer
-	redis    *redis.Client
+	redis    redis.UniversalClient
 	limiters map[Algorithm]Limiter
 }
 
@@ -61,7 +62,7 @@ func NewRLsServer(port int) *RLsServer {
 		cc.Load(ctx, redix.Client)
 
 		s.redis = redix.Client
-		log.Printf("🖥️  sidecar RLS gRPC server listening on %d (redis=%s)", port, redix.Client.Options().Addr)
+		log.Printf("🖥️  sidecar RLS gRPC server listening on %d (redis=%s)", port, redix.ConnInfo)
 	} else {
 		log.Printf("🖥️  sidecar RLS gRPC server listening on %d (redis=off, L1-only)", port)
 	}
@@ -99,6 +100,11 @@ func (s *RLsServer) ShouldRateLimit(
 		}, nil
 	}
 
+	userID, _ := requestUserID(req.Descriptors)
+	tenantID, clusterName := requestRouteInfo(req.Descriptors)
+	userQuota, hasUserQuota := rlsconfig.LoadUserQuotaV2(tenantID, clusterName, userID)
+	// logx.Infof("[RLS] domain=%s, tenantId=%s, cluster=%s, userId=%s, remoteIP=%s, descriptors=%d, userQuota=%t %+v", req.GetDomain(), tenantID, clusterName, userID, remoteIP, len(req.Descriptors), hasUserQuota, userQuota)
+
 	now := time.Now().UnixMilli()
 	var pipe redis.Pipeliner
 
@@ -115,10 +121,10 @@ func (s *RLsServer) ShouldRateLimit(
 	var remotes []pending
 
 	for _, d := range req.Descriptors {
-		policy := resolvePolicy(req.Domain, d)
+		policy := resolvePolicy(req.Domain, d, userQuota, hasUserQuota)
 
 		if policy.Skip {
-			logx.Infof("[RLS] skip scope=%s key=`%s`", policy.Scope, policy.LogKey)
+			// logx.Infof("[RLS] skip scope=%s key=`%s`", policy.Scope, policy.LogKey)
 
 			continue
 		}
@@ -173,7 +179,12 @@ func (s *RLsServer) ShouldRateLimit(
 		_, err := pipe.Exec(ctx)
 
 		if err != nil {
-			logx.Errorf("redis pipeline error: %v", err)
+			// ctx 已结束说明是 Envoy 先放弃（超时 / 下游断开），不是 Redis 故障
+			if ctx.Err() != nil {
+				// logx.Warnf("redis pipeline aborted by caller: %v", err)
+			} else {
+				logx.Errorf("redis pipeline error: %v", err)
+			}
 
 			// pipeline 失败：整单 fail-open
 			return &rlsv3.RateLimitResponse{
@@ -185,7 +196,11 @@ func (s *RLsServer) ShouldRateLimit(
 			res, err := r.cmd.Result()
 
 			if err != nil {
-				logx.Errorf("redis cmd error: %v", err)
+				if ctx.Err() != nil {
+					logx.Warnf("redis cmd aborted by caller: %v", err)
+				} else {
+					logx.Errorf("redis cmd error: %v", err)
+				}
 
 				continue // 单条失败：该 descriptor 放行
 			}

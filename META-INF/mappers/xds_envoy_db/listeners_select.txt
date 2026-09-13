@@ -1,7 +1,25 @@
 {{ $CTX := $.CTX }}
 
 select
-    *
+    f_id,
+    f_tenant_id,
+    f_listener_name,
+    f_listener_port,
+    f_protocol,
+    f_route_name,
+    f_domain_names,
+    f_network_rbac_allow,
+    f_http_rbac_allow,
+    f_http_rbac_block_user_ip,
+    f_stream_idle_timeout,
+    f_idle_timeout,
+    f_max_concurrent_streams,
+    f_per_connection_buffer_limit_bytes,
+    f_filters,
+    f_rls_algorithm,
+    f_description,
+    f_created_at,
+    f_last_updated_at
 from
     t_listeners
 where

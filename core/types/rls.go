@@ -15,11 +15,14 @@ const (
 	RlsAlgoConcurrency      = "concurrency"
 )
 
+// RlsQuota 一个 scope（global / user）的配额。按算法只用其中一组，另一组在 JSON() 时清零：
+// 令牌桶 / 漏桶 / GCRA 用 RatePerSec + Burst；固定窗口 / 滑动窗口 / 滑动日志 / 并发用 Limit + WindowSec。
+// 字段 <= 0 时 normalize 回退到默认值。
 type RlsQuota struct {
-	RatePerSec int64 `json:"rate_per_sec,omitempty"`
-	Burst      int64 `json:"burst,omitempty"`
-	Limit      int64 `json:"limit,omitempty"`
-	WindowSec  int64 `json:"window_sec,omitempty"`
+	RatePerSec int64 `json:"rate_per_sec,omitempty"` // 每秒补充的令牌数（漏桶为每秒漏出数），即长期平均 QPS
+	Burst      int64 `json:"burst,omitempty"`        // 桶容量：空闲后可瞬时放行的最大请求数
+	Limit      int64 `json:"limit,omitempty"`        // 窗口算法：每个窗口内允许的请求数；并发算法：最大同时在途数
+	WindowSec  int64 `json:"window_sec,omitempty"`   // 窗口长度（秒）；并发算法为每个请求占用槽位的时长
 }
 
 type RlsAlgorithm struct {
@@ -116,6 +119,11 @@ func defaultEnableL2(algo string) bool {
 	default:
 		return true
 	}
+}
+
+// WithDefaults 用 d 补齐 q 中 <= 0 的字段。
+func (q RlsQuota) WithDefaults(d RlsQuota) RlsQuota {
+	return q.normalize(d)
 }
 
 func (q RlsQuota) normalize(d RlsQuota) RlsQuota {

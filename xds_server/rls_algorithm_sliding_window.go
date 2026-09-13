@@ -60,7 +60,7 @@ func (l *slidingWindowLimiter) Algorithm() Algorithm {
 	return AlgoSlidingWindow
 }
 
-func (l *slidingWindowLimiter) Load(ctx context.Context, rdb *redis.Client) {
+func (l *slidingWindowLimiter) Load(ctx context.Context, rdb redis.UniversalClient) {
 	if rdb == nil {
 		return
 	}

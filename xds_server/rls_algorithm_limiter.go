@@ -63,7 +63,7 @@ func storeLocalFirst(cache *sync.Map, key string, val any) (loaded bool) {
 type Limiter interface {
 	Algorithm() Algorithm
 	// Load 预热 Redis Lua，避免首次 EVAL 的加载开销。rdb 为 nil 时跳过。
-	Load(ctx context.Context, rdb *redis.Client)
+	Load(ctx context.Context, rdb redis.UniversalClient)
 	// ConsumeLocal 尝试 L1。见 LocalResult 语义。
 	ConsumeLocal(key string, p LimitPolicy, now, requested int64) LocalResult
 	// EnqueueRemote 把一次 Redis 判定挂进 pipeline，不在此处 Exec。

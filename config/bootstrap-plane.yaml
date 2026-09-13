@@ -60,7 +60,7 @@ redis:
   redis_route_randomly: true
 
 click_house:
-  disable: false
+  disable: true
   server: "127.0.0.1:19000"
   database: "default"
   username: "default"
@@ -136,22 +136,16 @@ clusters:
         port: 18203
         weight: 100
   # Envoy 在宿主机上访问 docker-compose-rls 的发布端口（容器内仍是 :18503）
-  # - cluster_name: rls-cluster
-  #   tenant_id: tenant-0
-  #   host_name: ""
-  #   discover_type: dns
-  #   protocol: gRPC
-  #   insecure_skip_verify: true
-  #   endpoints:
-  #     - host: 127.0.0.1
-  #       port: 18303
-  #       weight: 100
-  #     - host: 127.0.0.1
-  #       port: 18304
-  #       weight: 100
-  #     - host: 127.0.0.1
-  #       port: 18305
-  #       weight: 100
+  - cluster_name: rls-cluster
+    tenant_id: tenant-0
+    host_name: ""
+    discover_type: dns
+    protocol: gRPC
+    insecure_skip_verify: true
+    endpoints:
+      - host: 127.0.0.1
+        port: 28503
+        weight: 100
   - cluster_name: ext-authz-cluster
     tenant_id: tenant-0
     host_name: ""

@@ -86,6 +86,14 @@ func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 	user_token := httpReq.GetHeaders()["authorization"]
 	network := httpReq.GetHeaders()["network"]
 
+	if user_token == "" {
+		user_token = httpReq.GetHeaders()["api-key"]
+	}
+
+	if user_token == "" {
+		user_token = httpReq.GetHeaders()["x-api-key"]
+	}
+
 	userInfo := &entities.UserInfo{
 		UserID:   "0",
 		ApiKEY:   user_token,
@@ -104,8 +112,22 @@ func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 
 	fields := meta.GetFields()
 
+	if val, ok := fields["tenant_id"]; ok {
+		userInfo.Cluster.TenantID = val.GetStringValue()
+	}
+
+	if val, ok := fields["cluster_name"]; ok {
+		userInfo.Cluster.ClusterName = val.GetStringValue()
+	}
+
 	if val, ok := fields["service_name"]; ok {
 		userInfo.Cluster.ServiceName = val.GetStringValue()
+	}
+
+	if val, ok := fields["enable_authz"]; ok {
+		userInfo.Cluster.EnableAuthz = val.GetBoolValue()
+	} else {
+		userInfo.Cluster.EnableAuthz = false
 	}
 
 	if val, ok := fields["http_auth_uname"]; ok {
@@ -133,30 +155,28 @@ func applyUserInfo(req *authv3.CheckRequest) (*entities.UserInfo, error) {
 		userInfo.ApiKEY = matches[2]
 	}
 
-	if userInfo.Cluster.ServiceName == "infura_service" && userInfo.ApiKEY == "" {
+	if userInfo.Cluster.EnableAuthz && userInfo.ApiKEY == "" {
 
 		return userInfo, errors.New("401 Unauthorized")
 	}
 
-	if userInfo.Cluster.ServiceName == "infura_service" && userInfo.ApiKEY != "" {
+	if userInfo.ApiKEY != "" {
 		// 根据 apiKey 查询 userid
-		if user, err := service.QueryUserByApiKey(userInfo.ApiKEY, userInfo.Network); err != nil {
+		if user, err := service.QueryUserByApiKeyV2(userInfo.ApiKEY, userInfo.Cluster.TenantID, userInfo.Cluster.ClusterName); err != nil {
 
 			return userInfo, errors.New("401 Unauthorized")
 		} else if user != nil {
-			if userInfo.Network == "" {
+			if userInfo.Cluster.ServiceName == "infura_service" && userInfo.Network == "" {
 
 				return userInfo, errors.New("401 Unauthorized")
 			}
 
-			if user_token != "" {
-				if !strings.HasPrefix(userInfo.Network, ":::") {
+			if userInfo.Cluster.ServiceName == "infura_service" && !strings.HasPrefix(userInfo.Network, ":::") {
 
-					return userInfo, errors.New("401 Unauthorized")
-				}
-
-				userInfo.Network = strings.TrimPrefix(userInfo.Network, ":::")
+				return userInfo, errors.New("401 Unauthorized")
 			}
+
+			userInfo.Network = strings.TrimPrefix(userInfo.Network, ":::")
 
 			// 验证用户对当前链是否具有权限
 			// TODO

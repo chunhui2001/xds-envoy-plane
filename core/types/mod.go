@@ -33,6 +33,9 @@ type ListenerSpec struct {
 	Filters                       []string     `json:"filters" form:"filters"`
 	Description                   string       `json:"description" form:"description"`
 	RlsAlgorithm                  string       `json:"rls_algorithm" form:"rls_algorithm"`
+	FaviconAction                 string       `json:"-" form:"-"`
+	FaviconMimeType               string       `json:"-" form:"-"`
+	Favicon                       []byte       `json:"-" form:"-"`
 	RlsEnableL1                   bool         `json:"rls_enable_l1" form:"rls_enable_l1"`
 	RlsEnableL2                   bool         `json:"rls_enable_l2" form:"rls_enable_l2"`
 	RlsEnableGlobal               bool         `json:"rls_enable_global" form:"rls_enable_global"`
@@ -51,6 +54,7 @@ type ClusterSpec struct {
 	TenantID      string           `json:"tenant_id"`
 	ClusterName   string           `json:"cluster_name"`
 	ServiceName   string           `json:"service_name"`
+	EnableAuthz   bool             `json:"enable_authz"`
 	Host          string           `json:"address_host"`
 	Port          uint32           `json:"port_value"`
 	DiscoverType  string           `json:"discover_type"` // dns OR eds
@@ -71,10 +75,13 @@ type EndpointSpec struct {
 }
 
 type RouteSpec struct {
-	TenantID string `json:"tenant_id"`
+	TenantID        string `json:"tenant_id"`
+	FaviconMimeType string `json:"-"`
+	Favicon         []byte `json:"-"`
 	// Name          string            `json:"route_name"`
 	ClusterName   string `json:"cluster_name"`
 	ServiceName   string `json:"service_name"`
+	EnableAuthz   bool   `json:"enable_authz"`
 	ClusterWeight uint32 `json:"cluster_weight"`
 	HttpAuthUname string `json:"http_auth_uname"`
 	HttpAuthPassd string `json:"http_auth_passd"`

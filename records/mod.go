@@ -17,9 +17,16 @@ type ListenerRecord struct {
 	PerConnectionBufferLimitBytes uint32 `db:"f_per_connection_buffer_limit_bytes" json:"per_connection_buffer_limit_bytes"`
 	Filters                       string `db:"f_filters" json:"filters"`
 	RlsAlgorithm                  string `db:"f_rls_algorithm" json:"rls_algorithm"`
+	FaviconMimeType               string `db:"f_favicon_mime_type" json:"-"`
+	Favicon                       []byte `db:"f_favicon" json:"-"`
 	Description                   string `db:"f_description" json:"description"`
 	CreatedAt                     uint64 `db:"f_created_at" json:"created_at"`
 	LastUpdatedAt                 uint64 `db:"f_last_updated_at" json:"last_updated_at"`
+}
+
+type ListenerFaviconRecord struct {
+	MimeType string `db:"f_favicon_mime_type"`
+	Data     []byte `db:"f_favicon"`
 }
 
 type ClusterRecord struct {

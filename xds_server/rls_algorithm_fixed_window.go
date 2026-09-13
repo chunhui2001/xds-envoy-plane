@@ -47,7 +47,7 @@ func (l *fixedWindowLimiter) Algorithm() Algorithm {
 	return AlgoFixedWindow
 }
 
-func (l *fixedWindowLimiter) Load(ctx context.Context, rdb *redis.Client) {
+func (l *fixedWindowLimiter) Load(ctx context.Context, rdb redis.UniversalClient) {
 	if rdb == nil {
 		return
 	}

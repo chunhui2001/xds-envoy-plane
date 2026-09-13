@@ -20,7 +20,10 @@ type UserInfo struct {
 }
 
 type ClusterSpen struct {
+	TenantID      string
+	ClusterName   string
 	ServiceName   string
+	EnableAuthz   bool
 	HttpAuthUname string
 	HttpAuthPassd string
 }

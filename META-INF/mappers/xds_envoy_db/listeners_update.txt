@@ -18,6 +18,8 @@ set
     f_per_connection_buffer_limit_bytes     ={{ sql_bind .per_connection_buffer_limit_bytes $CTX }},
     f_filters                               ={{ sql_bind .filters $CTX }},
     f_rls_algorithm                         ={{ sql_bind .rls_algorithm $CTX }},
+    f_favicon_mime_type                     =CASE {{ sql_bind .favicon_action $CTX }} WHEN 'replace' THEN {{ sql_bind .favicon_mime_type $CTX }} WHEN 'remove' THEN NULL ELSE f_favicon_mime_type END,
+    f_favicon                               =CASE {{ sql_bind .favicon_action $CTX }} WHEN 'replace' THEN {{ sql_bind .favicon $CTX }} WHEN 'remove' THEN NULL ELSE f_favicon END,
     f_description                           ={{ sql_bind .description $CTX }},
     f_last_updated_at                       ={{ sql_bind .last_updated_at $CTX }}
 

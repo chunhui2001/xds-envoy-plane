@@ -23,6 +23,7 @@ server:
   sidecar_server_port_als: 18203    # access log
   sidecar_server_port_ext_proc: 18204    # ext_proc
 
+  xds_plane_addr: 127.0.0.1
   xds_plane_port: 8000
   shadow_server_port: 16374
   health_server_port: 13689
@@ -53,6 +54,7 @@ redis:
   redis_route_randomly: true
 
 click_house:
+  disable: true
   server: "clickhouse-26.2:9000"
   database: "default"
   username: "default"
@@ -121,22 +123,22 @@ clusters:
       - host: xds-envoy-plane
         port: 18203
         weight: 100
-  # - cluster_name: rls-cluster
-  #   tenant_id: tenant-0
-  #   host_name: ""
-  #   discover_type: dns
-  #   protocol: gRPC
-  #   insecure_skip_verify: true
-  #   endpoints:
-  #     - host: 172.16.197.219
-  #       port: 18503
-  #       weight: 100
-  #     - host: 172.16.197.220
-  #       port: 18503
-  #       weight: 100
-  #     - host: 172.16.197.221
-  #       port: 18503
-  #       weight: 100
+  - cluster_name: rls-cluster
+    tenant_id: tenant-0
+    host_name: ""
+    discover_type: dns
+    protocol: gRPC
+    insecure_skip_verify: true
+    endpoints:
+      - host: 172.16.197.219
+        port: 18503
+        weight: 100
+      - host: 172.16.197.220
+        port: 18503
+        weight: 100
+      - host: 172.16.197.221
+        port: 18503
+        weight: 100
   - cluster_name: ext-authz-cluster
     tenant_id: tenant-0
     host_name: ""

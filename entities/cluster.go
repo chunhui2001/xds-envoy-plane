@@ -43,7 +43,24 @@ type Stat struct {
 
 type HealthStatus struct {
 	FailedActiveHealthCheck bool   `json:"failed_active_health_check"`
+	FailedOutlierCheck      bool   `json:"failed_outlier_check"`
+	PendingDynamicRemoval   bool   `json:"pending_dynamic_removal"`
 	EdsHealthStatus         string `json:"eds_health_status"`
+}
+
+// Healthy 与 Envoy 选主机的判定一致：主动健康检查 / 离群检测未失败，且 EDS 状态不是 UNHEALTHY / DRAINING / TIMEOUT。
+// UNKNOWN、DEGRADED 仍会被 Envoy 选中，视为健康。
+func (h HealthStatus) Healthy() bool {
+	if h.FailedActiveHealthCheck || h.FailedOutlierCheck || h.PendingDynamicRemoval {
+		return false
+	}
+
+	switch h.EdsHealthStatus {
+	case "UNHEALTHY", "DRAINING", "TIMEOUT":
+		return false
+	default:
+		return true
+	}
 }
 
 type Locality struct {

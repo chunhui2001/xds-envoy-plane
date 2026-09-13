@@ -44,6 +44,9 @@ func listenerRowParams(tenantID string, spec types.ListenerSpec) gin.H {
 		"per_connection_buffer_limit_bytes": spec.PerConnectionBufferLimitBytes,
 		"filters":                           strings.Join(filters.CanonicalHTTPFilterNames(spec.Filters), ","),
 		"rls_algorithm":                     spec.BuildRlsAlgorithm().JSON(),
+		"favicon_action":                    spec.FaviconAction,
+		"favicon_mime_type":                 spec.FaviconMimeType,
+		"favicon":                           spec.Favicon,
 		"description":                       spec.Description,
 		"created_at":                        utils.Now(),
 		"last_updated_at":                   utils.Now(),
@@ -115,6 +118,21 @@ func AddListener(tenantID string, listener *conf.ListenerConf, spec types.Listen
 	defer cancelFunc()
 
 	params := listenerRowParams(tenantID, spec)
+	if spec.FaviconAction == "" || spec.FaviconAction == "keep" {
+		if listener != nil {
+			favicon, err := SelectListenerFavicon(tenantID, listener.ListenerName)
+			if err != nil {
+				return nil, nil, err
+			}
+			if favicon != nil {
+				spec.FaviconMimeType = favicon.MimeType
+				spec.Favicon = favicon.Data
+			}
+		}
+	} else if spec.FaviconAction == "remove" {
+		spec.FaviconMimeType = ""
+		spec.Favicon = nil
+	}
 
 	if listener != nil && (listener.ListenerName != spec.Name || listener.RouteName != spec.RouteName) {
 		if listener.ListenerName != spec.Name {
@@ -631,6 +649,7 @@ func AddCluster(tenantID string, existsCluster *conf.ClusterConf, req requester.
 		TenantID:    tenantID,
 		ClusterName: req.ClusterName,
 		ServiceName: req.ServiceName,
+		EnableAuthz: false,
 		// Host: req.ho,
 		DiscoverType: req.DiscoverType,
 		Protocol:     types.Protocol(req.Protocol),
@@ -825,12 +844,22 @@ func AddRoute(tenantID string, existsRoute string, req requester.AddRouteRequest
 		payloads = append(payloads, spec)
 	}
 
+	favicon, err := SelectListenerFaviconForRoute(tenantID, req.RouteName)
+	if err != nil {
+		logx.Errorf("AddRoute: failed to load listener favicon for route=%s: %v", req.RouteName, err)
+	} else if favicon != nil {
+		for i := range payloads {
+			payloads[i].FaviconMimeType = favicon.MimeType
+			payloads[i].Favicon = favicon.Data
+		}
+	}
+
 	if len(_maps) == 0 {
 
 		return "", nil, nil
 	}
 
-	_, err := SaveOrUpdateRoute(tenantID, existsRoute, req.RouteName, _maps)
+	_, err = SaveOrUpdateRoute(tenantID, existsRoute, req.RouteName, _maps)
 
 	if err != nil {
 		return "", nil, err
@@ -1084,6 +1113,24 @@ func SelectListeners(tenantID string, listererName *string) ([]conf.ListenerConf
 	return specs, nil
 }
 
+func SelectListenerFavicon(tenantID, listenerName string) (*records.ListenerFaviconRecord, error) {
+	rows, err := gsql.SelectRows[records.ListenerFaviconRecord](
+		dbName,
+		"listener_favicon_select.txt",
+		gin.H{
+			"tenantID":     tenantID,
+			"listenerName": listenerName,
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	return &rows[0], nil
+}
+
 func SelectListenersEmptyRoutes(tenantID string) ([]string, error) {
 	routeNames, err := gsql.SelectRows[string](
 		dbName,
@@ -1212,6 +1259,9 @@ func SelectRoutesByClusterName(tenantID string, clusterName string, routeName st
 			"routeNames": routeNames,
 		},
 	)
+	if err != nil {
+		return nil, err
+	}
 
 	for _, r := range _routesRow2 {
 		var mapping map[string]string
@@ -1229,6 +1279,7 @@ func SelectRoutesByClusterName(tenantID string, clusterName string, routeName st
 			types.RouteSpec{
 				TenantID:      r.TenantID,
 				ClusterName:   r.ClusterName,
+				EnableAuthz:   false,
 				ServiceName:   r.ServiceName,
 				ClusterWeight: r.ClusterWeight,
 				HttpAuthUname: r.HttpAuthUname,
@@ -1257,8 +1308,58 @@ func SelectRoutesByClusterName(tenantID string, clusterName string, routeName st
 	}
 
 	applyShadowFromListeners(tenantID, routes)
+	addListenerFaviconsToRoutes(tenantID, routes)
 
 	return routes, nil
+}
+
+func SelectListenerFaviconForRoute(tenantID, routeName string) (*records.ListenerFaviconRecord, error) {
+	listeners, err := SelectListeners(tenantID, nil)
+	if err != nil {
+		return nil, err
+	}
+	for _, listener := range listeners {
+		if listener.RouteName == routeName {
+			return SelectListenerFavicon(tenantID, listener.ListenerName)
+		}
+	}
+	return nil, nil
+}
+
+func addListenerFaviconsToRoutes(tenantID string, routes map[string][]types.RouteSpec) {
+	listeners, err := SelectListeners(tenantID, nil)
+	if err != nil {
+		logx.Errorf("addListenerFaviconsToRoutes: failed to load listeners for tenant=%s: %v", tenantID, err)
+		return
+	}
+	listenerByRoute := make(map[string]string, len(listeners))
+	for _, listener := range listeners {
+		if listener.RouteName != "" {
+			if _, exists := listenerByRoute[listener.RouteName]; !exists {
+				listenerByRoute[listener.RouteName] = listener.ListenerName
+			}
+		}
+	}
+
+	for routeName, specs := range routes {
+		listenerName := listenerByRoute[routeName]
+		if listenerName == "" {
+			continue
+		}
+		favicon, err := SelectListenerFavicon(tenantID, listenerName)
+		if err != nil {
+			logx.Errorf("addListenerFaviconsToRoutes: failed to load favicon for route=%s listener=%s: %v", routeName, listenerName, err)
+			continue
+		}
+		if favicon == nil || len(favicon.Data) == 0 {
+			continue
+		}
+		for i := range specs {
+			specs[i].FaviconMimeType = favicon.MimeType
+			specs[i].Favicon = favicon.Data
+		}
+		routes[routeName] = specs
+	}
 }
 
 func applyShadowFromListeners(tenantID string, routes map[string][]types.RouteSpec) {

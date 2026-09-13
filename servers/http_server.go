@@ -45,6 +45,10 @@ func registerUI(r *server.Application, x core.ADSServer) {
 		controllers.AddListenerForm(c)
 	})
 
+	r.GET("/listener-favicon/:tenantID", func(c *request.Context) {
+		controllers.AddListenerFavicon(c)
+	})
+
 	r.GET("/tls-file/:tenantID/:id", controllers.DownloadTlsFile)
 
 	r.POST("/AddListener/:tenantID", func(c *request.Context) {
@@ -136,6 +140,9 @@ func registerJSONAPI(r *server.Application, x core.ADSServer) {
 
 	g.POST("/endpoints/:tenantID/:clusterName", func(c *request.Context) {
 		api.AddEndpoint(c, x)
+	})
+	g.GET("/endpoints/:tenantID/:clusterName/healthy", func(c *request.Context) {
+		api.HealthyEndpoints(c, x)
 	})
 
 	g.POST("/routes/:tenantID", func(c *request.Context) {

@@ -1,9 +1,9 @@
 package service
 
 import (
-	"bytes"
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -114,6 +114,17 @@ INSERT INTO access_log_daily
 //
 // FROM access_log_daily
 // GROUP BY day_local, user_id;
+var accessLogKeywordColumns = []string{
+	"user_id",
+	"remote_ip",
+	"service_name",
+	"route_name",
+	"rpc_method",
+	"cluster_name",
+	"request_path",
+	"upstream_path",
+}
+
 func AccessLogList(keyword string) []entities.AccessLogVo {
 	result := make([]entities.AccessLogVo, 0)
 
@@ -124,21 +135,28 @@ func AccessLogList(keyword string) []entities.AccessLogVo {
 	ctx := context.Background()
 	_keyword := strings.Trim(keyword, " ")
 
-	var _condition bytes.Buffer
+	var _condition strings.Builder
+	args := make([]any, 0, len(accessLogKeywordColumns)+1)
 
 	if _keyword != "" {
-		_condition.WriteString(` (`)
-		_condition.WriteString(`user_id like '%` + _keyword + `%' or `)
-		_condition.WriteString(`remote_ip like '%` + _keyword + `%' or `)
-		_condition.WriteString(`service_name like '%` + _keyword + `%' or `)
-		_condition.WriteString(`route_name like '%` + _keyword + `%' or `)
-		_condition.WriteString(`rpc_method like '%` + _keyword + `%' or `)
-		_condition.WriteString(`cluster_name like '%` + _keyword + `%' or `)
-		_condition.WriteString(`request_path like '%` + _keyword + `%' or `)
-		_condition.WriteString(`upstream_path like '%` + _keyword + `%' `)
+		// keyword 来自用户输入，只能走参数绑定，不能拼进 SQL
+		like := "%" + _keyword + "%"
 
-		if utils.IsNumber(_keyword) {
-			_condition.WriteString(`or status_code = ` + _keyword + ` `)
+		_condition.WriteString(` (`)
+
+		for i, col := range accessLogKeywordColumns {
+			if i > 0 {
+				_condition.WriteString(` or `)
+			}
+
+			_condition.WriteString(col)
+			_condition.WriteString(` like ?`)
+			args = append(args, like)
+		}
+
+		if code, err := strconv.ParseUint(_keyword, 10, 16); err == nil {
+			_condition.WriteString(` or status_code = ?`)
+			args = append(args, uint16(code))
 		}
 
 		_condition.WriteString(`) `)
@@ -175,7 +193,7 @@ func AccessLogList(keyword string) []entities.AccessLogVo {
 			day, user_id
 		LIMIT
 			100
-	`)
+	`, args...)
 
 	if err != nil {
 		logx.Errorf("Query failed: Error=%+v", err)

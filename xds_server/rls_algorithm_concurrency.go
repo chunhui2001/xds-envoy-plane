@@ -60,7 +60,7 @@ func (l *concurrencyLimiter) Algorithm() Algorithm {
 	return AlgoConcurrency
 }
 
-func (l *concurrencyLimiter) Load(ctx context.Context, rdb *redis.Client) {
+func (l *concurrencyLimiter) Load(ctx context.Context, rdb redis.UniversalClient) {
 	if rdb == nil {
 		return
 	}

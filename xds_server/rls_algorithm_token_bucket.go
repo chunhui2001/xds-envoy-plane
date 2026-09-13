@@ -98,7 +98,7 @@ func (l *tokenBucketLimiter) Algorithm() Algorithm {
 	return AlgoTokenBucket
 }
 
-func (l *tokenBucketLimiter) Load(ctx context.Context, rdb *redis.Client) {
+func (l *tokenBucketLimiter) Load(ctx context.Context, rdb redis.UniversalClient) {
 	if rdb == nil {
 		return
 	}

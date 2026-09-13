@@ -56,6 +56,7 @@ type ServerConf struct {
 	SidecarServerPortRls      int    `yaml:"sidecar_server_port_rls"`
 	SidecarServerPortExtProc  int    `yaml:"sidecar_server_port_ext_proc"`
 	XdsPlanePort              int    `yaml:"xds_plane_port"`
+	XdsPlaneAddr              string `yaml:"xds_plane_addr"` // sidecar 访问控制面 HTTP 的地址 host:port；为空时用 127.0.0.1:xds_plane_port
 	ShadowServerPort          int    `yaml:"shadow_server_port"`
 	EnableInfura              bool   `yaml:"enable_infura"`
 	InfuraProxyPortInternal   int    `yaml:"infura_proxy_port_internal"`

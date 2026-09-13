@@ -17,6 +17,8 @@ INSERT INTO t_listeners
     f_per_connection_buffer_limit_bytes,
     f_filters,
     f_rls_algorithm,
+    f_favicon_mime_type,
+    f_favicon,
     f_description,
     f_created_at,
     f_last_updated_at
@@ -38,6 +40,8 @@ VALUES
     {{ sql_bind .per_connection_buffer_limit_bytes $CTX }},
     {{ sql_bind .filters $CTX }},
     {{ sql_bind .rls_algorithm $CTX }},
+    {{ sql_bind .favicon_mime_type $CTX }},
+    {{ sql_bind .favicon $CTX }},
     {{ sql_bind .description $CTX }},
     {{ sql_bind .created_at $CTX }},
     {{ sql_bind .last_updated_at $CTX }}
@@ -57,6 +61,8 @@ ON DUPLICATE KEY UPDATE
     f_per_connection_buffer_limit_bytes     = VALUES(f_per_connection_buffer_limit_bytes),
     f_filters                               = VALUES(f_filters),
     f_rls_algorithm                         = VALUES(f_rls_algorithm),
+    f_favicon_mime_type                     = CASE {{ sql_bind .favicon_action $CTX }} WHEN 'replace' THEN VALUES(f_favicon_mime_type) WHEN 'remove' THEN NULL ELSE f_favicon_mime_type END,
+    f_favicon                               = CASE {{ sql_bind .favicon_action $CTX }} WHEN 'replace' THEN VALUES(f_favicon) WHEN 'remove' THEN NULL ELSE f_favicon END,
     f_description                           = VALUES(f_description),
     f_last_updated_at                       = VALUES(f_last_updated_at)
 ;

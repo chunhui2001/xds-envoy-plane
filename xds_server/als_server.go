@@ -13,6 +13,7 @@ import (
 	"time"
 
 	als "github.com/envoyproxy/go-control-plane/envoy/service/accesslog/v3"
+	"github.com/redis/go-redis/v9"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -179,6 +180,11 @@ func (s *AccessLogServer) StreamAccessLogs(stream als.AccessLogService_StreamAcc
 			// L1 统计
 			processLog(item)
 
+			// ClickHouse 未启用时不入队，避免日志堆积在 logChan
+			if glk.Client == nil {
+				continue
+			}
+
 			// 非阻塞写入
 			select {
 			// loopLogs 负责写入数据库
@@ -228,8 +234,11 @@ func init() {
 		shards[i].m = make(map[string]*trafficCounter)
 	}
 
-	for i := 0; i < runtime.NumCPU()*2; i++ {
-		go loopLogs()
+	// glk 的 init 先于本包执行，此处 glk.Client 已确定
+	if glk.Client != nil {
+		for i := 0; i < runtime.NumCPU()*2; i++ {
+			go loopLogs()
+		}
 	}
 
 	go loopFlush()
@@ -279,7 +288,11 @@ type AccessLogServer struct {
 	als.UnimplementedAccessLogServiceServer
 }
 
+// loopFlush 每秒把 processLog 在本地分片中累加的流量计数（L1）批量刷到 Redis（L2），
+// 供限流 / 配额等模块按 "cluster + 用户 + 日期" 维度读取全局用量。
+// 本地先聚合再刷写，把每条日志一次 Redis 写入降为每秒每个 key 一次。
 func loopFlush() {
+	// 未配置 Redis 时只保留本地统计，不做刷写
 	if redix.Client == nil {
 
 		return
@@ -290,32 +303,45 @@ func loopFlush() {
 
 	for range ticker.C {
 		ctx := context.Background()
-		pipe := redix.Client.Pipeline()
 
-		for i := range shards {
-			shard := &shards[i]
+		// 所有命令走同一个 pipeline，一次网络往返提交；
+		// 执行失败时本轮 snapshot 已从本地移除，这一秒的统计会丢失
+		err := redix.ExecPipeline(
+			ctx,
+			func(pipe redis.Pipeliner) {
+				for i := range shards {
+					shard := &shards[i]
 
-			shard.mu.Lock()
-			snapshot := shard.m
-			shard.m = make(map[string]*trafficCounter)
-			shard.mu.Unlock()
+					// 锁内只做 map 交换（O(1)），尽量缩短持锁时间，避免阻塞 processLog；
+					// 之后遍历 snapshot 无需持锁
+					shard.mu.Lock()
+					snapshot := shard.m
+					shard.m = make(map[string]*trafficCounter)
+					shard.mu.Unlock()
 
-			for key, v := range snapshot {
-				rqKey := "__rl:" + key + ":rq"
-				rxKey := "__rl:" + key + ":rx"
-				txKey := "__rl:" + key + ":tx"
+					for key, v := range snapshot {
+						// key 形如 {cluster_xxx:user_yyy}:20261012，花括号为 Redis Cluster hash tag，
+						// 保证同一用户的 rq/rx/tx 三个 key 落在同一个 slot
+						rqKey := "__rl:" + key + ":rq" // 请求数
+						rxKey := "__rl:" + key + ":rx" // 下游接收字节数
+						txKey := "__rl:" + key + ":tx" // 下游发送字节数
 
-				pipe.IncrBy(ctx, rqKey, int64(v.rq))
-				pipe.IncrBy(ctx, rxKey, int64(v.rx))
-				pipe.IncrBy(ctx, txKey, int64(v.tx))
+						// 增量累加：多个控制面实例同时刷写也能正确合并
+						pipe.IncrBy(ctx, rqKey, int64(v.rq))
+						pipe.IncrBy(ctx, rxKey, int64(v.rx))
+						pipe.IncrBy(ctx, txKey, int64(v.tx))
 
-				pipe.ExpireNX(ctx, rqKey, window)
-				pipe.ExpireNX(ctx, rxKey, window)
-				pipe.ExpireNX(ctx, txKey, window)
-			}
-		}
+						// 仅在 key 尚无 TTL 时设置过期（Redis >= 7.0），过期时间从首次写入起算、不会被后续写入续期，
+						// 因此计数实际是 window 时长的固定窗口，而非整天
+						pipe.ExpireNX(ctx, rqKey, window)
+						pipe.ExpireNX(ctx, rxKey, window)
+						pipe.ExpireNX(ctx, txKey, window)
+					}
+				}
+			},
+		)
 
-		if _, err := pipe.Exec(ctx); err != nil {
+		if err != nil {
 			logx.Errorf("Error=%+v", err)
 		}
 	}

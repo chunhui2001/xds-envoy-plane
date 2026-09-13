@@ -122,6 +122,110 @@ details[open] > summary .arrow {
 #add_listener_form .choices {
     margin-bottom: 0;
 }
+.favicon-upload {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    padding: 16px 18px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.favicon-upload:hover,
+.favicon-upload[data-dragging="true"] {
+    border-color: #60a5fa;
+    background: #f1f7ff;
+    box-shadow: 0 0 0 3px rgb(59 130 246 / 8%);
+}
+.favicon-preview-stage {
+    display: grid;
+    width: 56px;
+    height: 56px;
+    flex: 0 0 56px;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background-color: white;
+    background-image: linear-gradient(45deg, #f1f5f9 25%, transparent 25%),
+        linear-gradient(-45deg, #f1f5f9 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #f1f5f9 75%),
+        linear-gradient(-45deg, transparent 75%, #f1f5f9 75%);
+    background-size: 12px 12px;
+    background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+}
+.favicon-preview-stage img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+.favicon-upload-copy {
+    min-width: 0;
+    flex: 1;
+}
+.favicon-upload-name {
+    overflow: hidden;
+    margin: 0 0 4px;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.favicon-upload-hint {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.favicon-upload-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+}
+.favicon-action-button {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: white;
+    color: #334155;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.favicon-action-button:hover {
+    border-color: #94a3b8;
+    background: #f8fafc;
+}
+.favicon-action-button:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+}
+@media (max-width: 640px) {
+    .favicon-upload {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 14px;
+    }
+    .favicon-upload-copy {
+        flex-basis: calc(100% - 72px);
+    }
+    .favicon-upload-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}
 .filter-check-list {
     display: flex;
     flex-direction: column;
@@ -247,6 +351,29 @@ details[open] > summary .arrow {
 		method="post"
 		enctype="form-data"
         action="/AddListener/{% tenantID %}">
+
+        <div class="tw:col-span-2 tw:space-y-1">
+            <div class="cp-label">Favicon</div>
+            <div id="listener_favicon_dropzone" class="favicon-upload" data-dragging="false">
+                <div class="favicon-preview-stage" aria-label="Favicon 预览">
+                    <i id="listener_favicon_placeholder" class="bi bi-image tw:text-2xl tw:text-slate-400" aria-hidden="true"></i>
+                    <img id="listener_favicon_preview" class="tw:hidden" data-existing-src="{% faviconURL %}" alt="Listener Favicon 预览" />
+                </div>
+                <div class="favicon-upload-copy">
+                    <p id="listener_favicon_filename" class="favicon-upload-name">尚未选择图标</p>
+                    <p id="listener_favicon_status" class="favicon-upload-hint" role="status" aria-live="polite">拖放 PNG、SVG 或 ICO（最大 128 KB）到此处，或点击选择。保存 Listener 时一并上传。</p>
+                    <div id="listener_favicon_error" class="tw:mt-1 tw:text-xs tw:text-red-600" role="alert"></div>
+                </div>
+                <div class="favicon-upload-actions">
+                    <input id="listener_favicon" type="file" hidden
+                        accept=".png,.svg,.ico,image/png,image/svg+xml,image/x-icon" aria-label="选择 PNG、SVG 或 ICO 图标文件" />
+                    <button id="listener_favicon_action" type="button" class="favicon-action-button" data-has-file="false">
+                        <i id="listener_favicon_action_icon" class="bi bi-upload" aria-hidden="true"></i>
+                        <span id="listener_favicon_action_text">选择文件</span>
+                    </button>
+                </div>
+            </div>
+        </div>
 
         <div class="tw:space-y-1">
             <label for="listener_name" class="cp-label">Listener Name</label>

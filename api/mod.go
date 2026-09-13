@@ -34,6 +34,35 @@ func requireTenant(c *request.Context) (string, bool) {
 	return tenantID, true
 }
 
+// HealthyEndpoints GET /api/endpoints/:tenantID/:clusterName/healthy
+// 找到该租户已连接的 Envoy，经其 admin 端口返回 cluster 当前健康的 endpoint。
+func HealthyEndpoints(c *request.Context, x core.ADSServer) {
+	tenantID, ok := requireTenant(c)
+	if !ok {
+		return
+	}
+
+	clusterName := c.Param("clusterName")
+
+	envoy := service.FindNodeByTenant(x.ListNodes(), tenantID)
+
+	if envoy == nil {
+		c.Failc(404, "no connected envoy for tenant %s", tenantID)
+
+		return
+	}
+
+	hosts, err := service.QueryHealthyEndpoints(service.AdminAddr(envoy, ""), clusterName)
+
+	if err != nil {
+		c.Failc(502, "%+v", err)
+
+		return
+	}
+
+	c.OK(hosts)
+}
+
 func PushChanged(c *request.Context, x core.ADSServer) {
 	tenantID, ok := requireTenant(c)
 	if !ok {
@@ -330,6 +359,7 @@ func AddCluster(c *request.Context, x core.ADSServer) {
 	}
 
 	exists := service.LookupCluster(tenantID, clusterName)
+
 	if clusterName != "" && exists == nil {
 		c.Failc(413, "无效的 cluster 名字: %s", clusterName)
 

@@ -77,6 +77,40 @@ func QueryMetadata(server string) (*core.NodeInfo, error) {
 	return info, nil
 }
 
+// QueryHealthyEndpoints 通过 Envoy admin /clusters 查询某个 cluster 当前健康的 host（运行时状态，非数据库配置）。
+// 只请求 /clusters，不拉 config_dump，开销远小于 QueryClusters。
+func QueryHealthyEndpoints(server string, clusterName string) ([]entities.HostStatus, error) {
+	aprUrl := fmt.Sprintf("http://%s/clusters?format=json", strings.TrimPrefix(server, "http://"))
+
+	body, err := httpx.HttpGet(aprUrl)
+
+	if err != nil {
+		return nil, err
+	}
+
+	var resp entities.ClusterStatsResponse
+
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return nil, err
+	}
+
+	out := make([]entities.HostStatus, 0)
+
+	for _, cs := range resp.ClusterStatuses {
+		if cs.Name != clusterName {
+			continue
+		}
+
+		for _, h := range cs.HostStatuses {
+			if h.HealthStatus.Healthy() {
+				out = append(out, h)
+			}
+		}
+	}
+
+	return out, nil
+}
+
 func QueryClusters(server string) ([]entities.ClusterStatus, error) {
 	aprUrl1 := fmt.Sprintf("http://%s/clusters?format=json", strings.TrimPrefix(server, "http://"))
 

@@ -16,6 +16,7 @@ import (
 	"xds-envoy-plane/core/route"
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/service"
 )
 
@@ -115,7 +116,15 @@ func buildFromDB(tenantID string) *resource.Resources {
 
 	if routeNames, err := service.SelectListenersEmptyRoutes(tenantID); err == nil {
 		for _, name := range routeNames {
-			_resources.Routes[name] = route.NewRoute0(name)
+			favicon, ferr := service.SelectListenerFaviconForRoute(tenantID, name)
+			if ferr != nil {
+				logx.Errorf("SelectListenerFaviconForRoute: route=%s error=%v", name, ferr)
+			}
+			if favicon != nil {
+				_resources.Routes[name] = route.NewRoute0WithFavicon(name, favicon.MimeType, favicon.Data)
+			} else {
+				_resources.Routes[name] = route.NewRoute0(name)
+			}
 		}
 	}
 
@@ -149,7 +158,15 @@ func ensureListenerDefaultRoutes(listeners []conf.ListenerConf, res *resource.Re
 		}
 
 		if !routeHasEntries(res.Routes[lis.RouteName]) {
-			res.Routes[lis.RouteName] = route.NewRoute0(lis.RouteName)
+			favicon, err := service.SelectListenerFaviconForRoute(lis.TenantID, lis.RouteName)
+			if err != nil {
+				logx.Errorf("SelectListenerFaviconForRoute: route=%s error=%v", lis.RouteName, err)
+			}
+			if favicon != nil {
+				res.Routes[lis.RouteName] = route.NewRoute0WithFavicon(lis.RouteName, favicon.MimeType, favicon.Data)
+			} else {
+				res.Routes[lis.RouteName] = route.NewRoute0(lis.RouteName)
+			}
 		}
 	}
 }
@@ -357,6 +374,7 @@ func getListener(
 				TenantID:      cls.TenantID,
 				ClusterName:   cls.ClusterName,
 				ServiceName:   cls.ServiceName,
+				EnableAuthz:   false,
 				HttpAuthUname: cls.HttpAuthUname,
 				HttpAuthPassd: cls.HttpAuthPassd,
 				Protocol:      types.Protocol(cls.Protocol),
