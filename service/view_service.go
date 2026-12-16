@@ -57,6 +57,7 @@ type UpstreamsData struct {
 
 type PlaneView struct {
 	AdminAddr     string
+	FaviconHost   string
 	Envoys        []core.NodeInfo
 	NodeID        string
 	TenantID      string
@@ -70,10 +71,11 @@ type PlaneView struct {
 
 func (v PlaneView) Vars() gin.H {
 	h := gin.H{
-		"adminAddr": v.AdminAddr,
-		"envoys":    v.Envoys,
-		"nodeId":    v.NodeID,
-		"tenantID":  v.TenantID,
+		"adminAddr":   v.AdminAddr,
+		"faviconHost": v.FaviconHost,
+		"envoys":      v.Envoys,
+		"nodeId":      v.NodeID,
+		"tenantID":    v.TenantID,
 	}
 
 	if v.ShowClusters {
@@ -107,6 +109,28 @@ func AdminAddr(envoy *core.NodeInfo, override string) string {
 	}
 
 	return addr
+}
+
+// outsideHost is the host a browser outside the container can open.
+// AdminAddr follows the in-cluster name when the control plane runs in Docker.
+func outsideHost(envoy *core.NodeInfo) string {
+	if envoy == nil {
+		return ""
+	}
+
+	for _, raw := range []string{
+		envoy.ServerListener(envoy.ListenersOutside),
+		// envoy.AdminListener(envoy.ListenersOutside),
+	} {
+		host := entities.URLHostname(raw)
+		if host == "" || host == "0.0.0.0" || host == "::" {
+			continue
+		}
+
+		return host
+	}
+
+	return ""
 }
 
 func FindNodeByTenant(nodes []core.NodeInfo, tenantID string) *core.NodeInfo {
@@ -246,6 +270,7 @@ func LoadPlaneView(x core.ADSServer, adminAddr string) PlaneView {
 	}
 
 	addr := AdminAddr(envoy, adminAddr)
+	view.FaviconHost = outsideHost(envoy)
 
 	cl, err := QueryClusters(addr)
 	if err != nil {

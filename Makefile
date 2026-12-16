@@ -114,15 +114,15 @@ run-rls: fmt
 Built2:
 	env GOOS=$(SERVE_OS) GOARCH=$(TARGETARCH) CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "$(LD_FLARGS)" -o ./dist/$(DIST_NAME) ./main.go
 
+Build:
+	docker run --platform linux/$(TARGETARCH) --rm -it -v $(PWD):/app:rw --name build_$(APP_NAME) $(BUILD_IMAGE) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 8g
+
 Build0:
 	docker rm -f build_$(APP_NAME) >/dev/null 2>&1 && \
 	docker run --platform linux/$(TARGETARCH) -dit -v $(PWD):/app:rw --entrypoint="top" -P --name build_$(APP_NAME) $(BUILD_IMAGE) >/dev/null 2>&1
 
 Bundle:
 	docker exec -it build_$(APP_NAME) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 16g
-
-Build:
-	docker run --platform linux/$(TARGETARCH) --rm -it -v $(PWD):/app:rw --name build_$(APP_NAME) $(BUILD_IMAGE) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 8g
 
 ### 通过容器启动
 up-plane:

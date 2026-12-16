@@ -269,7 +269,7 @@
     <table class="cp-table tw:whitespace-nowrap">
         <thead class="">
             <tr>
-                <th class=" tw:w-8 tw:text-center">NO.</th>
+                <th class="tw:w-8 tw:text-center">NO.</th>
                 <th class="">Listener Name</th>
                 <th class="">Listener Address</th>
                 <th class="">Route Name</th>
@@ -284,13 +284,30 @@
         <tbody>
         {% range index, router := routers %}
             {% range vhIndex, vh := router.VirtualHosts %}
+                {% proto := "" %}
+                {% if isset(listeners) %}
+                    {% range _, lis := listeners %}
+                        {% if lis.ListenerName == router.ListenerName %}
+                            {% proto = lis.Protocol %}
+                        {% end %}
+                    {% end %}
+                {% end %}
+                {% iconURL := "" %}
+                {% if vh.HasFavicon() %}
+                    {% iconURL = router.FaviconURL(faviconHost, proto) %}
+                {% end %}
                 <tr>
                     <td class="tw:text-center tw:align-top">
                         {% index + 1 %}
                     </td>
 
                     <td class="tw:align-top">
-                        {% router.ListenerName %}
+                        <span class="tw:inline-flex tw:items-center tw:gap-1">
+                            {% if iconURL %}
+                            <img src="{% iconURL %}" alt="" title="{% iconURL %}" width="16" height="16" referrerpolicy="no-referrer" style="width:16px;height:16px;object-fit:contain;display:block;" />
+                            {% end %}
+                            <span>{% router.ListenerName %}</span>
+                        </span>
                     </td>
 
                     <td class="tw:align-top">
@@ -312,6 +329,7 @@
                     <!-- Cluster -->
                     <td class="tw:align-top">
                         {% range rIndex, route := vh.Routes %}
+                            {% if not route.IsFavicon() %}
                             {% if route.Route and route.Route.Cluster %}
                                 <span>{% route.Route.Cluster %}</span><br />
                             {% else if route.Route and route.Route.WeightedClusters %}
@@ -321,12 +339,14 @@
                             {% else %}
                                 <span>--</span><br />
                             {% end %}
+                            {% end %}
                         {% end %}
                     </td>
 
                     <!-- Match -->
                     <td class="tw:align-top">
                         {% range rIndex, route := vh.Routes %}
+                            {% if not route.IsFavicon() %}
                             {% if route.Match.Prefix %}
                                 <span>{% route.Match.Prefix %}</span><br />
                             {% else if route.Match.Path %}
@@ -334,16 +354,19 @@
                             {% else %}
                                 <span>--</span><br />
                             {% end %}
+                            {% end %}
                         {% end %}
                     </td>
 
                     <!-- RegexRewrite -->
                     <td class="tw:align-top">
                         {% range rIndex, route := vh.Routes %}
+                            {% if not route.IsFavicon() %}
                             {% if route.Route && route.Route.RegexRewrite %}
                                 <span>{% route.Route.RegexRewrite.Pattern.Regex %}</span><br />
                             {% else %}
                                 <span>--</span><br />
+                            {% end %}
                             {% end %}
                         {% end %}
                     </td>
@@ -351,10 +374,12 @@
                     <!-- Substitution -->
                     <td class="tw:align-top">
                         {% range rIndex, route := vh.Routes %}
+                            {% if not route.IsFavicon() %}
                             {% if route.Route && route.Route.RegexRewrite %}
                                 <span>{% route.Route.RegexRewrite.Substitution %}</span><br />
                             {% else %}
                                 <span>--</span><br />
+                            {% end %}
                             {% end %}
                         {% end %}
                     </td>
