@@ -1,1 +1,16 @@
 @import "./input.css";
+
+.route-drag-handle {
+  user-select: none;
+  color: #bbb;
+  transition: color 0.15s;
+}
+.route-drag-handle:hover {
+  color: #666;
+}
+.route-config-wapper.drag-over {
+  outline: 2px dashed #60a5fa;
+  outline-offset: 2px;
+  border-radius: 4px;
+  background-color: #eff6ff;
+}

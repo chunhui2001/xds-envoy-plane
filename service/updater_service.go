@@ -925,16 +925,6 @@ func SaveOrUpdateRoute(tenantID string, existsRoute string, routeName string, da
 
 	routes := make([]map[string]any, 0)
 
-	aa := func(routeMapping [][]string) map[string]string {
-		result := make(map[string]string)
-
-		for _, rewrite := range routeMapping {
-			result[rewrite[0]] = rewrite[1]
-		}
-
-		return result
-	}
-
 	ordered := make([]*types.RouteSpec, 0, len(data))
 
 	for _, v := range data {
@@ -959,7 +949,7 @@ func SaveOrUpdateRoute(tenantID string, existsRoute string, routeName string, da
 				"protocol":           string(v.Protocol),
 				"host_write_literal": v.HostRewrite,
 				"route_index":        v.RouteIndex,
-				"route_config":       utils.ToJsonString(aa(v.RouteMapping)),
+				"route_config":       encodeRouteConfig(v.RouteMapping),
 				"created_at":         utils.Now(),
 				"last_updated_at":    utils.Now(),
 			},
@@ -1264,9 +1254,9 @@ func SelectRoutesByClusterName(tenantID string, clusterName string, routeName st
 	}
 
 	for _, r := range _routesRow2 {
-		var mapping map[string]string
-
-		if err := json.Unmarshal([]byte(r.RouteConfig), &mapping); err != nil {
+		mapping, err := decodeRouteConfig(r.RouteConfig)
+		if err != nil {
+			logx.Errorf("SelectRoutes: route=%s cluster=%s route_config=%s err=%v", r.RouteName, r.ClusterName, r.RouteConfig, err)
 			continue
 		}
 
@@ -1287,7 +1277,7 @@ func SelectRoutesByClusterName(tenantID string, clusterName string, routeName st
 				Protocol:      types.Protocol(r.Protocol),
 				HostRewrite:   r.HostWriteLiteral,
 				RetryPolicy:   "5xx,409,connect-failure,refused-stream",
-				RouteMapping:  mm(mapping),
+				RouteMapping:  mapping,
 			},
 		)
 	}
@@ -1384,14 +1374,112 @@ func applyShadowFromListeners(tenantID string, routes map[string][]types.RouteSp
 	}
 }
 
-func mm(mapping map[string]string) [][]string {
-	var result [][]string
+// routeMatchRewrite 按提交顺序保存 match/rewrite。
+// JSON 对象的键在编码和 MySQL JSON 列里都会被排序，不能用来保存路由顺序。
+type routeMatchRewrite struct {
+	MatchPrefix string `json:"match_prefix"`
+	RewriteTo   string `json:"rewrite_to"`
+}
 
-	for key, value := range mapping {
+func encodeRouteConfig(mapping [][]string) string {
+	items := make([]routeMatchRewrite, 0, len(mapping))
+
+	for _, pair := range mapping {
+		if len(pair) == 0 {
+			continue
+		}
+
+		rewrite := ""
+		if len(pair) > 1 {
+			rewrite = pair[1]
+		}
+
+		items = append(items, routeMatchRewrite{
+			MatchPrefix: pair[0],
+			RewriteTo:   rewrite,
+		})
+	}
+
+	return utils.ToJsonString(items)
+}
+
+func decodeRouteConfig(raw string) ([][]string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "null" {
+		return nil, nil
+	}
+
+	switch raw[0] {
+	case '[':
+		return decodeRouteConfigArray(raw)
+	case '{':
+		return decodeRouteConfigObject(raw)
+	default:
+		return nil, fmt.Errorf("route_config: unexpected json")
+	}
+}
+
+func decodeRouteConfigArray(raw string) ([][]string, error) {
+	var probe []json.RawMessage
+	if err := json.Unmarshal([]byte(raw), &probe); err != nil {
+		return nil, err
+	}
+	if len(probe) == 0 {
+		return [][]string{}, nil
+	}
+
+	if strings.HasPrefix(strings.TrimSpace(string(probe[0])), "{") {
+		var items []routeMatchRewrite
+		if err := json.Unmarshal([]byte(raw), &items); err != nil {
+			return nil, err
+		}
+
+		result := make([][]string, 0, len(items))
+		for _, item := range items {
+			result = append(result, []string{item.MatchPrefix, item.RewriteTo})
+		}
+
+		return result, nil
+	}
+
+	var pairs [][]string
+	if err := json.Unmarshal([]byte(raw), &pairs); err != nil {
+		return nil, err
+	}
+
+	return pairs, nil
+}
+
+func decodeRouteConfigObject(raw string) ([][]string, error) {
+	dec := json.NewDecoder(strings.NewReader(raw))
+	tok, err := dec.Token()
+	if err != nil {
+		return nil, err
+	}
+	if delim, ok := tok.(json.Delim); !ok || delim != '{' {
+		return nil, fmt.Errorf("route_config: expected object")
+	}
+
+	result := make([][]string, 0)
+	for dec.More() {
+		keyTok, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		key, ok := keyTok.(string)
+		if !ok {
+			return nil, fmt.Errorf("route_config: object key is not a string")
+		}
+
+		var value string
+		if err := dec.Decode(&value); err != nil {
+			return nil, err
+		}
+
 		result = append(result, []string{key, value})
 	}
 
-	return result
+	return result, nil
 }
 
 func SelectRoutesByRouteName(tenantID string, routeName string) ([]records.RouteRecord, error) {

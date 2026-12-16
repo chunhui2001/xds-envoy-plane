@@ -151,6 +151,27 @@ function add_route_to_validation(index) {
   ], { errorsContainer: "#route_map_rewrite" + index + "_validate_container" });
 }
 
+function eachMatchRewrite(route_config, fn) {
+  if (Array.isArray(route_config)) {
+    route_config.forEach(function (item) {
+      if (Array.isArray(item)) {
+        fn(item[0], item[1] == null ? "" : item[1]);
+        return;
+      }
+      if (item && typeof item === "object") {
+        fn(item.match_prefix, item.rewrite_to == null ? "" : item.rewrite_to);
+      }
+    });
+    return;
+  }
+
+  if (route_config && typeof route_config === "object") {
+    Object.keys(route_config).forEach(function (key) {
+      fn(key, route_config[key]);
+    });
+  }
+}
+
 function get_routes_by_name(tenantID, clusterNames, routeName) {
   cleanAllMatchRewrites();
 
@@ -178,8 +199,8 @@ function get_routes_by_name(tenantID, clusterNames, routeName) {
         var clusterWeight = res.data.data[i].cluster_weight
         var route_config = JSON.parse(res.data.data[i].route_config)
 
-        Object.keys(route_config).forEach(key => {
-          renderAndReInitValidate(uuid(), clusterNames, clusterName, clusterWeight, key, route_config[key], countIndex);
+        eachMatchRewrite(route_config, function (matchPrefix, rewriteTo) {
+          renderAndReInitValidate(uuid(), clusterNames, clusterName, clusterWeight, matchPrefix, rewriteTo, countIndex);
           countIndex = countIndex + 1;
         });
       }
@@ -352,6 +373,10 @@ $(function () {
   function onDragOver(e) {
     e.preventDefault();
     e.originalEvent.dataTransfer.dropEffect = 'move';
+    // dragover 在指针所在行上持续触发。子元素上的 dragleave 会把高亮清掉，
+    // 这里按当前行重新标上，拖到哪一行就一直能看出来。
+    $('.route-config-wapper').not(this).removeClass('drag-over');
+    $(this).addClass('drag-over');
     return false;
   }
 
@@ -360,6 +385,10 @@ $(function () {
   }
 
   function onDragLeave(e) {
+    var related = e.originalEvent.relatedTarget;
+    if (related && this.contains(related)) {
+      return;
+    }
     $(this).removeClass('drag-over');
   }
 
