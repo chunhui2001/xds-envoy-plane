@@ -133,6 +133,16 @@ CREATE TABLE `t_tls_files` (
   UNIQUE KEY `uniq_tls_domain` (`f_tenant_id`, `f_listener_name`, `f_route_name`, `f_domain_name`)
 ) ENGINE=InnoDB default CHARSET=utf8mb3 COMMENT='TLS 证书';
 
+CREATE TABLE `t_tenant_revision` (
+  `f_tenant_id` varchar(64) NOT NULL COMMENT '租户',
+  `f_revision` bigint unsigned NOT NULL default 0 COMMENT '单调递增',
+  `f_last_op` varchar(64) NOT NULL default '' COMMENT '最近操作',
+  `f_last_name` varchar(128) NOT NULL default '' COMMENT '最近资源名',
+  `f_origin` varchar(64) NOT NULL default '' COMMENT '写入 plane_id',
+  `f_updated_at` bigint unsigned NOT NULL default 0 COMMENT '更新时间',
+  PRIMARY KEY (`f_tenant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='xDS 租户配置版本';
+
 
 
 ALTER TABLE t_listeners

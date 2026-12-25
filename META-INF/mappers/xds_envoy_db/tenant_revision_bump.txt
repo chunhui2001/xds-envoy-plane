@@ -1,0 +1,27 @@
+{{ $CTX := $.CTX }}
+
+INSERT INTO t_tenant_revision
+(
+    f_tenant_id,
+    f_revision,
+    f_last_op,
+    f_last_name,
+    f_origin,
+    f_updated_at
+)
+VALUES
+(
+    {{ sql_bind .tenant_id $CTX }},
+    LAST_INSERT_ID(1),
+    {{ sql_bind .last_op $CTX }},
+    {{ sql_bind .last_name $CTX }},
+    {{ sql_bind .origin $CTX }},
+    {{ sql_bind .updated_at $CTX }}
+)
+ON DUPLICATE KEY UPDATE
+    f_revision   = LAST_INSERT_ID(f_revision + 1),
+    f_last_op    = VALUES(f_last_op),
+    f_last_name  = VALUES(f_last_name),
+    f_origin     = VALUES(f_origin),
+    f_updated_at = VALUES(f_updated_at)
+;
