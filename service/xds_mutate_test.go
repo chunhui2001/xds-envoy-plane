@@ -31,12 +31,38 @@ func (nopADS) AddEndpoint(string, string, string, string, ...types.EndpointSpec)
 func (nopADS) AddRoute(string, string, ...types.RouteSpec) {}
 func (nopADS) DelRoute(string, string)                     {}
 
+type recordingADS struct {
+	nopADS
+	pushed      []string
+	incremental int
+}
+
+func (r *recordingADS) PushSnapshot(tenantID string) error {
+	r.pushed = append(r.pushed, tenantID)
+	return nil
+}
+
+func (r *recordingADS) AddRDsListener(string, *conf.ListenerConf, *types.ListenerSpec, map[string][]types.RouteSpec) {
+	r.incremental++
+}
+func (r *recordingADS) DelRDsListener(string, string) { r.incremental++ }
+func (r *recordingADS) AddCluster(string, string, *types.ClusterSpec, map[string][]types.RouteSpec, ...types.EndpointSpec) {
+	r.incremental++
+}
+func (r *recordingADS) DelCluster(string, string) { r.incremental++ }
+func (r *recordingADS) AddEndpoint(string, string, string, string, ...types.EndpointSpec) {
+	r.incremental++
+}
+func (r *recordingADS) AddRoute(string, string, ...types.RouteSpec) { r.incremental++ }
+func (r *recordingADS) DelRoute(string, string)                     { r.incremental++ }
+
 func TestPushAddRoute_BumpsRevision(t *testing.T) {
 	setupRevisionDB(t)
 
 	tenant := "tenant-0"
 	before := currentRevision(t, tenant)
 	routeName := fmt.Sprintf("i3_probe_%d", time.Now().UnixNano())
+	ads := &recordingADS{}
 	t.Cleanup(func() {
 		if client := gsql.Client(dbName); client != nil && client.DB != nil {
 			_, _ = client.DB.Exec(
@@ -46,7 +72,7 @@ func TestPushAddRoute_BumpsRevision(t *testing.T) {
 		}
 	})
 
-	_, rev, err := PushAddRoute(nopADS{}, tenant, "", mustRouteReq(t, routeName, "flask_cluster", "/i3-plane-rev-probe"))
+	_, rev, err := PushAddRoute(ads, tenant, "", mustRouteReq(t, routeName, "flask_cluster", "/i3-plane-rev-probe"))
 	if err != nil {
 		t.Fatalf("PushAddRoute: %v", err)
 	}
@@ -56,13 +82,25 @@ func TestPushAddRoute_BumpsRevision(t *testing.T) {
 	if got := currentRevision(t, tenant); got != rev {
 		t.Fatalf("db revision = %d, want %d", got, rev)
 	}
+	if len(ads.pushed) != 1 || ads.pushed[0] != tenant {
+		t.Fatalf("PushSnapshot calls = %v, want [%s]", ads.pushed, tenant)
+	}
+	if ads.incremental != 0 {
+		t.Fatalf("incremental xDS calls = %d, want 0", ads.incremental)
+	}
 
-	delRev, err := PushDelRoute(nopADS{}, tenant, routeName)
+	delRev, err := PushDelRoute(ads, tenant, routeName)
 	if err != nil {
 		t.Fatalf("PushDelRoute: %v", err)
 	}
 	if delRev != rev+1 {
 		t.Fatalf("delete revision = %d, want %d", delRev, rev+1)
+	}
+	if len(ads.pushed) != 2 {
+		t.Fatalf("PushSnapshot after delete = %v, want 2 calls", ads.pushed)
+	}
+	if ads.incremental != 0 {
+		t.Fatalf("incremental xDS calls after delete = %d, want 0", ads.incremental)
 	}
 }
 
@@ -71,8 +109,9 @@ func TestPushAddRoute_DBFailureDoesNotBump(t *testing.T) {
 
 	tenant := "tenant-0"
 	before := currentRevision(t, tenant)
+	ads := &recordingADS{}
 
-	_, rev, err := PushAddRoute(nopADS{}, tenant, "", mustRouteReq(t, "i3_bad_probe", "no-such-cluster-i3", "/i3-bad"))
+	_, rev, err := PushAddRoute(ads, tenant, "", mustRouteReq(t, "i3_bad_probe", "no-such-cluster-i3", "/i3-bad"))
 	if err == nil {
 		t.Fatal("expected error for missing cluster")
 	}
@@ -81,6 +120,12 @@ func TestPushAddRoute_DBFailureDoesNotBump(t *testing.T) {
 	}
 	if got := currentRevision(t, tenant); got != before {
 		t.Fatalf("revision changed on failed write: before=%d after=%d", before, got)
+	}
+	if len(ads.pushed) != 0 {
+		t.Fatalf("PushSnapshot on failed write = %v, want none", ads.pushed)
+	}
+	if ads.incremental != 0 {
+		t.Fatalf("incremental xDS on failed write = %d, want 0", ads.incremental)
 	}
 }
 

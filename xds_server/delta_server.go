@@ -63,9 +63,18 @@ func (x *DeltaServer) PushSnapshot(tenantID string) error {
 		return nil
 	}
 
+	nodeIDs := x.Callback.GetNodeIDs(tenantID)
+	if len(nodeIDs) == 0 {
+		logx.Infof("PushSnapshot: TenantID=%s, no connected nodes", tenantID)
+
+		return nil
+	}
+
 	res := xds_builder.ReBuild(tenantID)
 
-	for _, nodeID := range x.Callback.GetNodeIDs(tenantID) {
+	for _, nodeID := range nodeIDs {
+		logx.Infof("PushSnapshot: TenantID=%s, NodeID=%s", tenantID, nodeID)
+
 		if err := x.Session.Apply(nodeID, res); err != nil {
 			logx.Errorf("PushSnapshot: TenantID=%s, NodeID=%s, Error=%+v", tenantID, nodeID, err)
 		}

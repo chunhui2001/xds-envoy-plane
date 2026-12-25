@@ -27,8 +27,14 @@ func bumpAfterWrite(tenantID, op, name string) uint64 {
 	return rev
 }
 
+func pushAfterWrite(x core.ADSServer, tenantID string) {
+	if err := x.PushSnapshot(tenantID); err != nil {
+		logx.Errorf("PushSnapshot: tenant=%s: %v", tenantID, err)
+	}
+}
+
 func PushAddListener(x core.ADSServer, tenantID string, curr *conf.ListenerConf, spec types.ListenerSpec) (*types.ListenerSpec, uint64, error) {
-	out, updateRoutes, err := AddListener(tenantID, curr, spec)
+	out, _, err := AddListener(tenantID, curr, spec)
 
 	if err != nil {
 		return nil, 0, err
@@ -41,7 +47,7 @@ func PushAddListener(x core.ADSServer, tenantID string, curr *conf.ListenerConf,
 	}
 
 	rev := bumpAfterWrite(tenantID, "listener.upsert", out.Name)
-	x.AddRDsListener(tenantID, curr, out, updateRoutes)
+	pushAfterWrite(x, tenantID)
 
 	return out, rev, nil
 }
@@ -52,13 +58,13 @@ func PushDelListener(x core.ADSServer, tenantID, listenerName string) (uint64, e
 	}
 
 	rev := bumpAfterWrite(tenantID, "listener.delete", listenerName)
-	x.DelRDsListener(tenantID, listenerName)
+	pushAfterWrite(x, tenantID)
 
 	return rev, nil
 }
 
 func PushAddCluster(x core.ADSServer, tenantID string, exists *conf.ClusterConf, existsName string, req requester.AddClusterRequest) (*types.ClusterSpec, uint64, error) {
-	cls, edpts, updateRoute, err := AddCluster(tenantID, exists, req)
+	cls, edpts, _, err := AddCluster(tenantID, exists, req)
 
 	if err != nil {
 		return nil, 0, err
@@ -67,7 +73,7 @@ func PushAddCluster(x core.ADSServer, tenantID string, exists *conf.ClusterConf,
 	logx.Infof("PushAddCluster: clusterName=%s, Endpoints=%d", cls.ClusterName, len(edpts))
 
 	rev := bumpAfterWrite(tenantID, "cluster.upsert", cls.ClusterName)
-	x.AddCluster(tenantID, existsName, cls, updateRoute, edpts...)
+	pushAfterWrite(x, tenantID)
 
 	return cls, rev, nil
 }
@@ -78,20 +84,20 @@ func PushDelCluster(x core.ADSServer, tenantID, clusterName string) (uint64, err
 	}
 
 	rev := bumpAfterWrite(tenantID, "cluster.delete", clusterName)
-	x.DelCluster(tenantID, clusterName)
+	pushAfterWrite(x, tenantID)
 
 	return rev, nil
 }
 
 func PushAddRoute(x core.ADSServer, tenantID, existsRoute string, req requester.AddRouteRequest) (string, uint64, error) {
-	routeName, spec, err := AddRoute(tenantID, existsRoute, req)
+	routeName, _, err := AddRoute(tenantID, existsRoute, req)
 
 	if err != nil {
 		return routeName, 0, err
 	}
 
 	rev := bumpAfterWrite(tenantID, "route.upsert", routeName)
-	x.AddRoute(tenantID, routeName, spec...)
+	pushAfterWrite(x, tenantID)
 
 	return routeName, rev, nil
 }
@@ -102,7 +108,7 @@ func PushDelRoute(x core.ADSServer, tenantID, routeName string) (uint64, error) 
 	}
 
 	rev := bumpAfterWrite(tenantID, "route.delete", routeName)
-	x.DelRoute(tenantID, routeName)
+	pushAfterWrite(x, tenantID)
 
 	return rev, nil
 }
@@ -140,7 +146,7 @@ func PushAddEndpoint(x core.ADSServer, tenantID, clusterName string, payload typ
 	}
 
 	rev := bumpAfterWrite(tenantID, "endpoint.upsert", clusterName)
-	x.AddEndpoint(tenantID, clss.DiscoverType, clusterName, clss.Protocol, payload)
+	pushAfterWrite(x, tenantID)
 
 	return rev, nil
 }

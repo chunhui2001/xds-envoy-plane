@@ -42,3 +42,15 @@ func TestListenerRouteUpdates_fillsMissingSpecName(t *testing.T) {
 		t.Fatalf("other routes should stay: %#v", got)
 	}
 }
+
+func TestPushSnapshot_NoConnectedNodes(t *testing.T) {
+	x := NewDeltaServer()
+
+	if err := x.PushSnapshot(""); err != nil {
+		t.Fatalf("empty tenant: %v", err)
+	}
+
+	if err := x.PushSnapshot("tenant-0"); err != nil {
+		t.Fatalf("no connected nodes: %v", err)
+	}
+}

@@ -41,31 +41,82 @@ func (m *DeltaCache) OnStreamRequest(node *core.NodeInfo) error {
 }
 
 func (m *DeltaCache) Apply(nodeID string, res *resource.Resources) error {
+	if res == nil {
+		return nil
+	}
+
+	wantedClusters := make(map[string]struct{}, len(res.Clusters))
 	for _, cls := range res.Clusters {
+		wantedClusters[cls.Name] = struct{}{}
 		if err := m.nodes.UpdateCluster(nodeID, cls.Name, cls); err != nil {
 			logx.Errorf("UpdateCluster-Failed: NodeID=%s, ClusterName=%s, Error=%+v", nodeID, cls.Name, err)
 		}
 	}
 
+	wantedEndpoints := make(map[string]struct{}, len(res.Endpoints))
 	for _, edpt := range res.Endpoints {
+		wantedEndpoints[edpt.ClusterName] = struct{}{}
 		if err := m.nodes.UpdateEndpoint(nodeID, edpt.ClusterName, edpt); err != nil {
 			logx.Errorf("UpdateEndpoint-Failed: NodeID=%s, ClusterName=%s, Error=%+v", nodeID, edpt.ClusterName, err)
 		}
 	}
 
+	wantedRoutes := make(map[string]struct{}, len(res.Routes))
 	for _, route := range res.Routes {
+		wantedRoutes[route.Name] = struct{}{}
 		if err := m.nodes.UpdateRoute(nodeID, route.Name, route); err != nil {
 			logx.Errorf("UpdateRoute-Failed: NodeID=%s, RouteName=%s, Error=%+v", nodeID, route.Name, err)
 		}
 	}
 
+	wantedListeners := make(map[string]struct{}, len(res.Listeners))
 	for _, lis := range res.Listeners {
+		wantedListeners[lis.Name] = struct{}{}
 		if err := m.nodes.UpdateListener(nodeID, lis.Name, lis); err != nil {
 			logx.Errorf("UpdateListener-Failed: NodeID=%s, ListenerName=%s, Error=%+v", nodeID, lis.Name, err)
 		}
 	}
 
+	m.pruneStale(nodeID, wantedClusters, wantedEndpoints, wantedRoutes, wantedListeners)
+
 	return nil
+}
+
+func (m *DeltaCache) pruneStale(
+	nodeID string,
+	wantedClusters, wantedEndpoints, wantedRoutes, wantedListeners map[string]struct{},
+) {
+	cached := m.nodes.Resources(nodeID)
+	if cached == nil {
+		return
+	}
+
+	prune := func(typeURL string, wanted map[string]struct{}, del func(string) error, kind string) {
+		for name := range cached[typeURL] {
+			if _, ok := wanted[name]; ok {
+				continue
+			}
+
+			if err := del(name); err != nil {
+				logx.Errorf("Apply prune %s failed: NodeID=%s, Name=%s, Error=%+v", kind, nodeID, name, err)
+			} else {
+				logx.Infof("Apply prune %s: NodeID=%s, Name=%s", kind, nodeID, name)
+			}
+		}
+	}
+
+	prune(resourcev3.ClusterType, wantedClusters, func(name string) error {
+		return m.nodes.DeleteCluster(nodeID, name)
+	}, "cluster")
+	prune(resourcev3.EndpointType, wantedEndpoints, func(name string) error {
+		return m.nodes.DeleteEndpoint(nodeID, name)
+	}, "endpoint")
+	prune(resourcev3.RouteType, wantedRoutes, func(name string) error {
+		return m.nodes.DeleteRoute(nodeID, name)
+	}, "route")
+	prune(resourcev3.ListenerType, wantedListeners, func(name string) error {
+		return m.nodes.DeleteListener(nodeID, name)
+	}, "listener")
 }
 
 // CreateWatch implements cache.ConfigWatcher for SotW streams.
