@@ -31,8 +31,13 @@ var Addr string
 var ConnInfo string
 
 func init() {
-	if conf.Conf == nil {
+	Ensure()
+}
 
+// Ensure initializes Client once conf is loaded. Safe to call repeatedly.
+// Client stays nil when redis_mode is disable or conf is missing.
+func Ensure() {
+	if Client != nil || conf.Conf == nil {
 		return
 	}
 
@@ -44,7 +49,6 @@ func init() {
 	}
 
 	if mode == ModeDisable {
-
 		return
 	}
 
@@ -57,7 +61,6 @@ func init() {
 	}
 
 	if client == nil {
-
 		return
 	}
 
@@ -74,6 +77,12 @@ func init() {
 	}
 
 	logx.Infof("Redis-Client: %s", ConnInfo)
+}
+
+func Enabled() bool {
+	Ensure()
+
+	return Client != nil
 }
 
 func newClient(mode string, c conf.RedisConf) (redis.UniversalClient, string, error) {

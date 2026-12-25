@@ -9,6 +9,7 @@ import (
 	serverv3 "github.com/envoyproxy/go-control-plane/pkg/server/v3"
 
 	"xds-envoy-plane/core"
+	"xds-envoy-plane/core/notify"
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/gsql"
@@ -63,7 +64,9 @@ func TestPushAddRoute_BumpsRevision(t *testing.T) {
 	before := currentRevision(t, tenant)
 	routeName := fmt.Sprintf("i3_probe_%d", time.Now().UnixNano())
 	ads := &recordingADS{}
+	var published []notify.Event
 	t.Cleanup(func() {
+		notify.PublishFn = nil
 		if client := gsql.Client(dbName); client != nil && client.DB != nil {
 			_, _ = client.DB.Exec(
 				"DELETE FROM t_routes WHERE f_tenant_id = ? AND f_route_name = ?",
@@ -71,6 +74,10 @@ func TestPushAddRoute_BumpsRevision(t *testing.T) {
 			)
 		}
 	})
+	notify.PublishFn = func(ev notify.Event) bool {
+		published = append(published, ev)
+		return true
+	}
 
 	_, rev, err := PushAddRoute(ads, tenant, "", mustRouteReq(t, routeName, "flask_cluster", "/i3-plane-rev-probe"))
 	if err != nil {
@@ -82,8 +89,11 @@ func TestPushAddRoute_BumpsRevision(t *testing.T) {
 	if got := currentRevision(t, tenant); got != rev {
 		t.Fatalf("db revision = %d, want %d", got, rev)
 	}
-	if len(ads.pushed) != 1 || ads.pushed[0] != tenant {
-		t.Fatalf("PushSnapshot calls = %v, want [%s]", ads.pushed, tenant)
+	if len(published) != 1 || published[0].TenantID != tenant || published[0].Revision != rev || published[0].Op != "route.upsert" {
+		t.Fatalf("notify publish = %+v", published)
+	}
+	if len(ads.pushed) != 0 {
+		t.Fatalf("write path PushSnapshot = %v, want none (consume path)", ads.pushed)
 	}
 	if ads.incremental != 0 {
 		t.Fatalf("incremental xDS calls = %d, want 0", ads.incremental)
@@ -96,11 +106,44 @@ func TestPushAddRoute_BumpsRevision(t *testing.T) {
 	if delRev != rev+1 {
 		t.Fatalf("delete revision = %d, want %d", delRev, rev+1)
 	}
-	if len(ads.pushed) != 2 {
-		t.Fatalf("PushSnapshot after delete = %v, want 2 calls", ads.pushed)
+	if len(published) != 2 || published[1].Op != "route.delete" || published[1].Revision != delRev {
+		t.Fatalf("notify publish after delete = %+v", published)
+	}
+	if len(ads.pushed) != 0 {
+		t.Fatalf("write path PushSnapshot after delete = %v, want none", ads.pushed)
 	}
 	if ads.incremental != 0 {
 		t.Fatalf("incremental xDS calls after delete = %d, want 0", ads.incremental)
+	}
+}
+
+func TestPushAddRoute_NotifyFailFallsBackToPush(t *testing.T) {
+	setupRevisionDB(t)
+
+	tenant := "tenant-0"
+	routeName := fmt.Sprintf("i5_fallback_%d", time.Now().UnixNano())
+	ads := &recordingADS{}
+	t.Cleanup(func() {
+		notify.PublishFn = nil
+		if client := gsql.Client(dbName); client != nil && client.DB != nil {
+			_, _ = client.DB.Exec(
+				"DELETE FROM t_routes WHERE f_tenant_id = ? AND f_route_name = ?",
+				tenant, routeName,
+			)
+		}
+	})
+	notify.PublishFn = func(notify.Event) bool { return false }
+
+	_, _, err := PushAddRoute(ads, tenant, "", mustRouteReq(t, routeName, "flask_cluster", "/i5-fallback"))
+	if err != nil {
+		t.Fatalf("PushAddRoute: %v", err)
+	}
+	if len(ads.pushed) != 1 || ads.pushed[0] != tenant {
+		t.Fatalf("fallback PushSnapshot = %v, want [%s]", ads.pushed, tenant)
+	}
+
+	if _, err := PushDelRoute(ads, tenant, routeName); err != nil {
+		t.Fatalf("PushDelRoute: %v", err)
 	}
 }
 
@@ -110,6 +153,12 @@ func TestPushAddRoute_DBFailureDoesNotBump(t *testing.T) {
 	tenant := "tenant-0"
 	before := currentRevision(t, tenant)
 	ads := &recordingADS{}
+	var published int
+	t.Cleanup(func() { notify.PublishFn = nil })
+	notify.PublishFn = func(notify.Event) bool {
+		published++
+		return true
+	}
 
 	_, rev, err := PushAddRoute(ads, tenant, "", mustRouteReq(t, "i3_bad_probe", "no-such-cluster-i3", "/i3-bad"))
 	if err == nil {
@@ -126,6 +175,9 @@ func TestPushAddRoute_DBFailureDoesNotBump(t *testing.T) {
 	}
 	if ads.incremental != 0 {
 		t.Fatalf("incremental xDS on failed write = %d, want 0", ads.incremental)
+	}
+	if published != 0 {
+		t.Fatalf("notify publish on failed write = %d, want 0", published)
 	}
 }
 

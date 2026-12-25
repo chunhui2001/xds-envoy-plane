@@ -1,12 +1,15 @@
 package xds_server
 
 import (
+	"context"
 	"fmt"
 	"net"
 
 	"xds-envoy-plane/core"
+	"xds-envoy-plane/core/notify"
 	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/logx"
+	"xds-envoy-plane/service"
 
 	discovery "github.com/envoyproxy/go-control-plane/envoy/service/discovery/v3"
 
@@ -55,6 +58,11 @@ func RunXDS() (core.ADSServer, *grpc.Server) {
 	logx.Infof("🖥️  [%s] gRPC server running at %d", _type+" xDS", port)
 
 	serveGRPC(grpcServer, lis, "xDs")
+
+	notify.Start(context.Background(), srv, notify.Deps{
+		ListTenants: service.ListTenantRevisions,
+		GetRevision: service.CurrentRevision,
+	})
 
 	return srv, grpcServer
 }

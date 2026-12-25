@@ -1,0 +1,9 @@
+{{ $CTX := $.CTX }}
+
+SELECT
+    f_tenant_id,
+    f_revision
+FROM t_tenant_revision
+WHERE f_tenant_id = {{ sql_bind .tenant_id $CTX }}
+LIMIT 1
+;

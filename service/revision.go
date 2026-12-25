@@ -7,9 +7,45 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"xds-envoy-plane/core/notify"
 	"xds-envoy-plane/pkg/gsql"
+	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/utils"
 )
+
+func ListTenantRevisions() []notify.TenantRev {
+	rows, err := gsql.SelectRows[notify.TenantRev](dbName, "tenant_revision_select_all.txt", gin.H{})
+	if err != nil {
+		logx.Errorf("ListTenantRevisions: %v", err)
+
+		return nil
+	}
+
+	return rows
+}
+
+func CurrentRevision(tenantID string) uint64 {
+	tenantID = strings.TrimSpace(tenantID)
+	if tenantID == "" {
+		return 0
+	}
+
+	rows, err := gsql.SelectRows[notify.TenantRev](
+		dbName,
+		"tenant_revision_select_by_tenant.txt",
+		gin.H{"tenant_id": tenantID},
+	)
+	if err != nil {
+		logx.Errorf("CurrentRevision: tenant=%s: %v", tenantID, err)
+
+		return 0
+	}
+	if len(rows) == 0 {
+		return 0
+	}
+
+	return rows[0].Revision
+}
 
 func BumpRevision(tenantID, op, name, origin string) (uint64, error) {
 	tenantID = strings.TrimSpace(tenantID)

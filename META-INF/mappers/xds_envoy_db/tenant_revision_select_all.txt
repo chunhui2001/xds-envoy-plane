@@ -1,0 +1,7 @@
+{{ $CTX := $.CTX }}
+
+SELECT
+    f_tenant_id,
+    f_revision
+FROM t_tenant_revision
+;

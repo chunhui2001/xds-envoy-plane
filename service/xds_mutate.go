@@ -3,8 +3,10 @@ package service
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"xds-envoy-plane/core"
+	"xds-envoy-plane/core/notify"
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/logx"
@@ -33,6 +35,31 @@ func pushAfterWrite(x core.ADSServer, tenantID string) {
 	}
 }
 
+func afterWrite(x core.ADSServer, tenantID, op, name string, rev uint64) {
+	origin := ""
+	if conf.Conf != nil {
+		origin = conf.Conf.Server.EffectivePlaneID()
+	}
+
+	if rev == 0 {
+		pushAfterWrite(x, tenantID)
+
+		return
+	}
+
+	ok := notify.Publish(notify.Event{
+		Revision: rev,
+		TenantID: tenantID,
+		Op:       op,
+		Name:     name,
+		Origin:   origin,
+		TS:       time.Now().Unix(),
+	})
+	if !ok {
+		pushAfterWrite(x, tenantID)
+	}
+}
+
 func PushAddListener(x core.ADSServer, tenantID string, curr *conf.ListenerConf, spec types.ListenerSpec) (*types.ListenerSpec, uint64, error) {
 	out, _, err := AddListener(tenantID, curr, spec)
 
@@ -47,7 +74,7 @@ func PushAddListener(x core.ADSServer, tenantID string, curr *conf.ListenerConf,
 	}
 
 	rev := bumpAfterWrite(tenantID, "listener.upsert", out.Name)
-	pushAfterWrite(x, tenantID)
+	afterWrite(x, tenantID, "listener.upsert", out.Name, rev)
 
 	return out, rev, nil
 }
@@ -58,7 +85,7 @@ func PushDelListener(x core.ADSServer, tenantID, listenerName string) (uint64, e
 	}
 
 	rev := bumpAfterWrite(tenantID, "listener.delete", listenerName)
-	pushAfterWrite(x, tenantID)
+	afterWrite(x, tenantID, "listener.delete", listenerName, rev)
 
 	return rev, nil
 }
@@ -73,7 +100,7 @@ func PushAddCluster(x core.ADSServer, tenantID string, exists *conf.ClusterConf,
 	logx.Infof("PushAddCluster: clusterName=%s, Endpoints=%d", cls.ClusterName, len(edpts))
 
 	rev := bumpAfterWrite(tenantID, "cluster.upsert", cls.ClusterName)
-	pushAfterWrite(x, tenantID)
+	afterWrite(x, tenantID, "cluster.upsert", cls.ClusterName, rev)
 
 	return cls, rev, nil
 }
@@ -84,7 +111,7 @@ func PushDelCluster(x core.ADSServer, tenantID, clusterName string) (uint64, err
 	}
 
 	rev := bumpAfterWrite(tenantID, "cluster.delete", clusterName)
-	pushAfterWrite(x, tenantID)
+	afterWrite(x, tenantID, "cluster.delete", clusterName, rev)
 
 	return rev, nil
 }
@@ -97,7 +124,7 @@ func PushAddRoute(x core.ADSServer, tenantID, existsRoute string, req requester.
 	}
 
 	rev := bumpAfterWrite(tenantID, "route.upsert", routeName)
-	pushAfterWrite(x, tenantID)
+	afterWrite(x, tenantID, "route.upsert", routeName, rev)
 
 	return routeName, rev, nil
 }
@@ -108,7 +135,7 @@ func PushDelRoute(x core.ADSServer, tenantID, routeName string) (uint64, error) 
 	}
 
 	rev := bumpAfterWrite(tenantID, "route.delete", routeName)
-	pushAfterWrite(x, tenantID)
+	afterWrite(x, tenantID, "route.delete", routeName, rev)
 
 	return rev, nil
 }
@@ -146,7 +173,7 @@ func PushAddEndpoint(x core.ADSServer, tenantID, clusterName string, payload typ
 	}
 
 	rev := bumpAfterWrite(tenantID, "endpoint.upsert", clusterName)
-	pushAfterWrite(x, tenantID)
+	afterWrite(x, tenantID, "endpoint.upsert", clusterName, rev)
 
 	return rev, nil
 }
