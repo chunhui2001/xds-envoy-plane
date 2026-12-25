@@ -207,7 +207,7 @@ func NewDirectListener(
 		},
 	}
 
-	logx.Infof("🔌 Added Listener: name=%s, Port=%d, RouteName=%s", spec.Name, spec.Port, spec.RouteName)
+	logx.Debugf("🔌 Added Listener: name=%s, Port=%d, RouteName=%s", spec.Name, spec.Port, spec.RouteName)
 
 	return listener
 }
@@ -238,7 +238,7 @@ func NewRDsListener(
 		FilterChains: applyFilterChains(spec),
 	}
 
-	logx.Infof("🔌 Added Listener: name=%s, Port=%d, RouteName=%s, Protocol=%s, Filters=%s", spec.Name, spec.Port, spec.RouteName, spec.Protocol, strings.Join(spec.Filters, ","))
+	logx.Debugf("🔌 Added Listener: name=%s, Port=%d, RouteName=%s, Protocol=%s, Filters=%s", spec.Name, spec.Port, spec.RouteName, spec.Protocol, strings.Join(spec.Filters, ","))
 
 	return listener
 }

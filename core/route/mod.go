@@ -523,7 +523,7 @@ func applyRouteRetryPolicy(route *routepb.Route, spec types.RouteSpec) {
 		route.GetRoute().RetryPolicy = rp
 	}
 
-	logx.Infof("RouteName=%s, spec.MirrorCluster=%s, spec.MirrorPercent=100", route.Name, spec.MirrorCluster)
+	logx.Debugf("RouteName=%s, spec.MirrorCluster=%s, spec.MirrorPercent=100", route.Name, spec.MirrorCluster)
 
 	if spec.MirrorCluster != "" {
 		policy := &routepb.RouteAction_RequestMirrorPolicy{
@@ -703,7 +703,7 @@ func NewRoute1(routeName string, specs ...types.RouteSpec) *routepb.RouteConfigu
 		},
 	}
 
-	logx.Infof("📡 Added Route: Name=%s, Size=%d, routes=%d, MirrorCluster=%s", routeName, len(specs), len(routes), mirror)
+	logx.Debugf("📡 Added Route: Name=%s, Size=%d, routes=%d, MirrorCluster=%s", routeName, len(specs), len(routes), mirror)
 
 	return route
 }
@@ -750,7 +750,7 @@ func NewRoute2(routeName string, specs map[string][]types.RouteSpec) *routepb.Ro
 			},
 		)
 
-		logx.Infof("📡 Added Route: RouteName=%s, DomainName=%s, Size=%d, routes=%d", routeName, domainName, len(specs), len(routes))
+		logx.Debugf("📡 Added Route: RouteName=%s, DomainName=%s, Size=%d, routes=%d", routeName, domainName, len(specs), len(routes))
 	}
 
 	return route

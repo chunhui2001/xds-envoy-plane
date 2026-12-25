@@ -56,3 +56,43 @@ func TestApply_PrunesStaleResources(t *testing.T) {
 		t.Fatal("keep route missing after prune")
 	}
 }
+
+func TestApply_SkipsUnchangedResources(t *testing.T) {
+	m := NewDeltaCache()
+	nodeID := "node-1"
+	keep := &clusterpb.Cluster{Name: "keep-cluster"}
+	other := &clusterpb.Cluster{Name: "other-cluster"}
+	keepRoute := &routepb.RouteConfiguration{Name: "keep-route"}
+
+	first := resource.NewResources(nodeID)
+	first.Clusters["keep-cluster"] = keep
+	first.Clusters["other-cluster"] = other
+	first.Routes["keep-route"] = keepRoute
+	stats, err := m.apply(nodeID, first)
+	if err != nil {
+		t.Fatalf("first apply: %v", err)
+	}
+	if stats.updated != 3 || stats.skipped != 0 {
+		t.Fatalf("first apply stats = %+v, want updated=3 skipped=0", stats)
+	}
+
+	second := resource.NewResources(nodeID)
+	second.Clusters["keep-cluster"] = &clusterpb.Cluster{Name: "keep-cluster"}
+	second.Clusters["other-cluster"] = &clusterpb.Cluster{Name: "other-cluster"}
+	second.Routes["keep-route"] = &routepb.RouteConfiguration{
+		Name:                "keep-route",
+		InternalOnlyHeaders: []string{"x-changed"},
+	}
+	stats, err = m.apply(nodeID, second)
+	if err != nil {
+		t.Fatalf("second apply: %v", err)
+	}
+	if stats.updated != 1 || stats.skipped != 2 || stats.pruned != 0 {
+		t.Fatalf("second apply stats = %+v, want updated=1 skipped=2 pruned=0", stats)
+	}
+
+	got := m.GetNodes().Resources(nodeID)[resourcev3.RouteType]["keep-route"].(*routepb.RouteConfiguration)
+	if len(got.InternalOnlyHeaders) != 1 || got.InternalOnlyHeaders[0] != "x-changed" {
+		t.Fatalf("changed route not stored: %+v", got)
+	}
+}

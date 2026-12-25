@@ -83,7 +83,7 @@ func NewEndpoint(clusterName string, discoverType string, protocol string, endpo
 		LbEndpoints: lbEndpoints,
 	}
 
-	logx.Infof("🪢 Added Endpoint: clusterName=%s, discoverType=%s, size=%d, spec=%s", clusterName, discoverType, len(lbEndpoints), utils.ToJsonString(endpoints))
+	logx.Debugf("🪢 Added Endpoint: clusterName=%s, discoverType=%s, size=%d, spec=%s", clusterName, discoverType, len(lbEndpoints), utils.ToJsonString(endpoints))
 
 	return &endpointpb.ClusterLoadAssignment{
 		ClusterName: clusterName,

@@ -274,7 +274,7 @@ func NewCluster(spec types.ClusterSpec, endpoints ...types.EndpointSpec) *cluste
 		}
 	}
 
-	logx.Infof("⚖️ Added Cluster: Name=%s, ServiceName=%s, DiscoverType=%s, Host=%s, Port=%d, healthLogPath=%s", spec.ClusterName, spec.ServiceName, spec.DiscoverType, spec.Host, spec.Port, healthLogPath)
+	logx.Debugf("⚖️ Added Cluster: Name=%s, ServiceName=%s, DiscoverType=%s, Host=%s, Port=%d, healthLogPath=%s", spec.ClusterName, spec.ServiceName, spec.DiscoverType, spec.Host, spec.Port, healthLogPath)
 
 	return cl
 }
