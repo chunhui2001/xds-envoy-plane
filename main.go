@@ -73,7 +73,7 @@ func main() {
 		reg.AddHTTP(servers.RunInfuraServer(srvConf.InfuraProxyPortDefault, urls_default))
 	}
 
-	logx.Infof("role=%s, waiting for signal", srvConf.EffectiveRole())
+	logx.Infof("role=%s plane_id=%s, waiting for signal", srvConf.EffectiveRole(), srvConf.EffectivePlaneID())
 
 	<-ctx.Done()
 

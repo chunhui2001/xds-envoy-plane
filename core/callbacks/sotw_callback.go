@@ -73,7 +73,7 @@ func (x *XdsCallbacks) OnDeltaStreamOpen(ctx context.Context, streamId int64, ty
 	return nil
 }
 
-func (x *XdsCallbacks) OnStreamDeltaRequest(streamID int64, req *discoveryv3.DeltaDiscoveryRequest) error {
+func (x *XdsCallbacks) OnStreamDeltaRequest(_ context.Context, streamID int64, req *discoveryv3.DeltaDiscoveryRequest) error {
 	logx.Infof("OnStreamDeltaRequest: streamId=%d, NodeId=%s, typeURL=%s", streamID, req.Node.GetId(), req.GetTypeUrl())
 
 	return nil
@@ -83,11 +83,11 @@ func (x *XdsCallbacks) OnStreamResponse(ctx context.Context, streamId int64, req
 	// logx.Infof("OnStreamResponse: streamId=%d, NodeId=%s, typeURL=%s, push_version=%s", streamId, req.Node.GetId(), req.GetTypeUrl(), res.VersionInfo)
 }
 
-func (x *XdsCallbacks) OnStreamDeltaResponse(streamId int64, req *discoveryv3.DeltaDiscoveryRequest, res *discoveryv3.DeltaDiscoveryResponse) {
+func (x *XdsCallbacks) OnStreamDeltaResponse(_ context.Context, streamId int64, req *discoveryv3.DeltaDiscoveryRequest, res *discoveryv3.DeltaDiscoveryResponse) {
 	logx.Infof("OnStreamDeltaResponse: streamId=%d, NodeId=%s, typeURL=%s", streamId, req.Node.GetId(), req.GetTypeUrl())
 }
 
-func (x *XdsCallbacks) OnStreamRequest(streamID int64, req *discoveryv3.DiscoveryRequest) error {
+func (x *XdsCallbacks) OnStreamRequest(_ context.Context, streamID int64, req *discoveryv3.DiscoveryRequest) error {
 	if req.Node == nil {
 		return nil
 	}
@@ -128,7 +128,7 @@ func (x *XdsCallbacks) OnStreamRequest(streamID int64, req *discoveryv3.Discover
 	return nil
 }
 
-func (x *XdsCallbacks) OnDeltaStreamClosed(streamID int64, node *corev3.Node) {
+func (x *XdsCallbacks) OnDeltaStreamClosed(_ context.Context, streamID int64, node *corev3.Node) {
 	logx.Infof("OnDeltaStreamClosed, not support!: streamId=%d, NodeId=%s", streamID, node.GetId())
 }
 
@@ -142,7 +142,7 @@ func (x *XdsCallbacks) OnFetchResponse(req *discoveryv3.DiscoveryRequest, res *d
 	logx.Infof("OnFetchResponse: NodeId=%s, typeURL=%s", req.Node.GetId(), req.GetTypeUrl())
 }
 
-func (x *XdsCallbacks) OnStreamClosed(streamID int64, node *corev3.Node) {
+func (x *XdsCallbacks) OnStreamClosed(_ context.Context, streamID int64, node *corev3.Node) {
 	x.mu.Lock()
 	defer x.mu.Unlock()
 

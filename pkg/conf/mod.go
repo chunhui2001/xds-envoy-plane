@@ -48,7 +48,8 @@ type ServerConf struct {
 	ServerMode                string `yaml:"server_mode"`
 	ServerDocker              bool   `yaml:"server_docker"`
 	ServerTimeZone            string `yaml:"server_time_zone"`
-	Role                      string `yaml:"role"` // all | xds | sidecar
+	Role                      string `yaml:"role"`     // all | xds | sidecar
+	PlaneID                   string `yaml:"plane_id"` // 实例身份；空则用 hostname
 	XdsServerPort             int    `yaml:"xds_server_port"`
 	SidecarServerPort         int    `yaml:"sidecar_server_port"`
 	SidecarServerPortExtAuthz int    `yaml:"sidecar_server_port_ext_authz"`
@@ -75,6 +76,20 @@ func (s ServerConf) EffectiveRole() string {
 	default:
 		return "all"
 	}
+}
+
+// EffectivePlaneID 返回本进程稳定身份：显式 plane_id，否则 hostname。
+func (s ServerConf) EffectivePlaneID() string {
+	if id := strings.TrimSpace(s.PlaneID); id != "" {
+		return id
+	}
+
+	hostname, err := os.Hostname()
+	if err != nil || strings.TrimSpace(hostname) == "" {
+		return "unknown"
+	}
+
+	return hostname
 }
 
 func (s ServerConf) RunXDS() bool {

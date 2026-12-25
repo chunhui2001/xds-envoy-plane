@@ -13,6 +13,8 @@ server:
   server_mode: delta
   # role: all | xds | sidecar
   role: all
+  # plane_id: 实例身份；空则用 hostname。多副本时必须互不相同。
+  plane_id:
   server_docker: false
   #server_time_zone: UTC
   server_time_zone: Asia/Shanghai

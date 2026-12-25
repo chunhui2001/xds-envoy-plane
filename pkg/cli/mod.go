@@ -74,7 +74,7 @@ func cliResolver() {
 		os.Setenv("TZ", c.Server.ServerTimeZone)
 	}
 
-	log.Printf("Config: File=%s, Timezone=%s, Role=%s", Cli.ConfigFile, c.Server.ServerTimeZone, c.Server.EffectiveRole())
+	log.Printf("Config: File=%s, Timezone=%s, Role=%s, plane_id=%s", Cli.ConfigFile, c.Server.ServerTimeZone, c.Server.EffectiveRole(), c.Server.EffectivePlaneID())
 	log.Printf("Logger: LogOutput=%s, LogDir=%s", c.Logger.LogOutput, c.Logger.LogFile())
 
 	info()

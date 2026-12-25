@@ -1,0 +1,108 @@
+package conf
+
+import (
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/goccy/go-yaml"
+)
+
+func TestEffectivePlaneID_Explicit(t *testing.T) {
+	s := ServerConf{PlaneID: "plane-a"}
+	if got := s.EffectivePlaneID(); got != "plane-a" {
+		t.Fatalf("EffectivePlaneID() = %q, want plane-a", got)
+	}
+}
+
+func TestEffectivePlaneID_TrimsWhitespace(t *testing.T) {
+	s := ServerConf{PlaneID: "  plane-a  "}
+	if got := s.EffectivePlaneID(); got != "plane-a" {
+		t.Fatalf("EffectivePlaneID() = %q, want plane-a", got)
+	}
+}
+
+func TestEffectivePlaneID_EmptyUsesHostname(t *testing.T) {
+	hostname, err := os.Hostname()
+	if err != nil || strings.TrimSpace(hostname) == "" {
+		t.Skipf("hostname unavailable: %v", err)
+	}
+
+	for _, planeID := range []string{"", "   "} {
+		s := ServerConf{PlaneID: planeID}
+		if got := s.EffectivePlaneID(); got != hostname {
+			t.Fatalf("EffectivePlaneID(%q) = %q, want hostname %q", planeID, got, hostname)
+		}
+	}
+}
+
+func TestEffectivePlaneID_FromYAML(t *testing.T) {
+	hostname, err := os.Hostname()
+	if err != nil || strings.TrimSpace(hostname) == "" {
+		t.Skipf("hostname unavailable: %v", err)
+	}
+
+	var empty ServerConf
+	if err := yaml.Unmarshal([]byte("role: all\nplane_id:\n"), &empty); err != nil {
+		t.Fatalf("unmarshal empty plane_id: %v", err)
+	}
+	if got := empty.EffectivePlaneID(); got != hostname {
+		t.Fatalf("empty yaml plane_id: EffectivePlaneID() = %q, want %q", got, hostname)
+	}
+
+	var explicit ServerConf
+	if err := yaml.Unmarshal([]byte("role: all\nplane_id: plane-a\n"), &explicit); err != nil {
+		t.Fatalf("unmarshal explicit plane_id: %v", err)
+	}
+	if got := explicit.EffectivePlaneID(); got != "plane-a" {
+		t.Fatalf("explicit yaml plane_id: EffectivePlaneID() = %q, want plane-a", got)
+	}
+}
+
+func TestBootstrapPlaneYAML_EmptyPlaneID(t *testing.T) {
+	hostname, err := os.Hostname()
+	if err != nil || strings.TrimSpace(hostname) == "" {
+		t.Skipf("hostname unavailable: %v", err)
+	}
+
+	for _, name := range []string{
+		"../../config/bootstrap-plane.yaml",
+		"../../config/bootstrap-plane-docker.yaml",
+	} {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+
+		var cfg Config
+		if err := yaml.Unmarshal(data, &cfg); err != nil {
+			t.Fatalf("unmarshal %s: %v", name, err)
+		}
+		if strings.TrimSpace(cfg.Server.PlaneID) != "" {
+			t.Fatalf("%s plane_id = %q, want empty (hostname fallback)", name, cfg.Server.PlaneID)
+		}
+		if got := cfg.Server.EffectivePlaneID(); got != hostname {
+			t.Fatalf("%s EffectivePlaneID() = %q, want %q", name, got, hostname)
+		}
+	}
+}
+
+func TestEffectiveRole(t *testing.T) {
+	cases := []struct {
+		role string
+		want string
+	}{
+		{"", "all"},
+		{"all", "all"},
+		{"xds", "xds"},
+		{"sidecar", "sidecar"},
+		{" XDS ", "xds"},
+		{"other", "all"},
+	}
+	for _, tc := range cases {
+		s := ServerConf{Role: tc.role}
+		if got := s.EffectiveRole(); got != tc.want {
+			t.Fatalf("EffectiveRole(%q) = %q, want %q", tc.role, got, tc.want)
+		}
+	}
+}

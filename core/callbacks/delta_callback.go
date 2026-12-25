@@ -71,7 +71,7 @@ func NewDeltaCallback(streamRequest resource.StreamRequest) *DeltaCallback {
 
 			return nil
 		},
-		StreamDeltaRequestFunc: func(streamID int64, req *discovery.DeltaDiscoveryRequest) error {
+		StreamDeltaRequestFunc: func(_ context.Context, streamID int64, req *discovery.DeltaDiscoveryRequest) error {
 			if req.GetErrorDetail() != nil {
 				logx.Infof("StreamDeltaRequest-NACK: streamID=%d, type=%s, node=%s, error=%s",
 					streamID, req.GetTypeUrl(), req.GetNode().GetId(), req.GetErrorDetail().GetMessage())
@@ -106,11 +106,11 @@ func NewDeltaCallback(streamRequest resource.StreamRequest) *DeltaCallback {
 
 			return nil
 		},
-		StreamDeltaResponseFunc: func(streamID int64, req *discovery.DeltaDiscoveryRequest, resp *discovery.DeltaDiscoveryResponse) {
+		StreamDeltaResponseFunc: func(_ context.Context, streamID int64, req *discovery.DeltaDiscoveryRequest, resp *discovery.DeltaDiscoveryResponse) {
 			logx.Infof("StreamDeltaResponse: streamID=%d, type=%s, resources=%d, removed=%d, nonce=%s",
 				streamID, resp.GetTypeUrl(), len(resp.GetResources()), len(resp.GetRemovedResources()), resp.GetNonce())
 		},
-		DeltaStreamClosedFunc: func(streamID int64, node *corev3.Node) {
+		DeltaStreamClosedFunc: func(_ context.Context, streamID int64, node *corev3.Node) {
 			cb.mu.Lock()
 			defer cb.mu.Unlock()
 

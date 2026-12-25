@@ -26,7 +26,9 @@ echo0:
 # endif
 
 CGO_ENABLED ?=0
-GOPROXY 	?=go env -w GO111MODULE=on && go env -w GOPROXY=https://goproxy.io,https://goproxy.cn,direct
+# goproxy.io 在 Docker Desktop 里经常 DNS 超时；Go 对网络错误不会换下一个 proxy（只在 404/410 时才会）。
+# 国内构建把 goproxy.cn 放前面。check-deps.sh 同样优先它。
+GOPROXY 	?=go env -w GO111MODULE=on && go env -w GOPROXY=https://goproxy.cn,https://goproxy.io,direct
 BS_VERSION  ?=5.3.8
 
 .PHONY: logs check-deps
