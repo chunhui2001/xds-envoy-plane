@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -101,6 +103,81 @@ func BumpRevision(tenantID, op, name, origin string) (uint64, error) {
 	committed = true
 
 	return uint64(id), nil
+}
+
+func MergeExpectedRevision(ifMatch string, body *uint64) (*uint64, error) {
+	header, err := parseIfMatch(ifMatch)
+	if err != nil {
+		return nil, statusErr(413, "invalid If-Match: %s", ifMatch)
+	}
+	if header == nil {
+		return body, nil
+	}
+	if body == nil {
+		return header, nil
+	}
+	if *header != *body {
+		return nil, statusErr(413, "If-Match %d != base_revision %d", *header, *body)
+	}
+
+	return header, nil
+}
+
+func parseIfMatch(s string) (*uint64, error) {
+	s = strings.TrimSpace(s)
+	if s == "" || s == "*" {
+		return nil, nil
+	}
+	s = strings.Trim(s, `"'`)
+	n, err := strconv.ParseUint(s, 10, 64)
+	if err != nil {
+		return nil, err
+	}
+
+	return &n, nil
+}
+
+func revisionLockName(tenantID string) string {
+	return "xds-rev:" + tenantID
+}
+
+// withExpectedRevision 在带 base_revision 时用 MySQL GET_LOCK 串行化该租户写入，
+// 使并发相同 base 只有一方能 bump；冲突在写资源之前返回 409，不发 Stream。
+func withExpectedRevision(tenantID string, expected *uint64, write func() error) error {
+	if expected == nil {
+		return write()
+	}
+
+	client := gsql.Client(dbName)
+	if client == nil || client.DB == nil {
+		return fmt.Errorf("mysql client missing")
+	}
+
+	ctx := context.Background()
+	conn, err := client.DB.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+
+	lock := revisionLockName(tenantID)
+	var got sql.NullInt64
+	if err := conn.QueryRowContext(ctx, "SELECT GET_LOCK(?, 8)", lock).Scan(&got); err != nil {
+		return err
+	}
+	if !got.Valid || got.Int64 != 1 {
+		return statusErr(503, "revision lock timeout tenant=%s", tenantID)
+	}
+	defer func() {
+		_, _ = conn.ExecContext(ctx, "SELECT RELEASE_LOCK(?)", lock)
+	}()
+
+	cur := CurrentRevision(tenantID)
+	if cur != *expected {
+		return statusErr(409, "revision conflict: base=%d current=%d", *expected, cur)
+	}
+
+	return write()
 }
 
 func truncate(s string, n int) string {

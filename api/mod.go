@@ -23,6 +23,27 @@ func failService(c *request.Context, err error) {
 	c.Failc(service.StatusCode(err), "%+v", err)
 }
 
+func GetRevision(c *request.Context) {
+	tenantID, ok := requireTenant(c)
+	if !ok {
+		return
+	}
+
+	c.OKRev(true, service.CurrentRevision(tenantID))
+}
+
+func applyRouteExpectedRevision(c *request.Context, req *requester.AddRouteRequest) bool {
+	expected, err := service.MergeExpectedRevision(c.GetHeader("If-Match"), req.BaseRevision)
+	if err != nil {
+		failService(c, err)
+
+		return false
+	}
+	req.BaseRevision = expected
+
+	return true
+}
+
 func requireTenant(c *request.Context) (string, bool) {
 	tenantID := c.Param("tenantID")
 	if tenantID == "" {
@@ -457,6 +478,10 @@ func AddRoute(c *request.Context, x core.ADSServer) {
 		return
 	}
 
+	if !applyRouteExpectedRevision(c, &req) {
+		return
+	}
+
 	existsRoute := ""
 	if routeName != "" {
 		if rows := service.LookupRoutes(tenantID, routeName); len(rows) == 0 {
@@ -469,7 +494,7 @@ func AddRoute(c *request.Context, x core.ADSServer) {
 	}
 
 	if _, rev, err := service.PushAddRoute(x, tenantID, existsRoute, req); err != nil {
-		c.Failc(500, "%+v", err)
+		failService(c, err)
 
 		return
 	} else {

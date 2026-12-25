@@ -27,7 +27,8 @@ server:
   sidecar_server_port_als: 18203    # access log
   sidecar_server_port_ext_proc: 18204    # ext_proc
 
-  xds_plane_addr: 127.0.0.1
+  # sidecar planex：固定 a/b 两条 hostname，失败换下一台。scale 见 bootstrap-plane-docker-scale.yaml。
+  xds_plane_addr: xds-envoy-plane-a,xds-envoy-plane-b
   xds_plane_port: 8000
   reconcile_interval: 20s
   shadow_server_port: 16374

@@ -417,6 +417,14 @@ func AddRoutePost(c *request.Context, x core.ADSServer) {
 		return
 	}
 
+	if expected, err := service.MergeExpectedRevision(c.GetHeader("If-Match"), req.BaseRevision); err != nil {
+		c.Failc(service.StatusCode(err), "%s", err.Error())
+
+		return
+	} else {
+		req.BaseRevision = expected
+	}
+
 	existsRoute := ""
 	if routeName != "" {
 		if rows := service.LookupRoutes(tenantID, routeName); len(rows) > 0 {

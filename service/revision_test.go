@@ -122,6 +122,48 @@ func TestBumpRevision_EmptyTenant(t *testing.T) {
 	}
 }
 
+func TestMergeExpectedRevision(t *testing.T) {
+	body := uint64(7)
+
+	got, err := MergeExpectedRevision("", nil)
+	if err != nil || got != nil {
+		t.Fatalf("empty = %v %v, want nil", got, err)
+	}
+
+	got, err = MergeExpectedRevision("7", nil)
+	if err != nil || got == nil || *got != 7 {
+		t.Fatalf("If-Match 7 = %v %v", got, err)
+	}
+
+	got, err = MergeExpectedRevision(`"7"`, nil)
+	if err != nil || got == nil || *got != 7 {
+		t.Fatalf("quoted If-Match = %v %v", got, err)
+	}
+
+	got, err = MergeExpectedRevision("", &body)
+	if err != nil || got == nil || *got != 7 {
+		t.Fatalf("body = %v %v", got, err)
+	}
+
+	got, err = MergeExpectedRevision("7", &body)
+	if err != nil || got == nil || *got != 7 {
+		t.Fatalf("matching both = %v %v", got, err)
+	}
+
+	if _, err := MergeExpectedRevision("8", &body); err == nil || StatusCode(err) != 413 {
+		t.Fatalf("mismatch want 413, err=%v", err)
+	}
+
+	if _, err := MergeExpectedRevision("nope", nil); err == nil || StatusCode(err) != 413 {
+		t.Fatalf("bad If-Match want 413, err=%v", err)
+	}
+
+	got, err = MergeExpectedRevision("*", nil)
+	if err != nil || got != nil {
+		t.Fatalf("* = %v %v, want nil", got, err)
+	}
+}
+
 func TestBumpRevision_AcceptanceSteps(t *testing.T) {
 	setupRevisionDB(t)
 

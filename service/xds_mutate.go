@@ -117,13 +117,25 @@ func PushDelCluster(x core.ADSServer, tenantID, clusterName string) (uint64, err
 }
 
 func PushAddRoute(x core.ADSServer, tenantID, existsRoute string, req requester.AddRouteRequest) (string, uint64, error) {
-	routeName, _, err := AddRoute(tenantID, existsRoute, req)
+	var (
+		routeName string
+		rev       uint64
+	)
 
+	err := withExpectedRevision(tenantID, req.BaseRevision, func() error {
+		var err error
+		routeName, _, err = AddRoute(tenantID, existsRoute, req)
+		if err != nil {
+			return err
+		}
+		rev = bumpAfterWrite(tenantID, "route.upsert", routeName)
+
+		return nil
+	})
 	if err != nil {
 		return routeName, 0, err
 	}
 
-	rev := bumpAfterWrite(tenantID, "route.upsert", routeName)
 	afterWrite(x, tenantID, "route.upsert", routeName, rev)
 
 	return routeName, rev, nil

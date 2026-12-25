@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/json"
 	"fmt"
+	"sync"
 	"testing"
 	"time"
 
@@ -178,6 +179,169 @@ func TestPushAddRoute_DBFailureDoesNotBump(t *testing.T) {
 	}
 	if published != 0 {
 		t.Fatalf("notify publish on failed write = %d, want 0", published)
+	}
+}
+
+func TestPushAddRoute_StaleBaseRevision409(t *testing.T) {
+	setupRevisionDB(t)
+
+	tenant := "tenant-0"
+	before := currentRevision(t, tenant)
+	routeName := fmt.Sprintf("i12_stale_%d", time.Now().UnixNano())
+	ads := &recordingADS{}
+	var published int
+	t.Cleanup(func() {
+		notify.PublishFn = nil
+		if client := gsql.Client(dbName); client != nil && client.DB != nil {
+			_, _ = client.DB.Exec(
+				"DELETE FROM t_routes WHERE f_tenant_id = ? AND f_route_name = ?",
+				tenant, routeName,
+			)
+		}
+	})
+	notify.PublishFn = func(notify.Event) bool {
+		published++
+		return true
+	}
+
+	req := mustRouteReq(t, routeName, "flask_cluster", "/i12-stale")
+	stale := before + 100
+	req.BaseRevision = &stale
+
+	_, rev, err := PushAddRoute(ads, tenant, "", req)
+	if err == nil || StatusCode(err) != 409 {
+		t.Fatalf("stale base want 409, rev=%d err=%v", rev, err)
+	}
+	if rev != 0 {
+		t.Fatalf("409 returned revision %d", rev)
+	}
+	if got := currentRevision(t, tenant); got != before {
+		t.Fatalf("revision changed on 409: before=%d after=%d", before, got)
+	}
+	if published != 0 {
+		t.Fatalf("notify on 409 = %d, want 0", published)
+	}
+	if ads.incremental != 0 || len(ads.pushed) != 0 {
+		t.Fatalf("xDS on 409: incremental=%d pushed=%v", ads.incremental, ads.pushed)
+	}
+}
+
+func TestPushAddRoute_CurrentBaseRevisionSucceeds(t *testing.T) {
+	setupRevisionDB(t)
+
+	tenant := "tenant-0"
+	before := currentRevision(t, tenant)
+	routeName := fmt.Sprintf("i12_ok_%d", time.Now().UnixNano())
+	ads := &recordingADS{}
+	var published []notify.Event
+	t.Cleanup(func() {
+		notify.PublishFn = nil
+		_, _ = PushDelRoute(ads, tenant, routeName)
+		if client := gsql.Client(dbName); client != nil && client.DB != nil {
+			_, _ = client.DB.Exec(
+				"DELETE FROM t_routes WHERE f_tenant_id = ? AND f_route_name = ?",
+				tenant, routeName,
+			)
+		}
+	})
+	notify.PublishFn = func(ev notify.Event) bool {
+		published = append(published, ev)
+		return true
+	}
+
+	req := mustRouteReq(t, routeName, "flask_cluster", "/i12-ok")
+	base := before
+	req.BaseRevision = &base
+
+	_, rev, err := PushAddRoute(ads, tenant, "", req)
+	if err != nil {
+		t.Fatalf("current base: %v", err)
+	}
+	if rev != before+1 {
+		t.Fatalf("revision = %d, want %d", rev, before+1)
+	}
+	if got := currentRevision(t, tenant); got != rev {
+		t.Fatalf("db revision = %d, want %d", got, rev)
+	}
+	if len(published) != 1 || published[0].Revision != rev {
+		t.Fatalf("notify = %+v", published)
+	}
+}
+
+func TestPushAddRoute_ConcurrentBaseRevisionOneWins(t *testing.T) {
+	setupRevisionDB(t)
+
+	tenant := "tenant-0"
+	before := currentRevision(t, tenant)
+	aName := fmt.Sprintf("i12_race_a_%d", time.Now().UnixNano())
+	bName := fmt.Sprintf("i12_race_b_%d", time.Now().UnixNano())
+	ads := &recordingADS{}
+	var (
+		mu        sync.Mutex
+		published int
+	)
+	t.Cleanup(func() {
+		notify.PublishFn = nil
+		_, _ = PushDelRoute(ads, tenant, aName)
+		_, _ = PushDelRoute(ads, tenant, bName)
+		if client := gsql.Client(dbName); client != nil && client.DB != nil {
+			_, _ = client.DB.Exec(
+				"DELETE FROM t_routes WHERE f_tenant_id = ? AND f_route_name IN (?, ?)",
+				tenant, aName, bName,
+			)
+		}
+	})
+	notify.PublishFn = func(notify.Event) bool {
+		mu.Lock()
+		published++
+		mu.Unlock()
+		return true
+	}
+
+	start := make(chan struct{})
+	type result struct {
+		rev uint64
+		err error
+	}
+	out := make(chan result, 2)
+	run := func(name, prefix string) {
+		req := mustRouteReq(t, name, "flask_cluster", prefix)
+		base := before
+		req.BaseRevision = &base
+		<-start
+		_, rev, err := PushAddRoute(ads, tenant, "", req)
+		out <- result{rev, err}
+	}
+	go run(aName, "/i12-race-a")
+	go run(bName, "/i12-race-b")
+	close(start)
+
+	r1, r2 := <-out, <-out
+	ok, conflict := 0, 0
+	for _, r := range []result{r1, r2} {
+		if r.err == nil {
+			ok++
+			if r.rev != before+1 {
+				t.Fatalf("winner revision = %d, want %d", r.rev, before+1)
+			}
+			continue
+		}
+		if StatusCode(r.err) != 409 {
+			t.Fatalf("loser err=%v, want 409", r.err)
+		}
+		conflict++
+	}
+	if ok != 1 || conflict != 1 {
+		t.Fatalf("concurrent: ok=%d conflict=%d r1=%+v r2=%+v", ok, conflict, r1, r2)
+	}
+	if got := currentRevision(t, tenant); got != before+1 {
+		t.Fatalf("db revision = %d, want %d", got, before+1)
+	}
+	mu.Lock()
+	n := published
+	mu.Unlock()
+	if n != 1 {
+		t.Fatalf("notify = %d, want 1", n)
 	}
 }
 

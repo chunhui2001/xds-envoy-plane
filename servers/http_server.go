@@ -145,6 +145,8 @@ func registerJSONAPI(r *server.Application, x core.ADSServer) {
 		api.HealthyEndpoints(c, x)
 	})
 
+	g.GET("/revision/:tenantID", api.GetRevision)
+
 	g.POST("/routes/:tenantID", func(c *request.Context) {
 		api.AddRoute(c, x)
 	})
