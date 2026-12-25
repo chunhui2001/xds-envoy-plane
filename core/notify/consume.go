@@ -3,15 +3,20 @@ package notify
 import (
 	"context"
 	"errors"
+	"os"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 
 	"xds-envoy-plane/core"
+	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/redix"
 )
+
+const ConsumeEnv = "XDS_NOTIFY_CONSUME"
 
 type Deps struct {
 	ListTenants func() []TenantRev
@@ -37,14 +42,30 @@ func Start(ctx context.Context, ads core.ADSServer, deps Deps) *Consumer {
 	if redix.Client == nil {
 		logx.Infof("notify consumer skip: redis disabled")
 		c.bootstrap()
+		go c.reconcileLoop(ctx)
 
 		return c
 	}
 
-	go c.loop(ctx)
+	if consumeEnabled() {
+		go c.loop(ctx)
+	} else {
+		logx.Infof("notify consumer skip: %s disabled", ConsumeEnv)
+	}
+
 	c.bootstrap()
+	go c.reconcileLoop(ctx)
 
 	return c
+}
+
+func consumeEnabled() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv(ConsumeEnv))) {
+	case "0", "false", "off", "no":
+		return false
+	default:
+		return true
+	}
 }
 
 func (c *Consumer) bootstrap() {
@@ -166,5 +187,54 @@ func (c *Consumer) push(tenantID string) {
 
 	if err := c.ads.PushSnapshot(tenantID); err != nil {
 		logx.Errorf("notify apply: tenant=%s: %v", tenantID, err)
+	}
+}
+
+func (c *Consumer) reconcileLoop(ctx context.Context) {
+	interval := conf.DefaultReconcileInterval
+	if conf.Conf != nil {
+		interval = conf.Conf.Server.EffectiveReconcileInterval()
+	}
+	if interval <= 0 {
+		logx.Infof("notify reconcile skip: interval disabled")
+
+		return
+	}
+
+	logx.Infof("notify reconcile: interval=%s", interval)
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			c.Reconcile()
+		}
+	}
+}
+
+// Reconcile 读 MySQL 当前 revision，落后则 PushSnapshot。不写库。
+func (c *Consumer) Reconcile() {
+	if c.deps.ListTenants == nil {
+		return
+	}
+
+	for _, t := range c.deps.ListTenants() {
+		if t.TenantID == "" {
+			continue
+		}
+
+		from := c.Applied(t.TenantID)
+		if t.Revision <= from {
+			logx.Debugf("notify reconcile skip tenant=%s from=%d to=%d", t.TenantID, from, t.Revision)
+
+			continue
+		}
+
+		logx.Infof("notify reconcile tenant=%s from=%d to=%d", t.TenantID, from, t.Revision)
+		c.push(t.TenantID)
+		c.mark(t.TenantID, t.Revision)
 	}
 }

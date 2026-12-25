@@ -45,28 +45,29 @@ type Config struct {
 }
 
 type ServerConf struct {
-	ServerMode                string `yaml:"server_mode"`
-	ServerDocker              bool   `yaml:"server_docker"`
-	ServerTimeZone            string `yaml:"server_time_zone"`
-	Role                      string `yaml:"role"`     // all | xds | sidecar
-	PlaneID                   string `yaml:"plane_id"` // 实例身份；空则用 hostname。XDS_PLANE_ID 可覆盖
-	XdsServerPort             int    `yaml:"xds_server_port"`
-	SidecarServerPort         int    `yaml:"sidecar_server_port"`
-	SidecarServerPortExtAuthz int    `yaml:"sidecar_server_port_ext_authz"`
-	SidecarServerPortAls      int    `yaml:"sidecar_server_port_als"`
-	SidecarServerPortRls      int    `yaml:"sidecar_server_port_rls"`
-	SidecarServerPortExtProc  int    `yaml:"sidecar_server_port_ext_proc"`
-	XdsPlanePort              int    `yaml:"xds_plane_port"`
-	XdsPlaneAddr              string `yaml:"xds_plane_addr"` // sidecar 访问控制面 HTTP 的地址 host:port；为空时用 127.0.0.1:xds_plane_port
-	ShadowServerPort          int    `yaml:"shadow_server_port"`
-	EnableInfura              bool   `yaml:"enable_infura"`
-	InfuraProxyPortInternal   int    `yaml:"infura_proxy_port_internal"`
-	InfuraProxyPortExternal   int    `yaml:"infura_proxy_port_external"`
-	InfuraProxyPortDefault    int    `yaml:"infura_proxy_port_default"`
-	HealthServerPort          int    `yaml:"health_server_port"`
-	AdminUser                 string `yaml:"admin_user"`
-	AdminPassword             string `yaml:"admin_password"`
-	SessionSecret             string `yaml:"session_secret"`
+	ServerMode                string        `yaml:"server_mode"`
+	ServerDocker              bool          `yaml:"server_docker"`
+	ServerTimeZone            string        `yaml:"server_time_zone"`
+	Role                      string        `yaml:"role"`     // all | xds | sidecar
+	PlaneID                   string        `yaml:"plane_id"` // 实例身份；空则用 hostname。XDS_PLANE_ID 可覆盖
+	XdsServerPort             int           `yaml:"xds_server_port"`
+	SidecarServerPort         int           `yaml:"sidecar_server_port"`
+	SidecarServerPortExtAuthz int           `yaml:"sidecar_server_port_ext_authz"`
+	SidecarServerPortAls      int           `yaml:"sidecar_server_port_als"`
+	SidecarServerPortRls      int           `yaml:"sidecar_server_port_rls"`
+	SidecarServerPortExtProc  int           `yaml:"sidecar_server_port_ext_proc"`
+	XdsPlanePort              int           `yaml:"xds_plane_port"`
+	XdsPlaneAddr              string        `yaml:"xds_plane_addr"` // sidecar 访问控制面 HTTP 的地址 host:port；为空时用 127.0.0.1:xds_plane_port
+	ShadowServerPort          int           `yaml:"shadow_server_port"`
+	EnableInfura              bool          `yaml:"enable_infura"`
+	InfuraProxyPortInternal   int           `yaml:"infura_proxy_port_internal"`
+	InfuraProxyPortExternal   int           `yaml:"infura_proxy_port_external"`
+	InfuraProxyPortDefault    int           `yaml:"infura_proxy_port_default"`
+	HealthServerPort          int           `yaml:"health_server_port"`
+	AdminUser                 string        `yaml:"admin_user"`
+	AdminPassword             string        `yaml:"admin_password"`
+	SessionSecret             string        `yaml:"session_secret"`
+	ReconcileInterval         time.Duration `yaml:"reconcile_interval"` // 对账周期；0 表示 20s，<0 关闭
 }
 
 func (s ServerConf) EffectiveRole() string {
@@ -97,6 +98,21 @@ func (s ServerConf) EffectivePlaneID() string {
 	}
 
 	return hostname
+}
+
+const DefaultReconcileInterval = 20 * time.Second
+
+// EffectiveReconcileInterval 对账周期。yaml 未配或 0 用 20s；负值关闭对账。
+func (s ServerConf) EffectiveReconcileInterval() time.Duration {
+	if s.ReconcileInterval < 0 {
+		return 0
+	}
+
+	if s.ReconcileInterval == 0 {
+		return DefaultReconcileInterval
+	}
+
+	return s.ReconcileInterval
 }
 
 func (s ServerConf) RunXDS() bool {

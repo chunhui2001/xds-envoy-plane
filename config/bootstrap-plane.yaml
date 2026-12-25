@@ -26,6 +26,7 @@ server:
   session_secret:
 
   xds_plane_port: 8120
+  reconcile_interval: 20s
   # xds_server_port: 28100
   xds_server_port: 18000
   sidecar_server_port: 18001

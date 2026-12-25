@@ -110,6 +110,68 @@ func TestApply_CatchUpWhenMySQLMovedDuringRebuild(t *testing.T) {
 	}
 }
 
+func TestReconcile_NoopWhenCurrent(t *testing.T) {
+	ads := &recordingADS{}
+	c := &Consumer{
+		ads:     ads,
+		applied: map[string]uint64{"tenant-0": 12},
+		deps: Deps{
+			ListTenants: func() []TenantRev {
+				return []TenantRev{{TenantID: "tenant-0", Revision: 12}}
+			},
+		},
+	}
+
+	c.Reconcile()
+	if len(ads.pushed) != 0 {
+		t.Fatalf("current revision should no-op, got %v", ads.pushed)
+	}
+	if got := c.Applied("tenant-0"); got != 12 {
+		t.Fatalf("applied = %d, want 12", got)
+	}
+}
+
+func TestReconcile_PushesWhenBehind(t *testing.T) {
+	ads := &recordingADS{}
+	c := &Consumer{
+		ads:     ads,
+		applied: map[string]uint64{"tenant-0": 10},
+		deps: Deps{
+			ListTenants: func() []TenantRev {
+				return []TenantRev{
+					{TenantID: "tenant-0", Revision: 12},
+					{TenantID: "", Revision: 99},
+				}
+			},
+		},
+	}
+
+	c.Reconcile()
+	if len(ads.pushed) != 1 || ads.pushed[0] != "tenant-0" {
+		t.Fatalf("behind tenant should push once, got %v", ads.pushed)
+	}
+	if got := c.Applied("tenant-0"); got != 12 {
+		t.Fatalf("applied = %d, want mysql 12", got)
+	}
+
+	c.Reconcile()
+	if len(ads.pushed) != 1 {
+		t.Fatalf("second reconcile should no-op, got %v", ads.pushed)
+	}
+}
+
+func TestConsumeEnabled(t *testing.T) {
+	t.Setenv(ConsumeEnv, "")
+	if !consumeEnabled() {
+		t.Fatal("empty env should consume")
+	}
+
+	t.Setenv(ConsumeEnv, "0")
+	if consumeEnabled() {
+		t.Fatal("0 should skip consume")
+	}
+}
+
 func TestEventFromValues(t *testing.T) {
 	ev := EventFromValues(map[string]any{
 		"revision":  "12",

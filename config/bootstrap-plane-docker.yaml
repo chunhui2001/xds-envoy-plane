@@ -28,6 +28,7 @@ server:
 
   xds_plane_addr: 127.0.0.1
   xds_plane_port: 8000
+  reconcile_interval: 20s
   shadow_server_port: 16374
   health_server_port: 13689
   admin_user:

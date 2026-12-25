@@ -14,7 +14,11 @@ import (
 )
 
 func ListTenantRevisions() []notify.TenantRev {
-	rows, err := gsql.SelectRows[notify.TenantRev](dbName, "tenant_revision_select_all.txt", gin.H{})
+	var rows []notify.TenantRev
+	var err error
+	gsql.DoMaster(func() {
+		rows, err = gsql.SelectRows[notify.TenantRev](dbName, "tenant_revision_select_all.txt", gin.H{})
+	})
 	if err != nil {
 		logx.Errorf("ListTenantRevisions: %v", err)
 
@@ -30,11 +34,15 @@ func CurrentRevision(tenantID string) uint64 {
 		return 0
 	}
 
-	rows, err := gsql.SelectRows[notify.TenantRev](
-		dbName,
-		"tenant_revision_select_by_tenant.txt",
-		gin.H{"tenant_id": tenantID},
-	)
+	var rows []notify.TenantRev
+	var err error
+	gsql.DoMaster(func() {
+		rows, err = gsql.SelectRows[notify.TenantRev](
+			dbName,
+			"tenant_revision_select_by_tenant.txt",
+			gin.H{"tenant_id": tenantID},
+		)
+	})
 	if err != nil {
 		logx.Errorf("CurrentRevision: tenant=%s: %v", tenantID, err)
 

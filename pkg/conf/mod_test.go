@@ -4,6 +4,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/goccy/go-yaml"
 )
@@ -97,6 +98,33 @@ func TestBootstrapPlaneYAML_EmptyPlaneID(t *testing.T) {
 		if got := cfg.Server.EffectivePlaneID(); got != hostname {
 			t.Fatalf("%s EffectivePlaneID() = %q, want %q", name, got, hostname)
 		}
+		if got := cfg.Server.EffectiveReconcileInterval(); got != 20*time.Second {
+			t.Fatalf("%s reconcile_interval = %s, want 20s", name, got)
+		}
+	}
+}
+
+func TestEffectiveReconcileInterval(t *testing.T) {
+	if got := (ServerConf{}).EffectiveReconcileInterval(); got != DefaultReconcileInterval {
+		t.Fatalf("zero = %s, want %s", got, DefaultReconcileInterval)
+	}
+
+	s := ServerConf{ReconcileInterval: 15 * time.Second}
+	if got := s.EffectiveReconcileInterval(); got != 15*time.Second {
+		t.Fatalf("explicit = %s, want 15s", got)
+	}
+
+	off := ServerConf{ReconcileInterval: -time.Second}
+	if got := off.EffectiveReconcileInterval(); got != 0 {
+		t.Fatalf("negative = %s, want 0", got)
+	}
+
+	var cfg ServerConf
+	if err := yaml.Unmarshal([]byte("reconcile_interval: 20s\n"), &cfg); err != nil {
+		t.Fatalf("unmarshal duration: %v", err)
+	}
+	if cfg.ReconcileInterval != 20*time.Second {
+		t.Fatalf("yaml 20s = %s", cfg.ReconcileInterval)
 	}
 }
 
