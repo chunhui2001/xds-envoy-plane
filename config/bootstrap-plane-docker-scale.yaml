@@ -1,0 +1,457 @@
+logger:
+  log_level: info
+  log_output: console,file
+  log_dir: ./logs
+  log_file_name: log.log
+  log_file_format: txt
+  log_file_max_backups: 100 # 个
+  log_file_max_size: 600 # mib
+  log_file_max_age: 30 # day
+
+server:
+  # server_mode: sotw
+  server_mode: delta
+  role: all
+  # plane_id: 实例身份；空则用 hostname。多副本时必须互不相同。
+  # 环境变量 XDS_PLANE_ID 优先于本字段；scale 多副本时不要设，用 hostname。
+  # 固定 a/b 见 bootstrap-plane-docker.yaml。
+  plane_id:
+  server_docker: true
+  #server_time_zone: UTC
+  server_time_zone: Asia/Shanghai
+  xds_server_port: 18100
+  sidecar_server_port: 18101
+
+  sidecar_server_port_ext_authz: 18201    # ext_authz
+  # sidecar_server_port_rls: 18503    # 拆分到 docker-compose-rls，由 rls-cluster 指向三副本
+  sidecar_server_port_als: 18203    # access log
+  sidecar_server_port_ext_proc: 18204    # ext_proc
+
+  xds_plane_addr: 127.0.0.1
+  xds_plane_port: 8000
+  reconcile_interval: 20s
+  shadow_server_port: 16374
+  health_server_port: 13689
+  admin_user:
+  admin_password:
+  session_secret:
+  enable_infura: true
+  infura_proxy_port_internal: 19873
+  infura_proxy_port_external: 19883
+  infura_proxy_port_default: 19890
+
+redis:
+  #redis_mode: "disable"
+  redis_mode: "standalone"
+  redis_host: redis-8.8.0:6379
+  # redis_url: redis://<user>:<pass>@localhost:6379/<db>
+  #redis_password: cc
+  redis_password:
+  redis_database: 0
+  redis_max_idle: 30
+  redis_max_active: 30
+  redis_idle_timeout: 200s
+  ### just redis sentinel mode have master name
+  redis_master_name: __my_redis_master_name_here__
+  redis_addrs: 127.0.0.1:6381,127.0.0.1:6382,127.0.0.1:6383,127.0.0.4:6384,127.0.0.1:6385
+  ### to route commands by latency or randomly, enable one of the following.
+  redis_route_by_latency: false
+  redis_route_randomly: true
+
+click_house:
+  disable: true
+  server: "clickhouse-26.2:9000"
+  database: "default"
+  username: "default"
+  password: "123456"
+  dial_timeout: 5s
+
+etcd_conf:
+  server: etcd-3.6.8:2379
+
+# 多数据源配置
+# MYSQL_SERVER 始终是主库（写、事务）。replicas 为空或 rw_split.enable=false 时，读写都走主库。
+data_sources:
+  - MYSQL_NAME: xds_envoy_db
+    MYSQL_ENABLE: true
+    MYSQL_SERVER: mysql-8.4-master-25:3306
+    MYSQL_DATABASE: xds_envoy_docker?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
+    MYSQL_USER_NAME: keesh
+    MYSQL_PASSWD: Cc
+    MYSQL_MAPPER_LOCATION: "./META-INF/mappers/xds_envoy_db/*.txt"
+    rw_split:
+      enable: true
+      policy: round_robin
+      fallback_to_master: true
+      read_on_master: false
+      lag_stats: true
+    replicas:
+      - name: xds_envoy_db_r1
+        enable: true
+        server: mysql-8.4-slaver-26:3306
+        weight: 100
+      - name: xds_envoy_db_r1
+        enable: true
+        server: mysql-8.4-slaver-27:3306
+        weight: 100
+  - MYSQL_NAME: nodehub_db
+    MYSQL_ENABLE: true
+    MYSQL_SERVER: mysql-8.4-master-25:3306
+    MYSQL_DATABASE: nodehub_docker?timeout=90s&interpolateParams=true&multiStatements=true&charset=utf8&autocommit=true&parseTime=True&loc=Asia%2FShanghai
+    MYSQL_USER_NAME: keesh
+    MYSQL_PASSWD: Cc
+    MYSQL_MAPPER_LOCATION: "./META-INF/mappers/nodehub_db/*.txt"
+    rw_split:
+      enable: true
+      policy: round_robin
+      fallback_to_master: true
+      read_on_master: false
+      lag_stats: false
+    replicas:
+      - name: nodehub_db_r1
+        enable: true
+        server: mysql-8.4-slaver-26:3306
+        weight: 100
+      - name: nodehub_db_r2
+        enable: true
+        server: mysql-8.4-slaver-27:3306
+        weight: 100
+
+# sidecar 指回控制面：scale 用服务名 xds-envoy-plane（Docker DNS 多 A）。
+# 固定 a/b 见 bootstrap-plane-docker.yaml。
+clusters:
+  - cluster_name: access_log_cluster
+    tenant_id: tenant-0
+    host_name: ""
+    discover_type: dns
+    protocol: gRPC
+    insecure_skip_verify: true
+    endpoints:
+      - host: xds-envoy-plane
+        port: 18203
+        weight: 100
+  - cluster_name: rls-cluster
+    tenant_id: tenant-0
+    host_name: ""
+    discover_type: dns
+    protocol: gRPC
+    insecure_skip_verify: true
+    endpoints:
+      - host: 172.16.197.219
+        port: 18503
+        weight: 100
+      - host: 172.16.197.220
+        port: 18503
+        weight: 100
+      - host: 172.16.197.221
+        port: 18503
+        weight: 100
+  - cluster_name: ext-authz-cluster
+    tenant_id: tenant-0
+    host_name: ""
+    discover_type: dns
+    protocol: gRPC
+    insecure_skip_verify: true
+    endpoints:
+      - host: xds-envoy-plane
+        port: 18201
+        weight: 100
+  - cluster_name: shadow-service
+    tenant_id: tenant-0
+    host_name: ""
+    discover_type: dns
+    protocol: HTTP
+    insecure_skip_verify: true
+    endpoints:
+      - host: xds-envoy-plane
+        port: 16374
+        weight: 100
+  - cluster_name: ext-proc-rewrite
+    disabled: false
+    tenant_id: tenant-0
+    host_name: ""
+    discover_type: dns
+    protocol: gRPC
+    insecure_skip_verify: true
+    endpoints:
+      - host: xds-envoy-plane
+        port: 18204
+        weight: 100
+
+listeners:
+  - listener_name: listener_infura_mainnet
+    listener_port: 19936
+    tenant_id: tenant-0
+    route_name: infura_mainnet_route
+    enable: false
+  - listener_name: listener_binance_stream
+    listener_port: 18990
+    tenant_id: tenant-0
+    route_name: binance_stream_route
+    enable: false
+  # grpcurl -plaintext localhost:18111 list
+  # grpcurl -plaintext -d '{"name":"keesh 阿斯顿发的啥饭"}' localhost:10012 rpc.Greeter/SayHello
+  - listener_name: listener_zero4go
+    listener_port: 18111
+    tenant_id: tenant-0
+    route_name: zero4go_route
+    enable: false
+  # grpcurl -plaintext localhost:19200 list
+  - listener_name: listener_zero4rs
+    listener_port: 19200
+    tenant_id: tenant-0
+    route_name: zero4rs_route
+    enable: false
+  - listener_name: listener_blog2013
+    listener_port: 16600
+    tenant_id: tenant-0
+    route_name: blog2013_route
+    enable: false
+  - listener_name: listener_verify_contract
+    listener_port: 13111
+    tenant_id: tenant-0
+    route_name: verify_contract_route
+    enable: false
+  - listener_name: listener_microee_cdn
+    listener_port: 19001
+    tenant_id: tenant-0
+    route_name: microee_cdn_route
+    enable: false
+  - listener_name: listener_minio
+    listener_port: 19011
+    tenant_id: tenant-0
+    route_name: minio_route
+    enable: false
+  # grpcurl -plaintext -import-path . -proto your.proto 127.0.0.1:55051 rpc.Greeter/SayInfo2
+  # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:17601 rpc.Greeter/SayInfo
+  # grpcurl -H "network: :::zero4go_grpc" -plaintext 127.0.0.1:51051 rpc.Greeter/SayInfo
+  # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:17601 greeting.Greeter/SayInfo
+  # grpcurl -H "network: :::zero4rs_grpc" -plaintext 127.0.0.1:61051 greeting.Greeter/SayInfo
+  - listener_name: listener_grpc
+    listener_port: 17601
+    tenant_id: tenant-0
+    route_name: grpc_route
+    enable: false
+  - listener_name: listener_http
+    listener_port: 10010
+    tenant_id: tenant-0
+    route_name: main_route
+    enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      #- EXTProcFilter
+    clusters:
+      - cluster_name: envoy_site
+        service_name: EnvoySiteService
+        tenant_id: tenant-0
+        host_name: www.envoyproxy.io
+        host_write_literal: www.envoyproxy.io
+        port: 443
+        discover_type: dns
+        protocol: HTTPs
+        routers:
+          - prefix: "/envoy"
+            prefix_rewrite: "/"
+          - prefix: "/images"
+            prefix_rewrite: "/images"
+          - prefix: "/theme"
+            prefix_rewrite: "/theme"
+      - cluster_name: httpbin1
+        service_name: httpbin1_service
+        tenant_id: tenant-0
+        host_name: httpbin.org
+        host_write_literal: httpbin.org
+        port: 443
+        sni: httpbin.org
+        discover_type: dns
+        protocol: HTTPs
+        retry_policy: 5xx,409,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        routers:
+          - prefix: "/get1"
+            prefix_rewrite: "/get"
+      - cluster_name: httpbin2
+        service_name: httpbin2_service
+        tenant_id: tenant-0
+        host_name: httpbin.org
+        port: 443
+        discover_type: dns
+        protocol: HTTPs
+        insecure_skip_verify: false
+        retry_policy: 5xx,409,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        routers:
+          - prefix: "/get2"
+            prefix_rewrite: "/get"
+          - prefix: "/get3"
+            prefix_rewrite: "/get"
+
+  # // websocat -v --ping-interval=2 ws://127.0.0.1:10008/stream
+  # // wscat --no-check -c http://127.0.0.1:10011/stream
+  # // {"action": "Subscribe", "data": "SERVER_TIME"}
+  - listener_name: listener_zero4go
+    listener_port: 10011
+    tenant_id: tenant-0
+    route_name: zero4go_route
+    enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      - EXTProcFilter
+    clusters:
+      - cluster_name: zero4go_cluster
+        service_name: zero4go_service
+        tenant_id: tenant-0
+        host_name: ""
+        discover_type: eds
+        protocol: HTTP
+        health_check:
+          path: "/info"
+          log: "./logs/health.log"
+          enable: true
+        retry_policy: 5xx,409,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/"
+            prefix_rewrite: ""
+        endpoints:
+          - host: 127.0.0.1
+            port: 8111
+            weight: 100
+  - listener_name: listener_zero4go_grpc
+    listener_port: 10012
+    tenant_id: tenant-0
+    route_name: zero4go_grpc_route
+    enable: false
+    filters:
+      #- LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      #- EXTProcFilter
+    clusters:
+      - cluster_name: zero4go_grpc
+        service_name: zero4go_grpc_service
+        tenant_id: tenant-0
+        host_name: ""
+        discover_type: eds
+        protocol: gRPC
+        retry_policy: 5xx,409,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/"
+            prefix_rewrite: ""
+        endpoints:
+          - host: 127.0.0.1
+            port: 51051
+            weight: 100
+
+  # // wscat --no-check -c http://127.0.0.1:10013/devstream/ws
+  # // {"ty":"Subscribe","data":{"channel":"ServerTime"}}
+  # // wscat --no-check -c http://localhost:10013/websocat/echo/ws
+  # // {"id": "1", "action": "Subscribe", "data": {"channel": "ServerTime"}}
+  - listener_name: listener_zero4rs
+    listener_port: 10013
+    tenant_id: tenant-0
+    route_name: zero4rs_route
+    enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      - EXTProcFilter
+    clusters:
+      - cluster_name: zero4rs
+        service_name: zero4rs_service
+        tenant_id: tenant-0
+        host_name: ""
+        discover_type: eds
+        protocol: HTTP
+        health_check:
+          path: "/info"
+          log: "./logs/health.log"
+          enable: true
+        retry_policy: 5xx,409,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/"
+            prefix_rewrite: ""
+        endpoints:
+          - host: 127.0.0.1
+            port: 9200
+            weight: 100
+
+  - listener_name: listener_blog
+    listener_port: 10014
+    tenant_id: tenant-0
+    route_name: blog_route
+    enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      #- EXTProcFilter
+    clusters:
+      - cluster_name: blog_cluster
+        service_name: myblog_service
+        tenant_id: tenant-0
+        host_name: ""
+        discover_type: eds
+        protocol: HTTP
+        retry_policy: 5xx,409,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/"
+            prefix_rewrite: ""
+        endpoints:
+          - host: 127.0.0.1
+            port: 9000
+            weight: 100
+
+  # // wscat --no-check -c wss://api.mainnet-beta.solana.com
+  # // wscat --no-check -c ws://127.0.0.1:10015/solana-mainnet-full/:apikey
+  # // { "jsonrpc": "2.0", "id": 1, "method": "slotSubscribe" }
+  # // { "jsonrpc": "2.0", "id": 2, "method": "slotUnsubscribe", "params": [123456] }
+  - listener_name: listener_solana_mainnet
+    listener_port: 10015
+    tenant_id: tenant-0
+    route_name: solana_route
+    enable: false
+    filters:
+      - LuaRpcFilter
+      - AuthzFilter
+      - LuaHeaderFilter
+      - RlsFilter
+      - RbacHTTPFilter
+      - EXTProcFilter
+    clusters:
+      - cluster_name: solana_mainnet
+        service_name: infura_service
+        tenant_id: tenant-0
+        host_name: "api.mainnet-beta.solana.com"
+        host_write_literal: api.mainnet-beta.solana.com
+        port: 443
+        discover_type: dns
+        protocol: HTTPs
+        retry_policy: 5xx,409,connect-failure,refused-stream
+        mirror_cluster: shadow-service
+        mirror_percent: 100
+        routers:
+          - prefix: "/solana-mainnet-full"
+            prefix_rewrite: "/"

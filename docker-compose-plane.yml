@@ -5,6 +5,8 @@
 # chmod +x /usr/local/bin/docker-compose
 # docker-compose --version
 # docker-compose up -d
+#
+# 固定 a/b 副本（I7）。可 --scale 的多副本见 docker-compose-plane-scale.yml / make up-plane-scale。
 
 networks:
   br0:

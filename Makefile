@@ -126,11 +126,19 @@ Build0:
 Bundle:
 	docker exec -it build_$(APP_NAME) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 16g
 
-### 通过容器启动
+### 通过容器启动（固定 a/b）
 up-plane:
+	docker-compose -f docker-compose-plane-scale.yml down >/dev/null 2>&1
 	docker rm -f xds-envoy-plane xds-envoy-plane-a xds-envoy-plane-b >/dev/null 2>&1
 	docker-compose -f docker-compose-plane.yml up -d
 	docker-compose -f docker-compose-plane.yml logs -f
+
+### I10：服务名 xds-envoy-plane --scale=2（Docker DNS 多 A 记录）
+up-plane-scale:
+	docker-compose -f docker-compose-plane.yml down >/dev/null 2>&1
+	docker rm -f xds-envoy-plane xds-envoy-plane-a xds-envoy-plane-b >/dev/null 2>&1
+	docker-compose -f docker-compose-plane-scale.yml up -d --scale xds-envoy-plane=2
+	docker-compose -f docker-compose-plane-scale.yml logs -f
 
 up-rls:
 	docker rm -f xds-envoy-rls-01 xds-envoy-rls-02 xds-envoy-rls-03 >/dev/null 2>&1
