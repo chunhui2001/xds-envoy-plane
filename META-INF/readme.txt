@@ -143,6 +143,19 @@ CREATE TABLE `t_tenant_revision` (
   PRIMARY KEY (`f_tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='xDS 租户配置版本';
 
+CREATE TABLE `t_tenant_revision_log` (
+  `f_id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `f_tenant_id` varchar(64) NOT NULL COMMENT '租户',
+  `f_revision` bigint unsigned NOT NULL COMMENT '该次版本',
+  `f_op` varchar(64) NOT NULL default '' COMMENT '操作',
+  `f_name` varchar(128) NOT NULL default '' COMMENT '资源名',
+  `f_origin` varchar(64) NOT NULL default '' COMMENT '写入 plane_id',
+  `f_created_at` bigint unsigned NOT NULL default 0 COMMENT '写入时间',
+  PRIMARY KEY (`f_id`),
+  UNIQUE KEY `uniq_tenant_revision` (`f_tenant_id`, `f_revision`),
+  KEY `idx_tenant_created` (`f_tenant_id`, `f_created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='xDS 租户配置版本流水';
+
 
 
 ALTER TABLE t_listeners

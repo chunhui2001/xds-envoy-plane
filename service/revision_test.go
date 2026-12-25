@@ -77,6 +77,14 @@ func TestBumpRevision_InsertThenIncrement(t *testing.T) {
 	if second != first+1 {
 		t.Fatalf("second revision = %d, want %d", second, first+1)
 	}
+
+	if n := countRevisionLogs(t, tenant); n != 2 {
+		t.Fatalf("log rows = %d, want 2", n)
+	}
+	op, name, rev := lastRevisionLog(t, tenant)
+	if rev != second || op != "route.delete" || name != "demo-route" {
+		t.Fatalf("last log = op=%s name=%s rev=%d, want route.delete demo-route %d", op, name, rev, second)
+	}
 }
 
 func TestBumpRevision_TenantsIsolated(t *testing.T) {
@@ -161,6 +169,32 @@ func selectRevision(t *testing.T, tenantID string) uint64 {
 	return rev
 }
 
+func countRevisionLogs(t *testing.T, tenantID string) int {
+	t.Helper()
+
+	var n int
+	if err := gsql.Client(dbName).DB.QueryRow(
+		"SELECT COUNT(*) FROM t_tenant_revision_log WHERE f_tenant_id = ?", tenantID,
+	).Scan(&n); err != nil {
+		t.Fatalf("COUNT log %s: %v", tenantID, err)
+	}
+
+	return n
+}
+
+func lastRevisionLog(t *testing.T, tenantID string) (op, name string, rev uint64) {
+	t.Helper()
+
+	if err := gsql.Client(dbName).DB.QueryRow(
+		"SELECT f_op, f_name, f_revision FROM t_tenant_revision_log WHERE f_tenant_id = ? ORDER BY f_revision DESC LIMIT 1",
+		tenantID,
+	).Scan(&op, &name, &rev); err != nil {
+		t.Fatalf("last log %s: %v", tenantID, err)
+	}
+
+	return op, name, rev
+}
+
 func cleanupTenantRevision(t *testing.T, tenants ...string) {
 	t.Helper()
 
@@ -170,6 +204,9 @@ func cleanupTenantRevision(t *testing.T, tenants ...string) {
 	}
 
 	for _, tenant := range tenants {
+		if _, err := client.DB.Exec("DELETE FROM t_tenant_revision_log WHERE f_tenant_id = ?", tenant); err != nil {
+			t.Logf("cleanup log %s: %v", tenant, err)
+		}
 		if _, err := client.DB.Exec("DELETE FROM t_tenant_revision WHERE f_tenant_id = ?", tenant); err != nil {
 			t.Logf("cleanup %s: %v", tenant, err)
 		}

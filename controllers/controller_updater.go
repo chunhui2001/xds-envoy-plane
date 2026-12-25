@@ -180,7 +180,7 @@ func AddListenerPost(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if _, err := service.UpsertListener(
+	_, rev, err := service.UpsertListener(
 		x,
 		service.UpsertListenerInput{
 			TenantID:   tenantID,
@@ -190,7 +190,8 @@ func AddListenerPost(c *request.Context, x core.ADSServer) {
 			NewCerts:   newCerts,
 			DeletedIDs: deletedIDs,
 		},
-	); err != nil {
+	)
+	if err != nil {
 		failService(c, err)
 
 		return
@@ -202,7 +203,7 @@ func AddListenerPost(c *request.Context, x core.ADSServer) {
 		c.FlashMessage("Listener 创建成功: '" + payload.Name + "'")
 	}
 
-	c.OK(true)
+	c.OKRev(true, rev)
 }
 
 func DownloadTlsFile(c *request.Context) {
@@ -274,8 +275,8 @@ func DelListener(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if err := service.PushDelListener(x, tenantID, listenerName); err == nil {
-		c.OK(true)
+	if rev, err := service.PushDelListener(x, tenantID, listenerName); err == nil {
+		c.OKRev(true, rev)
 	} else {
 		c.Failc(500, "%+v", err)
 	}
@@ -325,14 +326,14 @@ func AddClusterPost(c *request.Context, x core.ADSServer) {
 		clusterName = exists.ClusterName
 	}
 
-	if _, err := service.PushAddCluster(x, tenantID, exists, clusterName, req); err == nil {
+	if _, rev, err := service.PushAddCluster(x, tenantID, exists, clusterName, req); err == nil {
 		if clusterName != "" {
 			c.FlashMessage("Cluster 更新成功: '" + req.ClusterName + "'")
 		} else {
 			c.FlashMessage("Cluster 创建成功: '" + req.ClusterName + "'")
 		}
 
-		c.OK(true)
+		c.OKRev(true, rev)
 	} else {
 		c.FlashMessage(fmt.Sprintf("Cluster 创建失败: '%s', Error=%+v", req.ClusterName, err))
 
@@ -350,8 +351,8 @@ func DelCluster(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if err := service.PushDelCluster(x, tenantID, clusterName); err == nil {
-		c.OK(true)
+	if rev, err := service.PushDelCluster(x, tenantID, clusterName); err == nil {
+		c.OKRev(true, rev)
 	} else {
 		c.Failc(500, "%+v", err)
 	}
@@ -367,8 +368,8 @@ func DelRoute(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if err := service.PushDelRoute(x, tenantID, routeName); err == nil {
-		c.OK(true)
+	if rev, err := service.PushDelRoute(x, tenantID, routeName); err == nil {
+		c.OKRev(true, rev)
 	} else {
 		c.Failc(500, "%+v", err)
 	}
@@ -423,7 +424,7 @@ func AddRoutePost(c *request.Context, x core.ADSServer) {
 		}
 	}
 
-	routeNameOut, err := service.PushAddRoute(x, tenantID, existsRoute, req)
+	routeNameOut, rev, err := service.PushAddRoute(x, tenantID, existsRoute, req)
 	if err != nil {
 		c.FlashMessage(fmt.Sprintf("Route 更新失败: '"+routeNameOut+"', Error=%+v", err))
 		c.OK(false)
@@ -437,7 +438,7 @@ func AddRoutePost(c *request.Context, x core.ADSServer) {
 		c.FlashMessage("Route 创建成功: '" + routeNameOut + "'")
 	}
 
-	c.OK(true)
+	c.OKRev(true, rev)
 }
 
 func Upstreams(c *request.Context, envoys []core.NodeInfo) {

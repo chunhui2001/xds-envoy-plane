@@ -20,12 +20,12 @@ type UpsertListenerInput struct {
 	DeletedIDs []uint64
 }
 
-func UpsertListener(x core.ADSServer, in UpsertListenerInput) (*types.ListenerSpec, error) {
+func UpsertListener(x core.ADSServer, in UpsertListenerInput) (*types.ListenerSpec, uint64, error) {
 	domains := splitDomainNames(in.Spec.DomainNames)
 
 	if in.Spec.Protocol == "HTTPs" && len(domains) > 0 && len(in.NewCerts) == 0 {
 		if !hasRemainingServerCerts(in.TenantID, in.ExistsName, in.Spec.RouteName, in.DeletedIDs) {
-			return nil, statusErr(400, "请上传tls证书")
+			return nil, 0, statusErr(400, "请上传tls证书")
 		}
 	}
 
@@ -33,7 +33,7 @@ func UpsertListener(x core.ADSServer, in UpsertListenerInput) (*types.ListenerSp
 		uncovered := remainingUncovered(in.TenantID, in.ExistsName, in.Spec.RouteName, domains, in.NewCerts, in.DeletedIDs)
 
 		if len(uncovered) > 0 {
-			return nil, statusErr(400, "以下域名未被任何服务端证书覆盖: %s", strings.Join(uncovered, ", "))
+			return nil, 0, statusErr(400, "以下域名未被任何服务端证书覆盖: %s", strings.Join(uncovered, ", "))
 		}
 	}
 
@@ -42,16 +42,16 @@ func UpsertListener(x core.ADSServer, in UpsertListenerInput) (*types.ListenerSp
 	}
 
 	if err := SaveTlsFilesTx(in.TenantID, in.Spec.Name, in.Spec.RouteName, in.DeletedIDs, in.NewCerts); err != nil {
-		return nil, statusErr(500, "保存证书失败: %v", err)
+		return nil, 0, statusErr(500, "保存证书失败: %v", err)
 	}
 
-	out, err := PushAddListener(x, in.TenantID, in.Exists, in.Spec)
+	out, rev, err := PushAddListener(x, in.TenantID, in.Exists, in.Spec)
 
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
-	return out, nil
+	return out, rev, nil
 }
 
 func DomainCertsFromSpecs(specs []types.DomainSpec) ([]tlsutil.DomainCert, error) {

@@ -17,20 +17,44 @@ func BumpRevision(tenantID, op, name, origin string) (uint64, error) {
 		return 0, fmt.Errorf("BumpRevision: tenantID required")
 	}
 
-	id, err := gsql.Insert(context.Background(), nil, dbName, "tenant_revision_bump.txt", gin.H{
+	ctx := context.Background()
+	params := gin.H{
 		"tenant_id":  tenantID,
 		"last_op":    truncate(op, 64),
 		"last_name":  truncate(name, 128),
 		"origin":     truncate(origin, 64),
 		"updated_at": uint64(utils.Now()),
-	})
+	}
+
+	tx, err := gsql.BeginTx(ctx, dbName)
 	if err != nil {
 		return 0, err
 	}
 
+	committed := false
+	defer func() {
+		if !committed {
+			_ = tx.Rollback()
+		}
+	}()
+
+	id, err := gsql.Insert(ctx, tx, dbName, "tenant_revision_bump.txt", params)
+	if err != nil {
+		return 0, err
+	}
 	if id <= 0 {
 		return 0, fmt.Errorf("BumpRevision: tenant=%s last insert id=%d", tenantID, id)
 	}
+
+	params["revision"] = uint64(id)
+	if _, err := gsql.Insert(ctx, tx, dbName, "tenant_revision_log_add.txt", params); err != nil {
+		return 0, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	committed = true
 
 	return uint64(id), nil
 }

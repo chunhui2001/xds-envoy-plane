@@ -1,0 +1,21 @@
+{{ $CTX := $.CTX }}
+
+INSERT INTO t_tenant_revision_log
+(
+    f_tenant_id,
+    f_revision,
+    f_op,
+    f_name,
+    f_origin,
+    f_created_at
+)
+VALUES
+(
+    {{ sql_bind .tenant_id $CTX }},
+    {{ sql_bind .revision $CTX }},
+    {{ sql_bind .last_op $CTX }},
+    {{ sql_bind .last_name $CTX }},
+    {{ sql_bind .origin $CTX }},
+    {{ sql_bind .updated_at $CTX }}
+)
+;

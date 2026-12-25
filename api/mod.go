@@ -106,19 +106,20 @@ func AddListener(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if _, err := service.UpsertListener(x, service.UpsertListenerInput{
+	_, rev, err := service.UpsertListener(x, service.UpsertListenerInput{
 		TenantID:   tenantID,
 		ExistsName: listenerName,
 		Exists:     exists,
 		Spec:       payload,
 		NewCerts:   certs,
-	}); err != nil {
+	})
+	if err != nil {
 		failService(c, err)
 
 		return
 	}
 
-	c.OK(true)
+	c.OKRev(true, rev)
 }
 
 func ListListeners(c *request.Context) {
@@ -333,13 +334,13 @@ func DelListener(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if err := service.PushDelListener(x, tenantID, c.Query("listenerName")); err != nil {
+	if rev, err := service.PushDelListener(x, tenantID, c.Query("listenerName")); err != nil {
 		c.Failc(500, "%+v", err)
 
 		return
+	} else {
+		c.OKRev(true, rev)
 	}
-
-	c.OK(true)
 }
 
 func AddCluster(c *request.Context, x core.ADSServer) {
@@ -370,13 +371,13 @@ func AddCluster(c *request.Context, x core.ADSServer) {
 		clusterName = exists.ClusterName
 	}
 
-	if _, err := service.PushAddCluster(x, tenantID, exists, clusterName, req); err != nil {
+	if _, rev, err := service.PushAddCluster(x, tenantID, exists, clusterName, req); err != nil {
 		c.Failc(500, "%+v", err)
 
 		return
+	} else {
+		c.OKRev(true, rev)
 	}
-
-	c.OK(true)
 }
 
 func ListClusters(c *request.Context) {
@@ -401,13 +402,13 @@ func DelCluster(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if err := service.PushDelCluster(x, tenantID, c.Query("clusterName")); err != nil {
+	if rev, err := service.PushDelCluster(x, tenantID, c.Query("clusterName")); err != nil {
 		c.Failc(500, "%+v", err)
 
 		return
+	} else {
+		c.OKRev(true, rev)
 	}
-
-	c.OK(true)
 }
 
 func AddEndpoint(c *request.Context, x core.ADSServer) {
@@ -431,13 +432,13 @@ func AddEndpoint(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if err := service.PushAddEndpoint(x, tenantID, clusterName, payload); err != nil {
+	if rev, err := service.PushAddEndpoint(x, tenantID, clusterName, payload); err != nil {
 		c.Failc(500, "%+v", err)
 
 		return
+	} else {
+		c.OKRev(true, rev)
 	}
-
-	c.OK(true)
 }
 
 func AddRoute(c *request.Context, x core.ADSServer) {
@@ -467,13 +468,13 @@ func AddRoute(c *request.Context, x core.ADSServer) {
 		existsRoute = routeName
 	}
 
-	if _, err := service.PushAddRoute(x, tenantID, existsRoute, req); err != nil {
+	if _, rev, err := service.PushAddRoute(x, tenantID, existsRoute, req); err != nil {
 		c.Failc(500, "%+v", err)
 
 		return
+	} else {
+		c.OKRev(true, rev)
 	}
-
-	c.OK(true)
 }
 
 func SelectRoutesByRouteName(c *request.Context) {
@@ -505,11 +506,11 @@ func DelRoute(c *request.Context, x core.ADSServer) {
 		return
 	}
 
-	if err := service.PushDelRoute(x, tenantID, c.Query("routeName")); err != nil {
+	if rev, err := service.PushDelRoute(x, tenantID, c.Query("routeName")); err != nil {
 		c.Failc(500, "%+v", err)
 
 		return
+	} else {
+		c.OKRev(true, rev)
 	}
-
-	c.OK(true)
 }

@@ -49,6 +49,10 @@ func (c *Context) OK(data any) {
 	c.JSON(200, gin.H{"code": 200, "data": data})
 }
 
+func (c *Context) OKRev(data any, revision uint64) {
+	c.JSON(200, gin.H{"code": 200, "data": data, "revision": revision})
+}
+
 func (c *Context) Fail(err any) {
 	c.JSON(200, gin.H{"code": 400, "msgs": err})
 }
