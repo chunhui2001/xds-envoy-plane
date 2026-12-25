@@ -3,13 +3,16 @@ package callbacks
 import (
 	"context"
 	"sync"
+	"time"
 
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	discovery "github.com/envoyproxy/go-control-plane/envoy/service/discovery/v3"
 	serverv3 "github.com/envoyproxy/go-control-plane/pkg/server/v3"
 
 	"xds-envoy-plane/core"
+	"xds-envoy-plane/core/nodereg"
 	"xds-envoy-plane/core/resource"
+	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/logx"
 )
 
@@ -75,6 +78,7 @@ func NewDeltaCallback(streamRequest resource.StreamRequest) *DeltaCallback {
 			if req.GetErrorDetail() != nil {
 				logx.Infof("StreamDeltaRequest-NACK: streamID=%d, type=%s, node=%s, error=%s",
 					streamID, req.GetTypeUrl(), req.GetNode().GetId(), req.GetErrorDetail().GetMessage())
+				cb.touchIfConnected(req.GetNode().GetId())
 
 				return nil
 			}
@@ -83,23 +87,40 @@ func NewDeltaCallback(streamRequest resource.StreamRequest) *DeltaCallback {
 				return nil
 			}
 
-			cb.mu.Lock()
-			defer cb.mu.Unlock()
-
-			if val, exists := cb.streams[NodeID(req.GetNode().GetId())]; !exists || !val.Connected {
-				if _info := CreateConnector(streamID, req.Node); _info != nil {
-					_info.TenantID = core.ResolveTenant(_info.TenantID, _info.NodeID)
-					cb.streams[NodeID(req.GetNode().GetId())] = _info
-
-					if _, ok := cb.nodes[TenantID(_info.TenantID)]; !ok {
-						cb.nodes[TenantID(_info.TenantID)] = make(map[NodeID]bool)
-					}
-
-					cb.nodes[TenantID(_info.TenantID)][NodeID(_info.NodeID)] = true
-
-					streamRequest.OnStreamRequest(_info)
-				}
+			info := CreateConnector(streamID, req.Node)
+			if info == nil {
+				return nil
 			}
+
+			info.TenantID = core.ResolveTenant(info.TenantID, info.NodeID)
+			if conf.Conf != nil {
+				info.PlaneID = conf.Conf.Server.EffectivePlaneID()
+			}
+			nodereg.AttachPlaneURLs(info)
+
+			opened := false
+			cb.mu.Lock()
+			if val, exists := cb.streams[NodeID(info.NodeID)]; !exists || !val.Connected {
+				cb.streams[NodeID(info.NodeID)] = info
+				if _, ok := cb.nodes[TenantID(info.TenantID)]; !ok {
+					cb.nodes[TenantID(info.TenantID)] = make(map[NodeID]bool)
+				}
+				cb.nodes[TenantID(info.TenantID)][NodeID(info.NodeID)] = true
+				opened = true
+			} else {
+				val.LastSeen = info.LastSeen
+				val.PlaneID = info.PlaneID
+				val.ListenersInside = info.ListenersInside
+				val.ListenersOutside = info.ListenersOutside
+				info = val
+			}
+			cb.mu.Unlock()
+
+			if opened {
+				streamRequest.OnStreamRequest(info)
+			}
+
+			nodereg.Touch(info)
 
 			logx.Infof("StreamDeltaRequest-ACK: streamID=%d, type=%s, cluster=%s, nodeID=%s, nonce=%s",
 				streamID, req.GetTypeUrl(), req.GetNode().Cluster, req.GetNode().GetId(), req.GetResponseNonce())
@@ -111,19 +132,52 @@ func NewDeltaCallback(streamRequest resource.StreamRequest) *DeltaCallback {
 				streamID, resp.GetTypeUrl(), len(resp.GetResources()), len(resp.GetRemovedResources()), resp.GetNonce())
 		},
 		DeltaStreamClosedFunc: func(_ context.Context, streamID int64, node *corev3.Node) {
+			var tenantID, nodeID string
 			cb.mu.Lock()
-			defer cb.mu.Unlock()
-
 			if val, ok := cb.streams[NodeID(node.GetId())]; ok {
 				logx.Infof("DeltaStreamClosed: TenantID=%s, NodeID=%s, streamID=%d", val.TenantID, node.GetId(), streamID)
 
 				val.Connected = false
+				tenantID, nodeID = val.TenantID, val.NodeID
 				if byTenant, ok := cb.nodes[TenantID(val.TenantID)]; ok {
 					byTenant[NodeID(val.NodeID)] = false
 				}
 			}
+			cb.mu.Unlock()
+
+			nodereg.Remove(tenantID, nodeID)
 		},
 	}
 
+	go cb.heartbeat()
+
 	return cb
+}
+
+func (c *DeltaCallback) touchIfConnected(nodeID string) {
+	if nodeID == "" {
+		return
+	}
+
+	c.mu.RLock()
+	val := c.streams[NodeID(nodeID)]
+	c.mu.RUnlock()
+	if val != nil && val.Connected {
+		nodereg.Touch(val)
+	}
+}
+
+// heartbeat 在 Envoy 空闲不再发 DeltaRequest 时仍刷新 Redis last_seen，
+// 避免其它副本 List 超过 StaleAfter 后把数据面从 UI 抹掉。
+func (c *DeltaCallback) heartbeat() {
+	ticker := time.NewTicker(nodereg.HeartbeatEvery)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		for _, n := range c.Streams() {
+			if n != nil && n.Connected {
+				nodereg.Touch(n)
+			}
+		}
+	}
 }

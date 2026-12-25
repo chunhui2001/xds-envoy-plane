@@ -82,6 +82,7 @@ type RouteRecord struct {
 	HttpAuthPassd    string `db:"f_http_auth_passd" json:"http_auth_passd"`
 	Protocol         string `db:"f_protocol" json:"protocol"`                     // 协议
 	HostWriteLiteral string `db:"f_host_write_literal" json:"host_write_literal"` // 域名转发
+	RouteIndex       int    `db:"f_route_index" json:"route_index"`               // 匹配顺序
 	RouteConfig      string `db:"f_route_config" json:"route_config"`             // match, rewrite
 	CreatedAt        uint64 `db:"f_created_at" json:"created_at"`                 // 创建时间
 	LastUpdatedAt    uint64 `db:"f_last_updated_at" json:"last_updated_at"`       // 最后更新时间

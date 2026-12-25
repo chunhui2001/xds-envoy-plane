@@ -85,6 +85,31 @@ func TestApply_AheadRevisionRebuildsWithoutStickingApplied(t *testing.T) {
 	}
 }
 
+func TestApply_CatchUpWhenMySQLMovedDuringRebuild(t *testing.T) {
+	ads := &recordingADS{}
+	live := uint64(21)
+	c := &Consumer{
+		ads:     ads,
+		applied: map[string]uint64{"tenant-0": 19},
+		deps: Deps{
+			GetRevision: func(string) uint64 { return live },
+		},
+	}
+
+	c.Apply(Event{TenantID: "tenant-0", Revision: 20, Origin: "plane-b", Op: "route.upsert"})
+	if len(ads.pushed) != 2 {
+		t.Fatalf("mysql ahead of event should rebuild twice, got %v", ads.pushed)
+	}
+	if got := c.Applied("tenant-0"); got != 21 {
+		t.Fatalf("applied = %d, want mysql 21", got)
+	}
+
+	c.Apply(Event{TenantID: "tenant-0", Revision: 21, Origin: "plane-b", Op: "listener.upsert"})
+	if len(ads.pushed) != 2 {
+		t.Fatalf("caught-up revision should skip, got %v", ads.pushed)
+	}
+}
+
 func TestEventFromValues(t *testing.T) {
 	ev := EventFromValues(map[string]any{
 		"revision":  "12",

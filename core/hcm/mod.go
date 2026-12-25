@@ -93,9 +93,9 @@ func NewRdsHcm(listenerName string, routeName string, httpRbacBlockUserIP string
 	// 	opts.IdleTimeout = 300
 	// }
 
-	// if opts.MaxConcurrentStreams == 0 {
-	// 	opts.MaxConcurrentStreams = 1000
-	// }
+	if opts.MaxConcurrentStreams == 0 {
+		opts.MaxConcurrentStreams = 1000
+	}
 
 	_filters := make([]*hcmpb.HttpFilter, 0)
 

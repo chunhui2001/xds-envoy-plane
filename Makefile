@@ -128,9 +128,9 @@ Bundle:
 
 ### 通过容器启动
 up-plane:
-	docker rm -f xds-envoy-plane >/dev/null 2>&1
+	docker rm -f xds-envoy-plane xds-envoy-plane-a xds-envoy-plane-b >/dev/null 2>&1
 	docker-compose -f docker-compose-plane.yml up -d
-	docker logs -f xds-envoy-plane
+	docker-compose -f docker-compose-plane.yml logs -f
 
 up-rls:
 	docker rm -f xds-envoy-rls-01 xds-envoy-rls-02 xds-envoy-rls-03 >/dev/null 2>&1

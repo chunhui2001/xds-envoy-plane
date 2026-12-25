@@ -9,6 +9,7 @@ import (
 )
 
 func TestEffectivePlaneID_Explicit(t *testing.T) {
+	t.Setenv(PlaneIDEnv, "")
 	s := ServerConf{PlaneID: "plane-a"}
 	if got := s.EffectivePlaneID(); got != "plane-a" {
 		t.Fatalf("EffectivePlaneID() = %q, want plane-a", got)
@@ -16,6 +17,7 @@ func TestEffectivePlaneID_Explicit(t *testing.T) {
 }
 
 func TestEffectivePlaneID_TrimsWhitespace(t *testing.T) {
+	t.Setenv(PlaneIDEnv, "")
 	s := ServerConf{PlaneID: "  plane-a  "}
 	if got := s.EffectivePlaneID(); got != "plane-a" {
 		t.Fatalf("EffectivePlaneID() = %q, want plane-a", got)
@@ -23,6 +25,7 @@ func TestEffectivePlaneID_TrimsWhitespace(t *testing.T) {
 }
 
 func TestEffectivePlaneID_EmptyUsesHostname(t *testing.T) {
+	t.Setenv(PlaneIDEnv, "")
 	hostname, err := os.Hostname()
 	if err != nil || strings.TrimSpace(hostname) == "" {
 		t.Skipf("hostname unavailable: %v", err)
@@ -36,7 +39,16 @@ func TestEffectivePlaneID_EmptyUsesHostname(t *testing.T) {
 	}
 }
 
+func TestEffectivePlaneID_EnvOverridesYAML(t *testing.T) {
+	t.Setenv(PlaneIDEnv, "plane-b")
+	s := ServerConf{PlaneID: "plane-a"}
+	if got := s.EffectivePlaneID(); got != "plane-b" {
+		t.Fatalf("EffectivePlaneID() = %q, want plane-b from %s", got, PlaneIDEnv)
+	}
+}
+
 func TestEffectivePlaneID_FromYAML(t *testing.T) {
+	t.Setenv(PlaneIDEnv, "")
 	hostname, err := os.Hostname()
 	if err != nil || strings.TrimSpace(hostname) == "" {
 		t.Skipf("hostname unavailable: %v", err)
@@ -60,6 +72,7 @@ func TestEffectivePlaneID_FromYAML(t *testing.T) {
 }
 
 func TestBootstrapPlaneYAML_EmptyPlaneID(t *testing.T) {
+	t.Setenv(PlaneIDEnv, "")
 	hostname, err := os.Hostname()
 	if err != nil || strings.TrimSpace(hostname) == "" {
 		t.Skipf("hostname unavailable: %v", err)

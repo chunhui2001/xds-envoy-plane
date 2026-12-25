@@ -16,6 +16,7 @@ import (
 	"xds-envoy-plane/core/route"
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/conf"
+	"xds-envoy-plane/pkg/gsql"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/service"
 )
@@ -29,9 +30,12 @@ import (
 // VHDS
 // RTDS
 func ReBuild(tenantID string) *resource.Resources {
-	res := buildFromConf(tenantID).Merge(buildFromDB(tenantID))
-	ensureYAMLSidecarClusters(res)
-	ensureHealthProbeCluster(res)
+	var res *resource.Resources
+	gsql.DoMaster(func() {
+		res = buildFromConf(tenantID).Merge(buildFromDB(tenantID))
+		ensureYAMLSidecarClusters(res)
+		ensureHealthProbeCluster(res)
+	})
 
 	return res
 }

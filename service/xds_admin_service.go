@@ -16,7 +16,9 @@ import (
 	endpointv3 "github.com/envoyproxy/go-control-plane/envoy/config/endpoint/v3"
 
 	"xds-envoy-plane/core"
+	"xds-envoy-plane/core/nodereg"
 	"xds-envoy-plane/entities"
+	"xds-envoy-plane/pkg/conf"
 	"xds-envoy-plane/pkg/httpx"
 	"xds-envoy-plane/pkg/logx"
 	"xds-envoy-plane/pkg/utils"
@@ -62,10 +64,8 @@ func QueryMetadata(server string) (*core.NodeInfo, error) {
 	}
 
 	info := &core.NodeInfo{
-		TenantID: extractMetadata(_info.Node, "tenant_id"),
-		NodeID:   _info.Node.ID,
-		// AdminAddr:  server,
-		// ServerAddr: fmt.Sprintf("%s:%.0f", _info.Node.Metadata["server_host"], _info.Node.Metadata["server_port"]),
+		TenantID:         extractMetadata(_info.Node, "tenant_id"),
+		NodeID:           _info.Node.ID,
 		BuildVersion:     fmt.Sprintf("%d.%d.%d", _version.MajorNumber, _version.MinorNumber, _version.Patch),
 		Region:           _info.Node.Locality.Region,
 		Zone:             _info.Node.Locality.Zone,
@@ -73,6 +73,10 @@ func QueryMetadata(server string) (*core.NodeInfo, error) {
 		ListenersInside:  extractMetadata(_info.Node, "listeners_inside"),
 		ListenersOutside: extractMetadata(_info.Node, "listeners_outside"),
 	}
+	if conf.Conf != nil {
+		info.PlaneID = conf.Conf.Server.EffectivePlaneID()
+	}
+	nodereg.AttachPlaneURLs(info)
 
 	return info, nil
 }

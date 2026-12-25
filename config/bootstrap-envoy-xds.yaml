@@ -3,14 +3,10 @@ node:
   # id: tenant-0::demo-cluster::instance-1
   cluster: demo-cluster
   metadata:
-    server_host: 127.0.0.1
-    server_port: 10110
-    admin_host: 127.0.0.1
-    admin_port: 9911
     tenant_id: tenant-0
-
-    listeners_outside: server://127.0.0.1:10110,    admin://127.0.0.1:9911,    plane://127.0.0.1:18230,      grpc://127.0.0.1:18100
-    listeners_inside:  server://envoy-1.38.2:10000, admin://envoy-1.38.2:9901, plane://xds-envoy-plane:8000, grpc://xds-envoy-plane:18100
+    # server/admin 是 Envoy 自己；plane/grpc 由承接 ADS 的 plane 填
+    listeners_outside: server://127.0.0.1:10110, admin://127.0.0.1:9911
+    listeners_inside:  server://envoy-1.38.2:10000, admin://envoy-1.38.2:9901
 
   locality:
     region: us-west
@@ -202,7 +198,9 @@ static_resources:
   clusters:
     - name: xds_cluster
       connect_timeout: 5s
-      type: LOGICAL_DNS
+      type: STRICT_DNS
+      respect_dns_ttl: true
+      dns_refresh_rate: 10s
       http2_protocol_options: {}
       lb_policy: ROUND_ROBIN
       load_assignment:

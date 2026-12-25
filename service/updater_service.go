@@ -1278,23 +1278,27 @@ func SelectRoutesByClusterName(tenantID string, clusterName string, routeName st
 				HostRewrite:   r.HostWriteLiteral,
 				RetryPolicy:   "5xx,409,connect-failure,refused-stream",
 				RouteMapping:  mapping,
+				RouteIndex:    r.RouteIndex,
 			},
 		)
 	}
 
-	for key, _ := range routes {
-		new1 := make([]types.RouteSpec, 0)
-		new2 := make([]types.RouteSpec, 0)
+	for key := range routes {
+		slices.SortStableFunc(routes[key], func(a, b types.RouteSpec) int {
+			return a.RouteIndex - b.RouteIndex
+		})
 
-		for _, ff := range routes[key] {
-			if ff.Protocol == types.ProtoGRPC {
-				new1 = append(new1, ff)
+		grpcSpecs := make([]types.RouteSpec, 0)
+		otherSpecs := make([]types.RouteSpec, 0)
+		for _, spec := range routes[key] {
+			if spec.Protocol == types.ProtoGRPC {
+				grpcSpecs = append(grpcSpecs, spec)
 			} else {
-				new2 = append(new2, ff)
+				otherSpecs = append(otherSpecs, spec)
 			}
 		}
 
-		routes[key] = append(new1, new2...)
+		routes[key] = append(grpcSpecs, otherSpecs...)
 	}
 
 	applyShadowFromListeners(tenantID, routes)

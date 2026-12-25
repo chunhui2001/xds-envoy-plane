@@ -10,16 +10,30 @@ networks:
   br0:
     external: true
 
+x-plane: &plane
+  image: chunhui2001/debian_13.10:go-1.26.5
+  restart: always
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  working_dir: /app/xds-envoy-plane
+  # entrypoint: ["/bin/sh", "-c", "while true; do echo 1 >/dev/null 2>/dev/null; sleep 1; done"]
+  entrypoint: ["make", "serve-plane"]
+  volumes:
+    - ${PWD}/config/bootstrap-plane-docker.yaml:/app/xds-envoy-plane/config/bootstrap-plane.yaml:ro
+    - ${PWD}/Makefile:/app/xds-envoy-plane/Makefile:ro
+    - ${PWD}/views:/app/xds-envoy-plane/views:ro
+    - ${PWD}/META-INF:/app/xds-envoy-plane/META-INF:ro
+    - ${PWD}/logs:/app/xds-envoy-plane/logs:rw
+    - ${PWD}/RichMedias:/app/xds-envoy-plane/RichMedias:ro
+    - ${PWD}/dist:/app/xds-envoy-plane/dist:ro
+
 services:
-  xds-envoy-plane:
-    container_name: xds-envoy-plane
-    image: chunhui2001/debian_13.10:go-1.26.5
-    hostname: xds-envoy-plane
-    restart: always
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+  xds-envoy-plane-a:
+    <<: *plane
+    container_name: xds-envoy-plane-a
+    hostname: xds-envoy-plane-a
     ports:
-      - "18100:18100" # xds cluster 端口
+      - "18100:18100" # xds cluster 端口（数据面仍只连 a）
       - "18101:18101" # sidecar authz/rls/ext_proc/als
       - "18230:8000"  # plane 控制面端口
       - "19873:19873" # infura service 端口
@@ -27,17 +41,26 @@ services:
       #- TZ=UTC
       - TZ=Asia/Shanghai
       - WORK_ROOT=/app/xds-envoy-plane
-    working_dir: /app/xds-envoy-plane
-    # entrypoint: ["/bin/sh", "-c", "while true; do echo 1 >/dev/null 2>/dev/null; sleep 1; done"]
-    entrypoint: ["make", "serve-plane"]
-    volumes:
-      - ${PWD}/config/bootstrap-plane-docker.yaml:/app/xds-envoy-plane/config/bootstrap-plane.yaml:ro
-      - ${PWD}/Makefile:/app/xds-envoy-plane/Makefile:ro
-      - ${PWD}/views:/app/xds-envoy-plane/views:ro
-      - ${PWD}/META-INF:/app/xds-envoy-plane/META-INF:ro
-      - ${PWD}/logs:/app/xds-envoy-plane/logs:rw
-      - ${PWD}/RichMedias:/app/xds-envoy-plane/RichMedias:ro
-      - ${PWD}/dist:/app/xds-envoy-plane/dist:ro
+      - XDS_PLANE_ID=plane-a
+      - XDS_PUBLIC_PLANE_PORT=18230
+      - XDS_PUBLIC_GRPC_PORT=18100
     networks:
       br0:
         ipv4_address: 172.16.197.218
+  xds-envoy-plane-b:
+    <<: *plane
+    container_name: xds-envoy-plane-b
+    hostname: xds-envoy-plane-b
+    ports:
+      - "18110:18100" # xDS
+      - "18231:8000"  # HTTP
+    environment:
+      #- TZ=UTC
+      - TZ=Asia/Shanghai
+      - WORK_ROOT=/app/xds-envoy-plane
+      - XDS_PLANE_ID=plane-b
+      - XDS_PUBLIC_PLANE_PORT=18231
+      - XDS_PUBLIC_GRPC_PORT=18110
+    networks:
+      br0:
+        ipv4_address: 172.16.197.217

@@ -249,19 +249,18 @@ func LoadPlaneView(x core.ADSServer, adminAddr string) PlaneView {
 			envoy = meta
 		}
 	} else {
-		if len(view.Envoys) == 0 || !view.Envoys[0].Connected {
-			return view
-		}
-
-		view.NodeID = view.Envoys[0].NodeID
-		view.TenantID = view.Envoys[0].TenantID
-
 		for i := range view.Envoys {
-			if view.Envoys[i].NodeID == view.NodeID {
+			if view.Envoys[i].Connected {
 				envoy = &view.Envoys[i]
+				view.NodeID = envoy.NodeID
+				view.TenantID = envoy.TenantID
 
 				break
 			}
+		}
+
+		if envoy == nil {
+			return view
 		}
 	}
 

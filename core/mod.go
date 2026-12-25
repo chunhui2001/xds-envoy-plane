@@ -15,6 +15,7 @@ type NodeInfo struct {
 	StreamID         int64
 	TenantID         string
 	NodeID           string
+	PlaneID          string
 	BuildVersion     string
 	Region           string
 	Zone             string

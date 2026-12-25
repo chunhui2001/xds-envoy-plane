@@ -124,6 +124,18 @@ func (c *Consumer) Apply(ev Event) {
 		}
 	}
 
+	// 连续写入时，本条 ReBuild 可能读到旧库，而 GetRevision 已是更新值；
+	// 若直接 mark 高版本，后续 notify 会被 skip，Envoy 永远拿不到那次变更。
+	if live > ev.Revision {
+		logx.Infof("notify catch-up tenant=%s event=%d mysql=%d origin=%s", ev.TenantID, ev.Revision, live, ev.Origin)
+		c.push(ev.TenantID)
+		if c.deps.GetRevision != nil {
+			if got := c.deps.GetRevision(ev.TenantID); got > 0 {
+				live = got
+			}
+		}
+	}
+
 	c.mark(ev.TenantID, live)
 }
 

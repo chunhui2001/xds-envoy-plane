@@ -10,6 +10,22 @@ import (
 	"xds-envoy-plane/pkg/logx"
 )
 
+// masterReaders > 0 时读也走主库。notify / ReBuild 刚写完立刻拉快照，从库还没追上会
+// 得到旧 route 再被 skip-unchanged 丢掉，Envoy 永远收不到这次变更。
+var masterReaders atomic.Int32
+
+// DoMaster 让 fn 里的 Query / QueryRow 打主库。可嵌套。
+// 计数是进程级的：fn 执行期间本进程其它读也会短暂走主库。快照重建窗口很短，可接受。
+func DoMaster(fn func()) {
+	if fn == nil {
+		return
+	}
+
+	masterReaders.Add(1)
+	defer masterReaders.Add(-1)
+	fn()
+}
+
 // ---------------------------------------------------------------------------
 // 读写分离
 //
@@ -62,6 +78,14 @@ func (s *MySQLClient) rwEnabled() bool {
 // readDB 选出本轮读请求使用的连接池。
 // 没有候选（未开分流、从库都不可用）时返回主库，保证读一定有去处。
 func (s *MySQLClient) readDB() *sql.DB {
+	if s == nil {
+		return nil
+	}
+
+	if masterReaders.Load() > 0 {
+		return s.writeDB()
+	}
+
 	cands := s.readCandidates()
 
 	if len(cands) == 0 {

@@ -13,6 +13,7 @@ import (
 	"xds-envoy-plane/core/endpoint"
 	"xds-envoy-plane/core/filters"
 	"xds-envoy-plane/core/listener"
+	"xds-envoy-plane/core/nodereg"
 	"xds-envoy-plane/core/route"
 	"xds-envoy-plane/core/types"
 	"xds-envoy-plane/pkg/conf"
@@ -49,7 +50,7 @@ func (x *DeltaServer) ListNodes() []core.NodeInfo {
 		list = append(list, *v)
 	}
 
-	return list
+	return nodereg.Merge(list)
 }
 
 func (x *DeltaServer) GetServer() serverv3.Server {

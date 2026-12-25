@@ -96,3 +96,43 @@ func TestApply_SkipsUnchangedResources(t *testing.T) {
 		t.Fatalf("changed route not stored: %+v", got)
 	}
 }
+
+func TestApply_UpdatesReorderedRoutes(t *testing.T) {
+	m := NewDeltaCache()
+	nodeID := "node-1"
+	first := resource.NewResources(nodeID)
+	first.Routes["grpc_route"] = &routepb.RouteConfiguration{
+		Name: "grpc_route",
+		VirtualHosts: []*routepb.VirtualHost{{
+			Name: "default_vhost",
+			Routes: []*routepb.Route{
+				{Name: "drogon41m_grpc_cluster"},
+				{Name: "zero4rs_grpc_cluster"},
+				{Name: "zero4go_grpc_cluster"},
+			},
+		}},
+	}
+	if _, err := m.apply(nodeID, first); err != nil {
+		t.Fatalf("first apply: %v", err)
+	}
+
+	second := resource.NewResources(nodeID)
+	second.Routes["grpc_route"] = &routepb.RouteConfiguration{
+		Name: "grpc_route",
+		VirtualHosts: []*routepb.VirtualHost{{
+			Name: "default_vhost",
+			Routes: []*routepb.Route{
+				{Name: "zero4go_grpc_cluster"},
+				{Name: "zero4rs_grpc_cluster"},
+				{Name: "drogon41m_grpc_cluster"},
+			},
+		}},
+	}
+	stats, err := m.apply(nodeID, second)
+	if err != nil {
+		t.Fatalf("second apply: %v", err)
+	}
+	if stats.updated != 1 || stats.skipped != 0 {
+		t.Fatalf("reorder stats = %+v, want updated=1 skipped=0", stats)
+	}
+}

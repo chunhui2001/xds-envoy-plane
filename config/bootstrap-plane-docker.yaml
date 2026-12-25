@@ -13,6 +13,7 @@ server:
   server_mode: delta
   role: all
   # plane_id: 实例身份；空则用 hostname。多副本时必须互不相同。
+  # 环境变量 XDS_PLANE_ID 优先于本字段（I7 临时第二副本 overlay，不改 compose 生产文件）。
   plane_id:
   server_docker: true
   #server_time_zone: UTC
@@ -122,7 +123,7 @@ clusters:
     protocol: gRPC
     insecure_skip_verify: true
     endpoints:
-      - host: xds-envoy-plane
+      - host: xds-envoy-plane-a
         port: 18203
         weight: 100
   - cluster_name: rls-cluster
@@ -148,7 +149,7 @@ clusters:
     protocol: gRPC
     insecure_skip_verify: true
     endpoints:
-      - host: xds-envoy-plane
+      - host: xds-envoy-plane-a
         port: 18201
         weight: 100
   - cluster_name: shadow-service
@@ -158,7 +159,7 @@ clusters:
     protocol: HTTP
     insecure_skip_verify: true
     endpoints:
-      - host: xds-envoy-plane
+      - host: xds-envoy-plane-a
         port: 16374
         weight: 100
   - cluster_name: ext-proc-rewrite
@@ -169,7 +170,7 @@ clusters:
     protocol: gRPC
     insecure_skip_verify: true
     endpoints:
-      - host: xds-envoy-plane
+      - host: xds-envoy-plane-a
         port: 18204
         weight: 100
 
