@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>xds-envoy-plane · Roadmap</title>
+  <meta name="description" content="Development roadmap for xds-envoy-plane, a multi-tenant Envoy Delta ADS control plane.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%230e1210' width='32' height='32'/%3E%3Cpath fill='%23d4a056' d='M6 22h20v2H6zm4-6h12v2H10zm4-6h4v2h-4z'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0e1210;
+      --bg-2: #161c18;
+      --fg: #ece7dc;
+      --muted: #9a9486;
+      --line: #2c332e;
+      --brass: #d4a056;
+      --brass-dim: #8a6a38;
+      --moss: #6f8f78;
+      --moss-2: #3d5c4a;
+      --paper: #1c241e;
+      --danger: #c45c4a;
+      --ok: #7d9a6e;
+      --later: #7a8490;
+      --radius: 10px;
+      --max: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "IBM Plex Sans", "Source Han Sans SC", "Noto Sans SC", sans-serif;
+      font-size: 16.5px;
+      line-height: 1.6;
+      letter-spacing: 0.01em;
+    }
+
+    a { color: var(--brass); text-decoration: none; }
+    a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 28px; }
+
+    header.top {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .top-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      color: var(--fg);
+      text-decoration: none;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand b { color: var(--brass); font-weight: 500; }
+    nav.links { display: flex; gap: 22px; align-items: center; font-size: 13.5px; }
+    nav.links a { color: var(--muted); }
+    nav.links a:hover { color: var(--fg); text-decoration: none; }
+
+    .lang {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .lang button {
+      background: transparent;
+      color: var(--muted);
+      border: 0;
+      padding: 5px 12px;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: "IBM Plex Mono", monospace;
+    }
+    .lang button.on { background: var(--paper); color: var(--fg); }
+
+    .hero {
+      padding: 88px 0 56px;
+      border-bottom: 1px solid var(--line);
+      background:
+        radial-gradient(900px 420px at 85% -10%, color-mix(in srgb, var(--moss-2) 35%, transparent), transparent 70%),
+        radial-gradient(700px 300px at 0% 100%, color-mix(in srgb, var(--brass-dim) 18%, transparent), transparent 65%);
+    }
+    .kicker {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--moss);
+      margin: 0 0 18px;
+    }
+    h1 {
+      font-family: "Instrument Serif", "Songti SC", serif;
+      font-weight: 400;
+      font-size: clamp(40px, 6vw, 68px);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin: 0 0 22px;
+      max-width: 18ch;
+    }
+    .lede {
+      max-width: 62ch;
+      color: var(--muted);
+      font-size: 18px;
+      margin: 0 0 32px;
+    }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      font-size: 14px;
+      color: var(--fg);
+      text-decoration: none;
+      background: var(--paper);
+    }
+    .btn:hover { text-decoration: none; border-color: var(--brass-dim); }
+    .btn.primary { background: var(--brass); color: #1a140c; border-color: var(--brass); font-weight: 600; }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+      margin: 48px 0 0;
+    }
+    .meta-row div {
+      background: var(--bg-2);
+      padding: 18px 20px;
+    }
+    .meta-row dt {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
+    .meta-row dd { margin: 0; font-size: 15px; }
+
+    section { padding: 72px 0; border-bottom: 1px solid var(--line); }
+    h2 {
+      font-family: "Instrument Serif", "Songti SC", serif;
+      font-size: 34px;
+      font-weight: 400;
+      margin: 0 0 12px;
+    }
+    .sec-lead { color: var(--muted); max-width: 68ch; margin: 0 0 36px; }
+
+    .arch {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      align-items: start;
+    }
+    pre.diagram {
+      margin: 0;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      overflow: auto;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #cfc6b4;
+    }
+    .principles { display: grid; gap: 14px; }
+    .principles article {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      background: var(--bg-2);
+    }
+    .principles h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-family: "IBM Plex Mono", monospace;
+      color: var(--brass);
+      font-weight: 500;
+    }
+    .principles p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+    .horizon {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 24px;
+      padding: 28px 0;
+      border-top: 1px dashed var(--line);
+    }
+    .horizon:first-of-type { border-top: 0; }
+    .h-side .tag {
+      display: inline-block;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .tag.shipped { color: #d8edd0; background: color-mix(in srgb, var(--ok) 28%, #0e1210); }
+    .tag.now { color: #1a140c; background: var(--brass); }
+    .tag.next { color: #dce8e0; background: color-mix(in srgb, var(--moss) 35%, #0e1210); }
+    .tag.later { color: #d0d6dc; background: color-mix(in srgb, var(--later) 30%, #0e1210); }
+    .tag.defer { color: #e8d8d4; background: color-mix(in srgb, var(--danger) 22%, #0e1210); }
+    .tag.nogoal { color: var(--muted); background: var(--paper); border: 1px solid var(--line); }
+    .h-side h3 { margin: 0 0 6px; font-size: 20px; font-weight: 600; }
+    .h-side p { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .h-body ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .h-body li {
+      padding-left: 16px;
+      position: relative;
+      color: var(--fg);
+      font-size: 15px;
+    }
+    .h-body li::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--brass);
+      position: absolute;
+      left: 0;
+      top: 0.65em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      margin-top: 16px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 500; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+    .nogoals {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .nogoals li {
+      list-style: none;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      color: var(--muted);
+      background: var(--bg-2);
+    }
+    ul.nogoals { margin: 0; padding: 0; }
+
+    footer {
+      padding: 36px 0 56px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+    .hide { display: none !important; }
+
+    @media (max-width: 860px) {
+      .arch, .horizon, .meta-row, .nogoals { grid-template-columns: 1fr; }
+      nav.links .desk { display: none; }
+      h1 { max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#top"><b>xds</b>-envoy-plane</a>
+      <nav class="links">
+        <a class="desk" href="#architecture" data-en="Architecture" data-zh="架构">架构</a>
+        <a class="desk" href="#roadmap" data-en="Roadmap" data-zh="路线图">路线图</a>
+        <a class="desk" href="#nongoals" data-en="Non-goals" data-zh="非目标">非目标</a>
+        <a href="https://github.com/chunhui2001/xds-envoy-plane">GitHub</a>
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" id="btn-zh" class="on">中文</button>
+          <button type="button" id="btn-en">EN</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="hero">
+      <div class="wrap">
+        <p class="kicker" data-en="Open source · Envoy control plane" data-zh="开源 · Envoy 控制面">开源 · Envoy 控制面</p>
+        <h1 data-en="A programmable gateway you can run, not a mesh you have to adopt." data-zh="能自己跑起来的可编程网关，而不是必须上的服务网格。">能自己跑起来的可编程网关，而不是必须上的服务网格。</h1>
+        <p class="lede" data-en="xds-envoy-plane is a multi-tenant Delta ADS control plane. It compiles listeners, routes, and clusters into Envoy xDS, and splits authz, rate limit, access logs, and mutation into sidecars. The product is a generic gateway — JSON-RPC, REST, gRPC, and later LLM are profiles, not three repos." data-zh="xds-envoy-plane 是多租户 Delta ADS 控制面：把 listener / route / cluster 编译成 Envoy xDS，并把鉴权、限流、访问日志、改写拆成 sidecar。产品是通用网关——JSON-RPC、REST、gRPC 以及后续的 LLM 都是画像，不是三套仓库。">xds-envoy-plane 是多租户 Delta ADS 控制面：把 listener / route / cluster 编译成 Envoy xDS，并把鉴权、限流、访问日志、改写拆成 sidecar。产品是通用网关——JSON-RPC、REST、gRPC 以及后续的 LLM 都是画像，不是三套仓库。</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/chunhui2001/xds-envoy-plane" data-en="View the repository" data-zh="打开仓库">打开仓库</a>
+          <a class="btn" href="https://github.com/chunhui2001/xds-envoy-plane/blob/main/README.md" data-en="Read the README" data-zh="阅读 README">阅读 README</a>
+          <a class="btn" href="#roadmap" data-en="Jump to roadmap" data-zh="看路线图">看路线图</a>
+        </div>
+        <dl class="meta-row">
+          <div>
+            <dt data-en="Protocol" data-zh="协议">协议</dt>
+            <dd>Delta ADS · gRPC</dd>
+          </div>
+          <div>
+            <dt data-en="Source of truth" data-zh="事实源">事实源</dt>
+            <dd>MySQL + Redis notify</dd>
+          </div>
+          <div>
+            <dt data-en="HA wave" data-zh="多副本">多副本</dt>
+            <dd data-en="I0–I15 shipped" data-zh="I0–I15 已交付">I0–I15 已交付</dd>
+          </div>
+          <div>
+            <dt data-en="License" data-zh="许可">许可</dt>
+            <dd>Apache-2.0</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <section id="architecture">
+      <div class="wrap">
+        <h2 data-en="How it fits together" data-zh="它怎么拼在一起">它怎么拼在一起</h2>
+        <p class="sec-lead" data-en="Envoy keeps a sticky ADS stream to one replica. Writes go to MySQL, then a Redis Stream wakes every plane to rebuild that tenant. Sidecars already scale on their own; this wave solved the xDS control plane." data-zh="Envoy 的 ADS 粘在一台副本上。写入进 MySQL，再由 Redis Stream 叫醒所有 plane 重建该租户。sidecar 本来就能分开扩；这一波解决的是 xDS 控制面本身。">Envoy 的 ADS 粘在一台副本上。写入进 MySQL，再由 Redis Stream 叫醒所有 plane 重建该租户。sidecar 本来就能分开扩；这一波解决的是 xDS 控制面本身。</p>
+        <div class="arch">
+          <pre class="diagram">STRICT_DNS / xDS VIP :18100
+Envoy ── Delta ADS ──►  plane-a · plane-b · plane-c
+ (sticky stream)            │         │         │
+                            └────┬────┴────┬────┘
+                  HTTP API / UI ─┘         │
+                                           ▼
+                  ┌────────────────────────────────┐
+                  │ MySQL    config + revision     │
+                  │ Redis    xds:notify · nodes    │
+                  │          RLS / ALS ledgers     │
+                  │ ClickHouse   ALS (optional)    │
+                  └────────────────────────────────┘
+
+HCM:  Authz → RLS → ExtRewrite → router
+         ╲      ╲        ╲
+      ext_authz  RLS    ext_proc     (role: sidecar)</pre>
+          <div class="principles">
+            <article>
+              <h3 data-en="01  MySQL is the only SoT" data-zh="01  事实源只有 MySQL">01  事实源只有 MySQL</h3>
+              <p data-en="Any replica may accept a write. LinearCache is never copied across processes." data-zh="谁接到管理请求谁写库。LinearCache 不跨进程复制。">谁接到管理请求谁写库。LinearCache 不跨进程复制。</p>
+            </article>
+            <article>
+              <h3 data-en="02  Hot cache stays local" data-zh="02  热缓存不共享">02  热缓存不共享</h3>
+              <p data-en="A plane pushes xDS only to Envoy streams it owns. Reconnect rebuilds from the database." data-zh="每台 plane 只给自己身上的 Envoy 推 xDS。重连从库重建。">每台 plane 只给自己身上的 Envoy 推 xDS。重连从库重建。</p>
+            </article>
+            <article>
+              <h3 data-en="03  Change is a notification" data-zh="03  变更用通知扇出">03  变更用通知扇出</h3>
+              <p data-en="After commit, every replica ReBuild(tenant) + Apply. Reconcile heals a missed Stream event." data-zh="提交后各副本 ReBuild(tenant) 再 Apply。对账补上丢失的 Stream 事件。">提交后各副本 ReBuild(tenant) 再 Apply。对账补上丢失的 Stream 事件。</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="roadmap">
+      <div class="wrap">
+        <h2 data-en="Roadmap" data-zh="开发路线图">开发路线图</h2>
+        <p class="sec-lead" data-en="Horizons, not a Gantt chart. Shipped items match the distributed-plane iteration log. What follows is product direction for a generic gateway — AI is one later profile." data-zh="按地平线排，不是甘特图。已交付项对齐控制面多副本迭代记录。后面是通用网关的产品方向——AI 只是更靠后的一种画像。">按地平线排，不是甘特图。已交付项对齐控制面多副本迭代记录。后面是通用网关的产品方向——AI 只是更靠后的一种画像。</p>
+
+        <article class="horizon">
+          <div class="h-side">
+            <span class="tag shipped" data-en="Shipped" data-zh="已交付">已交付</span>
+            <h3 data-en="Horizon 0 · Core" data-zh="地平线 0 · 核心">地平线 0 · 核心</h3>
+            <p data-en="The process operators run today." data-zh="今天就能跑的控制面进程。">今天就能跑的控制面进程。</p>
+          </div>
+          <div class="h-body">
+            <ul>
+              <li data-en="Delta Aggregated Discovery (SotW still selectable)" data-zh="Delta Aggregated Discovery（仍可切 SotW）">Delta Aggregated Discovery（仍可切 SotW）</li>
+              <li data-en="Per-tenant LDS / CDS / RDS / EDS from YAML + MySQL" data-zh="按租户从 YAML + MySQL 重建 LDS / CDS / RDS / EDS">按租户从 YAML + MySQL 重建 LDS / CDS / RDS / EDS</li>
+              <li data-en="Ops UI and REST under /api/:resource/:tenantID" data-zh="运维台与 /api/:resource/:tenantID">运维台与 /api/:resource/:tenantID</li>
+              <li data-en="Roles all | xds | sidecar; ext_authz, RLS, ALS, ext_proc" data-zh="角色 all | xds | sidecar；ext_authz、RLS、ALS、ext_proc">角色 all | xds | sidecar；ext_authz、RLS、ALS、ext_proc</li>
+              <li data-en="Seven RLS algorithms; default in-process L1 token bucket, fail-open" data-zh="七种限流算法；默认进程内 L1 令牌桶，fail-open">七种限流算法；默认进程内 L1 令牌桶，fail-open</li>
+              <li data-en="Per-listener HTTP filter catalog; optional ClickHouse ALS" data-zh="按 listener 的 HTTP filter 目录；ALS 可写 ClickHouse">按 listener 的 HTTP filter 目录；ALS 可写 ClickHouse</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="horizon">
+          <div class="h-side">
+            <span class="tag shipped" data-en="Shipped · Dec 2026" data-zh="已交付 · 2026-12">已交付 · 2026-12</span>
+            <h3 data-en="Horizon 1 · Distributed" data-zh="地平线 1 · 多副本">地平线 1 · 多副本</h3>
+            <p data-en="Iterations I0–I15. Sticky ADS, shared DB, Redis fanout." data-zh="迭代 I0–I15。粘滞 ADS、共享库、Redis 扇出。">迭代 I0–I15。粘滞 ADS、共享库、Redis 扇出。</p>
+          </div>
+          <div class="h-body">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th data-en="Item" data-zh="事项">事项</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>I0</td><td data-en="Architecture: MySQL SoT, no LinearCache replication" data-zh="方案：MySQL 事实源，不复制 LinearCache">方案：MySQL 事实源，不复制 LinearCache</td></tr>
+                <tr><td>I1–I3</td><td data-en="plane_id, tenant revision table, bump on successful writes" data-zh="plane_id、租户 revision 表、写入成功才 bump">plane_id、租户 revision 表、写入成功才 bump</td></tr>
+                <tr><td>I4–I8</td><td data-en="PushSnapshot everywhere; Redis Stream; dual-replica fanout; reconcile" data-zh="统一 PushSnapshot、Redis Stream、双副本扇出、定时对账">统一 PushSnapshot、Redis Stream、双副本扇出、定时对账</td></tr>
+                <tr><td>I9–I11</td><td data-en="STRICT_DNS, compose --scale, control-plane failover" data-zh="STRICT_DNS、compose 扩副本、控制面故障转移">STRICT_DNS、compose 扩副本、控制面故障转移</td></tr>
+                <tr><td>I12–I15</td><td data-en="Optimistic 409, node registry, UI aggregation, sidecar planex DNS" data-zh="乐观锁 409、节点登记、UI 聚合、sidecar planex 服务名">乐观锁 409、节点登记、UI 聚合、sidecar planex 服务名</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="horizon">
+          <div class="h-side">
+            <span class="tag now" data-en="Now" data-zh="当前">当前</span>
+            <h3 data-en="Horizon 2 · Open source" data-zh="地平线 2 · 开源包装">地平线 2 · 开源包装</h3>
+            <p data-en="A stranger should be able to clone, build, and read the repo." data-zh="让陌生人也能 clone、构建、读懂这个仓库。">让陌生人也能 clone、构建、读懂这个仓库。</p>
+          </div>
+          <div class="h-body">
+            <ul>
+              <li data-en="README, Apache-2.0, this page, GitHub Pages workflow" data-zh="README、Apache-2.0、本页、GitHub Pages 工作流">README、Apache-2.0、本页、GitHub Pages 工作流</li>
+              <li data-en="CI: go test, go vet, module tidy" data-zh="CI：go test、go vet、module tidy">CI：go test、go vet、module tidy</li>
+              <li data-en="Compose quickstart that does not assume a private br0 lab" data-zh="不依赖私有 br0 实验网的 compose quickstart">不依赖私有 br0 实验网的 compose quickstart</li>
+              <li data-en="Issue / PR templates; sample bootstrap without live secrets" data-zh="Issue / PR 模板；示例 bootstrap 不含真实密钥">Issue / PR 模板；示例 bootstrap 不含真实密钥</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="horizon">
+          <div class="h-side">
+            <span class="tag next" data-en="Next" data-zh="下一步">下一步</span>
+            <h3 data-en="Horizon 3 · Generic gateway" data-zh="地平线 3 · 通用网关">地平线 3 · 通用网关</h3>
+            <p data-en="Mechanisms in this repo. Defaults not glued to one RPC upstream." data-zh="机制留在本仓。默认路径不再绑死单一 RPC 上游。">机制留在本仓。默认路径不再绑死单一 RPC 上游。</p>
+          </div>
+          <div class="h-body">
+            <ul>
+              <li data-en="Metering as a dimension: request | bytes | token, chosen per listener / route" data-zh="计量是维度：按 listener / route 选择请求 | 字节 | token">计量是维度：按 listener / route 选择请求 | 字节 | token</li>
+              <li data-en="Body parsers as profiles — JSON-RPC Lua is the RPC profile, not every listener’s default" data-zh="Body 解析器做成画像：JSON-RPC Lua 只是 RPC 画像，不是所有 listener 的默认">Body 解析器做成画像：JSON-RPC Lua 只是 RPC 画像，不是所有 listener 的默认</li>
+              <li data-en="API-key and plan (x-plan) rate limits; authz resource permissions" data-zh="补齐 API Key / 套餐限流，以及 authz 资源权限">补齐 API Key / 套餐限流，以及 authz 资源权限</li>
+              <li data-en="JSON-path body mutation; upstream credentials as cluster attributes (API key, SigV4)" data-zh="按 JSON 路径的 body 改写；上游凭证作为 cluster 属性（API Key、SigV4）">按 JSON 路径的 body 改写；上游凭证作为 cluster 属性（API Key、SigV4）</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="horizon">
+          <div class="h-side">
+            <span class="tag later" data-en="Later" data-zh="之后">之后</span>
+            <h3 data-en="Horizon 4 · Thin LLM profile" data-zh="地平线 4 · 薄 LLM 画像">地平线 4 · 薄 LLM 画像</h3>
+            <p data-en="Reuse ext_proc + RLS + ALS. Do not vendor AIGW internals." data-zh="复用 ext_proc + RLS + ALS。不 vendor Envoy AI Gateway 的 internal。">复用 ext_proc + RLS + ALS。不 vendor Envoy AI Gateway 的 internal。</p>
+          </div>
+          <div class="h-body">
+            <ul>
+              <li data-en="OpenAI-compatible passthrough; read model; map virtual name → cluster" data-zh="OpenAI 兼容透传；读 model；虚拟名映射到 cluster">OpenAI 兼容透传；读 model；虚拟名映射到 cluster</li>
+              <li data-en="Extract usage (including last streamed frame) into RLS and ALS" data-zh="从 usage（含流式末帧）抽 token，接到 RLS / ALS">从 usage（含流式末帧）抽 token，接到 RLS / ALS</li>
+              <li data-en="Same-schema fallback via EDS priority" data-zh="同 schema 上游用 EDS priority 做 fallback">同 schema 上游用 EDS priority 做 fallback</li>
+              <li data-en="Need 16-vendor translation or MCP? Point ExtProcFilter at the AIGW ext_proc binary" data-zh="需要 16 厂商翻译或 MCP 时，把 ExtProcFilter 指到 AIGW ext_proc 二进制">需要 16 厂商翻译或 MCP 时，把 ExtProcFilter 指到 AIGW ext_proc 二进制</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="horizon">
+          <div class="h-side">
+            <span class="tag defer" data-en="Deferred" data-zh="暂缓">暂缓</span>
+            <h3 data-en="From the HA wave" data-zh="多副本波次留下的">多副本波次留下的</h3>
+            <p data-en="Correctness is done. These are scale / topology options." data-zh="正确性已经成立。这些是规模与拓扑选项。">正确性已经成立。这些是规模与拓扑选项。</p>
+          </div>
+          <div class="h-body">
+            <ul>
+              <li data-en="I16 — L4 VIP in front of xDS (STRICT_DNS is enough for lab HA)" data-zh="I16 — xDS 前的 L4 VIP（实验环境 STRICT_DNS 已够）">I16 — xDS 前的 L4 VIP（实验环境 STRICT_DNS 已够）</li>
+              <li data-en="I17 — Move mutable YAML into MySQL; tenant sharding; etcd notify" data-zh="I17 — 可变 YAML 迁库、租户分片、etcd 通知">I17 — 可变 YAML 迁库、租户分片、etcd 通知</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="nongoals">
+      <div class="wrap">
+        <h2 data-en="Will not be built here" data-zh="不会在本仓做">不会在本仓做</h2>
+        <p class="sec-lead" data-en="A control plane stays small by refusing adjacent products. Those belong in a business CP, Envoy Gateway, or Envoy AI Gateway." data-zh="控制面靠拒绝相邻产品保持小。那些能力属于业务 CP、Envoy Gateway 或 Envoy AI Gateway。">控制面靠拒绝相邻产品保持小。那些能力属于业务 CP、Envoy Gateway 或 Envoy AI Gateway。</p>
+        <ul class="nogoals">
+          <li data-en="Clone or replace Envoy AI Gateway, or import its internal translator." data-zh="复刻 / 替代 Envoy AI Gateway，或 import 它的 internal 翻译器。">复刻 / 替代 Envoy AI Gateway，或 import 它的 internal 翻译器。</li>
+          <li data-en="Kubernetes Gateway API CRDs, or becoming an Envoy Gateway controller." data-zh="做成 Kubernetes Gateway API / Envoy Gateway 控制器。">做成 Kubernetes Gateway API / Envoy Gateway 控制器。</li>
+          <li data-en="Tenant signup, plans, invoices, OIDC customer portal, tickets." data-zh="租户开通、套餐、账单、OIDC 客户门户、工单。">租户开通、套餐、账单、OIDC 客户门户、工单。</li>
+          <li data-en="MCP product, InferencePool, prompt cache, or a 16-vendor matrix in v1." data-zh="第一期做 MCP 产品、InferencePool、prompt cache、16 厂商翻译矩阵。">第一期做 MCP 产品、InferencePool、prompt cache、16 厂商翻译矩阵。</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span data-en="Apache-2.0 · Not affiliated with Envoy or CNCF." data-zh="Apache-2.0 · 与 Envoy / CNCF 无隶属关系。">Apache-2.0 · 与 Envoy / CNCF 无隶属关系。</span>
+      <span>
+        <a href="https://github.com/chunhui2001/xds-envoy-plane/blob/main/docs/ROADMAP.md">ROADMAP.md</a>
+        ·
+        <a href="https://github.com/chunhui2001/xds-envoy-plane">GitHub</a>
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var storageKey = "xds-lang";
+      var nodes = document.querySelectorAll("[data-en][data-zh]");
+      var btnZh = document.getElementById("btn-zh");
+      var btnEn = document.getElementById("btn-en");
+
+      function apply(lang) {
+        document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+        nodes.forEach(function (el) {
+          el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
+        });
+        btnZh.classList.toggle("on", lang !== "en");
+        btnEn.classList.toggle("on", lang === "en");
+        try { localStorage.setItem(storageKey, lang); } catch (e) {}
+      }
+
+      var initial = "zh";
+      try {
+        var saved = localStorage.getItem(storageKey);
+        if (saved === "en" || saved === "zh") initial = saved;
+        else if ((navigator.language || "").toLowerCase().indexOf("zh") !== 0) initial = "en";
+      } catch (e) {}
+
+      apply(initial);
+      btnZh.addEventListener("click", function () { apply("zh"); });
+      btnEn.addEventListener("click", function () { apply("en"); });
+    })();
+  </script>
+</body>
+</html>
