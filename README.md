@@ -207,7 +207,7 @@ The same content is in [`docs/ROADMAP.md`](docs/ROADMAP.md). Distributed-plane i
 
 | Doc | Topic |
 | --- | --- |
-| [Roadmap (live)](https://chunhui2001.github.io/xds-envoy-plane/) | Public landing page |
+| [Landing page](https://chunhui2001.github.io/xds-envoy-plane/) | Features, stack, compare, trade-offs, gantt |
 | [控制面分布式部署.md](docs/控制面分布式部署.md) | Multi-replica design |
 | [控制面分布式部署-技术选型.md](docs/控制面分布式部署-技术选型.md) | STRICT_DNS vs LOGICAL_DNS, Redis vs etcd |
 | [限流方案.md](docs/限流方案.md) | RLS algorithms and descriptors |

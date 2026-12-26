@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>xds-envoy-plane · Roadmap</title>
-  <meta name="description" content="Development roadmap for xds-envoy-plane, a multi-tenant Envoy Delta ADS control plane.">
+  <title>xds-envoy-plane</title>
+  <meta name="description" content="Multi-tenant Envoy Delta ADS control plane: features, stack, trade-offs, and roadmap.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -72,7 +72,7 @@
     }
     .brand:hover { text-decoration: none; }
     .brand b { color: var(--brass); font-weight: 500; }
-    nav.links { display: flex; gap: 22px; align-items: center; font-size: 13.5px; }
+    nav.links { display: flex; gap: 16px; align-items: center; font-size: 13.5px; }
     nav.links a { color: var(--muted); }
     nav.links a:hover { color: var(--fg); text-decoration: none; }
 
@@ -445,6 +445,100 @@
       color: var(--muted);
     }
 
+    .feat-grid, .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .feat, .choice {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      background: var(--bg-2);
+    }
+    .feat h3, .choice h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-family: "IBM Plex Mono", monospace;
+      color: var(--brass);
+      font-weight: 500;
+    }
+    .feat p, .choice p { margin: 0; color: var(--muted); font-size: 14.5px; }
+    .choice .pair {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-bottom: 8px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+    }
+    .choice .took { color: var(--ok); }
+    .choice .skip { color: var(--later); }
+
+    .stack {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 160px 1fr;
+    }
+    .stack dt, .stack dd {
+      margin: 0;
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      font-size: 14.5px;
+    }
+    .stack dt:first-child, .stack dd:nth-child(2) { border-top: 0; }
+    .stack dt {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--paper);
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      padding: 3px 9px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      color: var(--fg);
+      background: var(--bg);
+    }
+
+    .compare-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+    table.compare {
+      min-width: 860px;
+      margin: 0;
+      font-size: 13.5px;
+    }
+    table.compare th, table.compare td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    table.compare thead th {
+      background: var(--paper);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+    }
+    table.compare tbody th {
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 13.5px;
+      color: var(--fg);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    table.compare tbody tr:last-child th,
+    table.compare tbody tr:last-child td { border-bottom: 0; }
+    .pick { color: var(--brass); }
+
     footer {
       padding: 36px 0 56px;
       color: var(--muted);
@@ -455,7 +549,7 @@
     .hide { display: none !important; }
 
     @media (max-width: 860px) {
-      .arch, .horizon, .meta-row, .nogoals { grid-template-columns: 1fr; }
+      .arch, .horizon, .meta-row, .nogoals, .feat-grid, .choice-grid, .stack { grid-template-columns: 1fr; }
       nav.links .desk { display: none; }
       h1 { max-width: none; }
       .gantt { --label: 132px; min-width: 640px; }
@@ -468,10 +562,10 @@
     <div class="wrap top-inner">
       <a class="brand" href="#top"><b>xds</b>-envoy-plane</a>
       <nav class="links">
+        <a class="desk" href="#features" data-en="Features" data-zh="功能">功能</a>
         <a class="desk" href="#architecture" data-en="Architecture" data-zh="架构">架构</a>
-        <a class="desk" href="#gantt" data-en="Gantt" data-zh="甘特图">甘特图</a>
-        <a class="desk" href="#roadmap" data-en="Roadmap" data-zh="路线图">路线图</a>
-        <a class="desk" href="#nongoals" data-en="Non-goals" data-zh="非目标">非目标</a>
+        <a class="desk" href="#compare" data-en="Compare" data-zh="对比">对比</a>
+        <a class="desk" href="#gantt" data-en="Roadmap" data-zh="路线图">路线图</a>
         <a href="https://github.com/chunhui2001/xds-envoy-plane">GitHub</a>
         <div class="lang" role="group" aria-label="Language">
           <button type="button" id="btn-zh" class="on">中文</button>
@@ -514,6 +608,47 @@
       </div>
     </div>
 
+    <section id="features">
+      <div class="wrap">
+        <h2 data-en="What ships" data-zh="已交付的功能">已交付的功能</h2>
+        <p class="sec-lead" data-en="A data-plane execution layer: compile listener / route / cluster intent into Envoy xDS, and run the sidecar gRPC services Envoy already speaks." data-zh="数据面执行层：把 listener / route / cluster 编译成 Envoy xDS，并跑 Envoy 已经会调的 sidecar gRPC。">数据面执行层：把 listener / route / cluster 编译成 Envoy xDS，并跑 Envoy 已经会调的 sidecar gRPC。</p>
+        <div class="feat-grid">
+          <article class="feat">
+            <h3>Delta ADS</h3>
+            <p data-en="Aggregated Discovery over Delta gRPC (SotW still selectable). Per-tenant snapshots from YAML + MySQL, applied only to connected nodes." data-zh="Aggregated Discovery，默认 Delta gRPC（仍可切 SotW）。按租户从 YAML + MySQL 重建快照，只 Apply 到本进程已连接的 node。">Aggregated Discovery，默认 Delta gRPC（仍可切 SotW）。按租户从 YAML + MySQL 重建快照，只 Apply 到本进程已连接的 node。</p>
+          </article>
+          <article class="feat">
+            <h3 data-en="Multi-replica" data-zh="多副本">多副本</h3>
+            <p data-en="MySQL is the source of truth. Redis Stream xds:notify fans a write to every plane. Sticky ADS + STRICT_DNS + reconcile cover failover." data-zh="MySQL 唯一事实源。Redis Stream xds:notify 把写入扇出到所有 plane。粘滞 ADS + STRICT_DNS + 对账覆盖故障转移。">MySQL 唯一事实源。Redis Stream xds:notify 把写入扇出到所有 plane。粘滞 ADS + STRICT_DNS + 对账覆盖故障转移。</p>
+          </article>
+          <article class="feat">
+            <h3 data-en="Optimistic concurrency" data-zh="乐观锁">乐观锁</h3>
+            <p data-en="Tenant revision lives in MySQL. Successful writes bump it; HTTP returns it; stale updates get If-Match / 409." data-zh="租户 revision 在 MySQL。写入成功才 bump；HTTP 带回版本；陈旧更新走 If-Match / 409。">租户 revision 在 MySQL。写入成功才 bump；HTTP 带回版本；陈旧更新走 If-Match / 409。</p>
+          </article>
+          <article class="feat">
+            <h3 data-en="Split roles" data-zh="进程角色">进程角色</h3>
+            <p data-en="all · xds · sidecar. Authorization, rate limit, access logs, and ext_proc scale independently of ADS." data-zh="all · xds · sidecar。鉴权、限流、访问日志、ext_proc 可与 ADS 分开扩缩。">all · xds · sidecar。鉴权、限流、访问日志、ext_proc 可与 ADS 分开扩缩。</p>
+          </article>
+          <article class="feat">
+            <h3>ext_authz</h3>
+            <p data-en="gRPC authorization sidecar. API keys and identity headers (x-user-id, …) feed RLS and ALS." data-zh="gRPC 鉴权 sidecar。API Key 与身份头（x-user-id 等）供给 RLS / ALS。">gRPC 鉴权 sidecar。API Key 与身份头（x-user-id 等）供给 RLS / ALS。</p>
+          </article>
+          <article class="feat">
+            <h3 data-en="Seven RLS algorithms" data-zh="七种限流算法">七种限流算法</h3>
+            <p data-en="Token bucket, leaky bucket, fixed / sliding window, sliding log, GCRA, concurrency. Default is in-process L1 token bucket, fail-open." data-zh="令牌桶、漏桶、固定/滑动窗口、滑动日志、GCRA、并发。默认进程内 L1 令牌桶，fail-open。">令牌桶、漏桶、固定/滑动窗口、滑动日志、GCRA、并发。默认进程内 L1 令牌桶，fail-open。</p>
+          </article>
+          <article class="feat">
+            <h3>ALS · ext_proc</h3>
+            <p data-en="Access logs to ClickHouse, files, or stdout. Header / JSON-RPC rewrite; ExtProcFilter can also point at an external processor." data-zh="访问日志可写 ClickHouse / 文件 / 标准输出。Header / JSON-RPC 改写；ExtProcFilter 也可指到外部处理器。">访问日志可写 ClickHouse / 文件 / 标准输出。Header / JSON-RPC 改写；ExtProcFilter 也可指到外部处理器。</p>
+          </article>
+          <article class="feat">
+            <h3 data-en="Filter catalog + ops UI" data-zh="Filter 目录 + 运维台">Filter 目录 + 运维台</h3>
+            <p data-en="Per-listener HCM: Authz, RLS, rewrite, Lua, compressor, ALS, shadow. Jet console and REST under /api/:resource/:tenantID." data-zh="按 listener 组装 HCM：Authz、RLS、rewrite、Lua、压缩、ALS、镜像。Jet 控制台与 /api/:resource/:tenantID。">按 listener 组装 HCM：Authz、RLS、rewrite、Lua、压缩、ALS、镜像。Jet 控制台与 /api/:resource/:tenantID。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <section id="architecture">
       <div class="wrap">
         <h2 data-en="How it fits together" data-zh="它怎么拼在一起">它怎么拼在一起</h2>
@@ -550,6 +685,148 @@ HCM:  Authz → RLS → ExtRewrite → router
             </article>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="choices">
+      <div class="wrap">
+        <h2 data-en="Architecture trade-offs" data-zh="架构取舍">架构取舍</h2>
+        <p class="sec-lead" data-en="Three layers stay separate: how Envoy finds planes, who owns config, how replicas wake each other. Mixing them is how HA projects stall." data-zh="三层分开：Envoy 怎么找到 plane、配置以谁为准、副本之间怎么叫醒对方。混在一起，高可用项目就会卡住。">三层分开：Envoy 怎么找到 plane、配置以谁为准、副本之间怎么叫醒对方。混在一起，高可用项目就会卡住。</p>
+        <div class="choice-grid">
+          <article class="choice">
+            <div class="pair">
+              <span class="took" data-en="Chose MySQL as SoT" data-zh="选 MySQL 当事实源">选 MySQL 当事实源</span>
+              <span class="skip" data-en="Not Redis / etcd as the config DB" data-zh="不用 Redis / etcd 当配置库">不用 Redis / etcd 当配置库</span>
+            </div>
+            <p data-en="UI, mappers, and ReBuild already read MySQL. Dual-writing config into a KV store drifts. Revision is one row per tenant in t_tenant_revision, never Redis INCR." data-zh="UI、mapper、ReBuild 都读 MySQL。再往 KV 双写配置必漂。revision 是 t_tenant_revision 一行一租户，不用 Redis INCR。">UI、mapper、ReBuild 都读 MySQL。再往 KV 双写配置必漂。revision 是 t_tenant_revision 一行一租户，不用 Redis INCR。</p>
+          </article>
+          <article class="choice">
+            <div class="pair">
+              <span class="took" data-en="Chose Redis Stream" data-zh="选 Redis Stream">选 Redis Stream</span>
+              <span class="skip" data-en="Not Pub/Sub, not etcd watch in v1" data-zh="不用 Pub/Sub，第一期不上 etcd watch">不用 Pub/Sub，第一期不上 etcd watch</span>
+            </div>
+            <p data-en="Pub/Sub drops events across a restart. Stream can resume. etcd watch is better at detecting gaps, but would add a Raft cluster beside MySQL + Redis; correctness is the MySQL revision + 20s reconcile, not the bus brand." data-zh="Pub/Sub 在重启窗口必丢；Stream 可续读。etcd watch 更会发现空洞，但要在 MySQL + Redis 旁再加一套 Raft。正确性靠 MySQL revision + 20s 对账，不绑在总线品牌上。">Pub/Sub 在重启窗口必丢；Stream 可续读。etcd watch 更会发现空洞，但要在 MySQL + Redis 旁再加一套 Raft。正确性靠 MySQL revision + 20s 对账，不绑在总线品牌上。</p>
+          </article>
+          <article class="choice">
+            <div class="pair">
+              <span class="took">STRICT_DNS</span>
+              <span class="skip">LOGICAL_DNS</span>
+            </div>
+            <p data-en="xDS is one sticky gRPC stream. DNS type only sizes the candidate pool. LOGICAL_DNS uses the first A record, so extra replicas never see ADS. STRICT_DNS treats every IP as a member; a vanished IP is drained. One service name, one endpoint line." data-zh="xDS 是一条粘滞 gRPC 流。DNS 类型只决定候选池有几台。LOGICAL_DNS 只用第一个 A 记录，多副本接不到 ADS。STRICT_DNS 把每个 IP 当成员，IP 消失就 drain。共用服务名时 endpoint 只写一条。">xDS 是一条粘滞 gRPC 流。DNS 类型只决定候选池有几台。LOGICAL_DNS 只用第一个 A 记录，多副本接不到 ADS。STRICT_DNS 把每个 IP 当成员，IP 消失就 drain。共用服务名时 endpoint 只写一条。</p>
+          </article>
+          <article class="choice">
+            <div class="pair">
+              <span class="took" data-en="Chose per-process LinearCache" data-zh="选每进程 LinearCache">选每进程 LinearCache</span>
+              <span class="skip" data-en="Not a shared snapshot in Redis" data-zh="不把 snapshot 放到 Redis">不把 snapshot 放到 Redis</span>
+            </div>
+            <p data-en="Delta versions, watches, and nonces are stream-local. Copying LinearCache across processes corrupts ADS. A plane pushes only to Envoys it owns; a reconnect rebuilds from MySQL." data-zh="Delta 的版本号、watch、nonce 都是流本地的，跨进程复制会弄乱 ADS。每台 plane 只推自己身上的 Envoy；重连从 MySQL 重建。">Delta 的版本号、watch、nonce 都是流本地的，跨进程复制会弄乱 ADS。每台 plane 只推自己身上的 Envoy；重连从 MySQL 重建。</p>
+          </article>
+          <article class="choice">
+            <div class="pair">
+              <span class="took" data-en="Chose leaderless writers" data-zh="选无主写入">选无主写入</span>
+              <span class="skip" data-en="Not Raft, not a write VIP" data-zh="不选主，不先上写 VIP">不选主，不先上写 VIP</span>
+            </div>
+            <p data-en="Admin QPS is low. Whoever receives the HTTP write commits MySQL, then notifies. Optimistic 409 is enough. Electing a leader adds a failure domain without making xDS more correct." data-zh="管理写入 QPS 低。谁接到 HTTP 谁写库再通知。乐观锁 409 够用。选主增加故障面，并不能让 xDS 更正确。">管理写入 QPS 低。谁接到 HTTP 谁写库再通知。乐观锁 409 够用。选主增加故障面，并不能让 xDS 更正确。</p>
+          </article>
+          <article class="choice">
+            <div class="pair">
+              <span class="took" data-en="Chose L1 token bucket" data-zh="选进程内 L1 令牌桶">选进程内 L1 令牌桶</span>
+              <span class="skip" data-en="Not Redis as the rate-limit judge" data-zh="判定不回源 Redis">判定不回源 Redis</span>
+            </div>
+            <p data-en="Default RLS is an in-process ledger (fail-open). N replicas ≈ N × R. Redis is for notify, node registry, and non-default algorithms—not a hidden global 1000/s. Envoy still owns the 429." data-zh="默认 RLS 是进程内账本（fail-open）。N 台副本稳态约 N × R。Redis 管通知、节点登记和非默认算法，不是暗藏的全局 1000/s。429 仍由 Envoy 返回。">默认 RLS 是进程内账本（fail-open）。N 台副本稳态约 N × R。Redis 管通知、节点登记和非默认算法，不是暗藏的全局 1000/s。429 仍由 Envoy 返回。</p>
+          </article>
+        </div>
+        <p class="gantt-note"><a href="https://github.com/chunhui2001/xds-envoy-plane/blob/main/docs/%E6%8E%A7%E5%88%B6%E9%9D%A2%E5%88%86%E5%B8%83%E5%BC%8F%E9%83%A8%E7%BD%B2-%E6%8A%80%E6%9C%AF%E9%80%89%E5%9E%8B.md" data-en="Design note: why STRICT_DNS, why Redis not etcd →" data-zh="设计笔记：为什么 STRICT_DNS、为什么通知走 Redis 而不是 etcd →">设计笔记：为什么 STRICT_DNS、为什么通知走 Redis 而不是 etcd →</a></p>
+      </div>
+    </section>
+
+    <section id="stack">
+      <div class="wrap">
+        <h2 data-en="Tech stack" data-zh="技术栈">技术栈</h2>
+        <p class="sec-lead" data-en="Boring on purpose. The control plane is Go on go-control-plane; the data plane stays Envoy." data-zh="刻意用常见组件。控制面是 Go + go-control-plane，数据面仍是 Envoy。">刻意用常见组件。控制面是 Go + go-control-plane，数据面仍是 Envoy。</p>
+        <dl class="stack">
+          <dt data-en="Language" data-zh="语言">语言</dt>
+          <dd><div class="chips"><span class="chip">Go 1.26</span></div></dd>
+          <dt>xDS</dt>
+          <dd><div class="chips"><span class="chip">envoyproxy/go-control-plane</span><span class="chip">Delta ADS</span><span class="chip">gRPC</span><span class="chip">Protobuf</span></div></dd>
+          <dt>HTTP / UI</dt>
+          <dd><div class="chips"><span class="chip">Gin</span><span class="chip">Jet</span><span class="chip">Bootstrap 5</span><span class="chip">Tailwind</span><span class="chip">Kong CLI</span></div></dd>
+          <dt data-en="Store" data-zh="存储">存储</dt>
+          <dd><div class="chips"><span class="chip">MySQL</span><span class="chip">YAML bootstrap</span><span class="chip">Ristretto</span></div></dd>
+          <dt data-en="Notify" data-zh="通知">通知</dt>
+          <dd><div class="chips"><span class="chip">Redis 7 Stream</span><span class="chip">go-redis</span></div></dd>
+          <dt data-en="Logs" data-zh="日志">日志</dt>
+          <dd><div class="chips"><span class="chip">zerolog</span><span class="chip">ClickHouse ALS</span><span class="chip">lumberjack</span></div></dd>
+          <dt data-en="Data plane" data-zh="数据面">数据面</dt>
+          <dd><div class="chips"><span class="chip">Envoy Proxy</span><span class="chip">ext_authz</span><span class="chip">RLS</span><span class="chip">ALS</span><span class="chip">ext_proc</span></div></dd>
+          <dt data-en="Pack" data-zh="打包">打包</dt>
+          <dd><div class="chips"><span class="chip">Docker Compose</span><span class="chip">Make</span><span class="chip">Apache-2.0</span></div></dd>
+        </dl>
+      </div>
+    </section>
+
+    <section id="compare">
+      <div class="wrap">
+        <h2 data-en="Compared with" data-zh="和谁比、为什么不是它们">和谁比、为什么不是它们</h2>
+        <p class="sec-lead" data-en="These are neighbors, not losers. Pick the product whose config model you already run. This repo is Envoy xDS without a mesh, without Gateway API CRDs, and without pretending to be an AI gateway." data-zh="这些是邻居，不是反派。选你已经在用的配置模型。本仓是 Envoy xDS：不是服务网格，不是 Gateway API 控制器，也不假装自己是 AI 网关。">这些是邻居，不是反派。选你已经在用的配置模型。本仓是 Envoy xDS：不是服务网格，不是 Gateway API 控制器，也不假装自己是 AI 网关。</p>
+        <div class="compare-wrap">
+          <table class="compare">
+            <thead>
+              <tr>
+                <th data-en="Axis" data-zh="维度">维度</th>
+                <th class="pick">xds-envoy-plane</th>
+                <th>Envoy Gateway</th>
+                <th>Istio</th>
+                <th>Envoy AI Gateway</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th data-en="Job" data-zh="干什么">干什么</th>
+                <td class="pick" data-en="Programmable Envoy control plane + sidecars" data-zh="可编程 Envoy 控制面 + sidecar">可编程 Envoy 控制面 + sidecar</td>
+                <td data-en="K8s Gateway API controller" data-zh="K8s Gateway API 控制器">K8s Gateway API 控制器</td>
+                <td data-en="Service mesh" data-zh="服务网格">服务网格</td>
+                <td data-en="GenAI layer on Envoy Gateway" data-zh="挂在 Envoy Gateway 上的 GenAI 层">挂在 Envoy Gateway 上的 GenAI 层</td>
+              </tr>
+              <tr>
+                <th data-en="Config" data-zh="配置">配置</th>
+                <td class="pick" data-en="REST + MySQL, listener / route / cluster" data-zh="REST + MySQL，listener / route / cluster">REST + MySQL，listener / route / cluster</td>
+                <td>Gateway / HTTPRoute CRDs</td>
+                <td data-en="Istio API / CRDs" data-zh="Istio API / CRD">Istio API / CRD</td>
+                <td>AIGatewayRoute · QuotaPolicy</td>
+              </tr>
+              <tr>
+                <th data-en="Data plane" data-zh="数据面">数据面</th>
+                <td class="pick" data-en="Envoy you already run" data-zh="你已经在跑的 Envoy">你已经在跑的 Envoy</td>
+                <td>Envoy</td>
+                <td data-en="Envoy sidecar" data-zh="Envoy sidecar">Envoy sidecar</td>
+                <td>Envoy + AIGW ext_proc</td>
+              </tr>
+              <tr>
+                <th data-en="Tenancy" data-zh="多租户">多租户</th>
+                <td class="pick" data-en="tenantID in API, tables, and xDS" data-zh="tenantID 贯穿 API、表和 xDS">tenantID 贯穿 API、表和 xDS</td>
+                <td data-en="Namespaces / Gateway" data-zh="Namespace / Gateway">Namespace / Gateway</td>
+                <td>Namespace</td>
+                <td data-en="Via the Gateway" data-zh="跟 Gateway 走">跟 Gateway 走</td>
+              </tr>
+              <tr>
+                <th data-en="Limits" data-zh="限流">限流</th>
+                <td class="pick" data-en="Seven RLS algorithms, L1 default" data-zh="七种 RLS 算法，默认 L1">七种 RLS 算法，默认 L1</td>
+                <td data-en="BackendTrafficPolicy / global RLS" data-zh="BackendTrafficPolicy / 全局 RLS">BackendTrafficPolicy / 全局 RLS</td>
+                <td>EnvoyFilter / local rate limit</td>
+                <td data-en="Token QuotaPolicy" data-zh="token QuotaPolicy">token QuotaPolicy</td>
+              </tr>
+              <tr>
+                <th data-en="Pick it when" data-zh="什么时候选">什么时候选</th>
+                <td class="pick" data-en="Multi-protocol Envoy gateway, no mesh, no CRDs" data-zh="多协议 Envoy 网关，不上网格、不上 CRD">多协议 Envoy 网关，不上网格、不上 CRD</td>
+                <td data-en="You already standardized on Gateway API" data-zh="已经用 Gateway API 作为入口标准">已经用 Gateway API 作为入口标准</td>
+                <td data-en="You need mTLS, identity, and east-west" data-zh="需要网格身份、mTLS、东西向流量">需要网格身份、mTLS、东西向流量</td>
+                <td data-en="LLM-only, 16 vendors, MCP" data-zh="只做 LLM、要 16 厂商翻译和 MCP">只做 LLM、要 16 厂商翻译和 MCP</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="gantt-note" data-en="Kong / APISIX are capable gateways with their own data planes. If the proxy is not Envoy, this repo is the wrong layer. Combine, don’t clone: an AIGW ext_proc binary can sit beside Envoy while this plane still owns xDS." data-zh="Kong / APISIX 是完整网关，但数据面不是 Envoy——代理若不是 Envoy，本仓就不是那一层。组合，不要复刻：AIGW ext_proc 可以旁路跑在 Envoy 旁边，xDS 仍由本仓下发。">Kong / APISIX 是完整网关，但数据面不是 Envoy——代理若不是 Envoy，本仓就不是那一层。组合，不要复刻：AIGW ext_proc 可以旁路跑在 Envoy 旁边，xDS 仍由本仓下发。</p>
       </div>
     </section>
 
