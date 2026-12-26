@@ -277,6 +277,174 @@
     }
     ul.nogoals { margin: 0; padding: 0; }
 
+    .gantt-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 22px;
+      margin: 0 0 22px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .gantt-legend i {
+      display: inline-block;
+      width: 18px;
+      height: 8px;
+      border-radius: 99px;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    .gantt-legend .sw-shipped { background: var(--ok); }
+    .gantt-legend .sw-now { background: var(--brass); }
+    .gantt-legend .sw-next { background: var(--moss); }
+    .gantt-legend .sw-later { background: var(--later); }
+    .gantt-legend .sw-defer {
+      background: repeating-linear-gradient(-45deg, transparent, transparent 3px, var(--danger) 3px, var(--danger) 4px);
+      border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
+    }
+    .gantt-legend .sw-today {
+      width: 2px;
+      height: 14px;
+      border-radius: 0;
+      background: var(--brass);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--brass) 25%, transparent);
+    }
+
+    .gantt-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--bg-2);
+    }
+    .gantt {
+      min-width: 760px;
+      --label: 188px;
+    }
+    .gantt-axis, .gantt-row {
+      display: grid;
+      grid-template-columns: var(--label) 1fr;
+      align-items: stretch;
+    }
+    .gantt-axis {
+      border-bottom: 1px solid var(--line);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .gantt-axis .gantt-label {
+      padding: 12px 14px;
+      border-right: 1px solid var(--line);
+    }
+    .gantt-ticks {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      position: relative;
+    }
+    .gantt-ticks span {
+      padding: 12px 8px;
+      border-left: 1px solid var(--line);
+    }
+    .gantt-ticks span:first-child { border-left: 0; }
+    .gantt-row { border-top: 1px solid var(--line); }
+    .gantt-row:first-of-type { border-top: 0; }
+    .gantt-label {
+      padding: 14px 14px 12px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+    .gantt-label strong {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .gantt-label em {
+      font-style: normal;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .gantt-track {
+      position: relative;
+      min-height: 52px;
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          transparent 0,
+          transparent calc(100% / 7 - 1px),
+          var(--line) calc(100% / 7 - 1px),
+          var(--line) calc(100% / 7)
+        );
+    }
+    .gantt-bar {
+      position: absolute;
+      top: 14px;
+      height: 24px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 36px;
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 8%, transparent);
+    }
+    .gantt-bar.shipped { background: color-mix(in srgb, var(--ok) 78%, #0e1210); color: #eef6ea; }
+    .gantt-bar.now { background: var(--brass); color: #1a140c; font-weight: 600; }
+    .gantt-bar.next { background: color-mix(in srgb, var(--moss) 75%, #0e1210); color: #e7f0ea; }
+    .gantt-bar.later { background: color-mix(in srgb, var(--later) 70%, #0e1210); color: #e4e9ee; }
+    .gantt-bar.defer {
+      color: #f0dcd8;
+      background: repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--danger) 42%, #0e1210),
+        color-mix(in srgb, var(--danger) 42%, #0e1210) 5px,
+        color-mix(in srgb, var(--danger) 22%, #0e1210) 5px,
+        color-mix(in srgb, var(--danger) 22%, #0e1210) 10px
+      );
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 50%, transparent);
+    }
+    .gantt-ticks > .gantt-today {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .gantt-today {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--brass);
+      z-index: 3;
+      pointer-events: none;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--brass) 22%, transparent);
+    }
+    .gantt-today span {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      left: auto;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brass);
+      background: var(--bg-2);
+      padding: 1px 6px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .gantt-track .gantt-today span { display: none; }
+    .gantt-note {
+      margin: 12px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
     footer {
       padding: 36px 0 56px;
       color: var(--muted);
@@ -290,6 +458,8 @@
       .arch, .horizon, .meta-row, .nogoals { grid-template-columns: 1fr; }
       nav.links .desk { display: none; }
       h1 { max-width: none; }
+      .gantt { --label: 132px; min-width: 640px; }
+      .gantt-bar { font-size: 10px; padding: 0 6px; }
     }
   </style>
 </head>
@@ -299,6 +469,7 @@
       <a class="brand" href="#top"><b>xds</b>-envoy-plane</a>
       <nav class="links">
         <a class="desk" href="#architecture" data-en="Architecture" data-zh="架构">架构</a>
+        <a class="desk" href="#gantt" data-en="Gantt" data-zh="甘特图">甘特图</a>
         <a class="desk" href="#roadmap" data-en="Roadmap" data-zh="路线图">路线图</a>
         <a class="desk" href="#nongoals" data-en="Non-goals" data-zh="非目标">非目标</a>
         <a href="https://github.com/chunhui2001/xds-envoy-plane">GitHub</a>
@@ -319,6 +490,7 @@
         <div class="cta">
           <a class="btn primary" href="https://github.com/chunhui2001/xds-envoy-plane" data-en="View the repository" data-zh="打开仓库">打开仓库</a>
           <a class="btn" href="https://github.com/chunhui2001/xds-envoy-plane/blob/main/README.md" data-en="Read the README" data-zh="阅读 README">阅读 README</a>
+          <a class="btn" href="#gantt" data-en="Jump to gantt" data-zh="看甘特图">看甘特图</a>
           <a class="btn" href="#roadmap" data-en="Jump to roadmap" data-zh="看路线图">看路线图</a>
         </div>
         <dl class="meta-row">
@@ -381,10 +553,114 @@ HCM:  Authz → RLS → ExtRewrite → router
       </div>
     </section>
 
+    <section id="gantt">
+      <div class="wrap">
+        <h2 data-en="Gantt" data-zh="甘特图">甘特图</h2>
+        <p class="sec-lead" data-en="Quarters from 2026 Q2 through 2027 Q4. Shipped bars are history; the brass line is today. Later dates are intent, not a contract." data-zh="横轴是 2026 Q2 到 2027 Q4。实心已交付，铜线是今天。未完成条是方向，不是合同日期。">横轴是 2026 Q2 到 2027 Q4。实心已交付，铜线是今天。未完成条是方向，不是合同日期。</p>
+        <div class="gantt-legend">
+          <span><i class="sw-shipped"></i><span data-en="Shipped" data-zh="已交付">已交付</span></span>
+          <span><i class="sw-now"></i><span data-en="Now" data-zh="当前">当前</span></span>
+          <span><i class="sw-next"></i><span data-en="Next" data-zh="下一步">下一步</span></span>
+          <span><i class="sw-later"></i><span data-en="Later" data-zh="之后">之后</span></span>
+          <span><i class="sw-defer"></i><span data-en="Deferred" data-zh="暂缓">暂缓</span></span>
+          <span><i class="sw-today"></i><span data-en="Today" data-zh="今天">今天</span></span>
+        </div>
+        <div class="gantt-scroll">
+          <div class="gantt" id="gantt-chart">
+            <div class="gantt-axis">
+              <div class="gantt-label" data-en="Horizon" data-zh="地平线">地平线</div>
+              <div class="gantt-ticks" id="gantt-ticks" aria-hidden="true">
+                <span>2026 Q2</span>
+                <span>Q3</span>
+                <span>Q4</span>
+                <span>2027 Q1</span>
+                <span>Q2</span>
+                <span>Q3</span>
+                <span>Q4</span>
+                <div class="gantt-today" id="gantt-today"><span data-en="Today" data-zh="今天">今天</span></div>
+              </div>
+            </div>
+            <div class="gantt-body">
+              <div class="gantt-row">
+                <div class="gantt-label">
+                  <strong data-en="H0 · Core" data-zh="H0 · 核心">H0 · 核心</strong>
+                  <em data-en="Shipped" data-zh="已交付">已交付</em>
+                </div>
+                <div class="gantt-track">
+                  <div class="gantt-bar shipped" data-start="2026-04-01" data-end="2026-12-26"><span data-en="Delta ADS · sidecars · RLS" data-zh="Delta ADS · sidecar · 限流">Delta ADS · sidecar · 限流</span></div>
+                </div>
+              </div>
+
+              <div class="gantt-row">
+                <div class="gantt-label">
+                  <strong data-en="H1 · Distributed" data-zh="H1 · 多副本">H1 · 多副本</strong>
+                  <em>I0–I15</em>
+                </div>
+                <div class="gantt-track">
+                  <div class="gantt-bar shipped" data-start="2026-12-01" data-end="2026-12-26" title="I0–I15 · 2026-12"><span>HA</span></div>
+                </div>
+              </div>
+
+              <div class="gantt-row">
+                <div class="gantt-label">
+                  <strong data-en="H2 · Open source" data-zh="H2 · 开源包装">H2 · 开源包装</strong>
+                  <em data-en="Now" data-zh="当前">当前</em>
+                </div>
+                <div class="gantt-track">
+                  <div class="gantt-bar now" data-start="2026-12-26" data-end="2027-02-28" title="README · CI · quickstart"><span>OSS</span></div>
+                </div>
+              </div>
+
+              <div class="gantt-row">
+                <div class="gantt-label">
+                  <strong data-en="H3 · Generic gateway" data-zh="H3 · 通用网关">H3 · 通用网关</strong>
+                  <em data-en="Next" data-zh="下一步">下一步</em>
+                </div>
+                <div class="gantt-track">
+                  <div class="gantt-bar next" data-start="2027-01-15" data-end="2027-05-15"><span data-en="Metering · profiles · credentials" data-zh="计量 · 画像 · 上游凭证">计量 · 画像 · 上游凭证</span></div>
+                </div>
+              </div>
+
+              <div class="gantt-row">
+                <div class="gantt-label">
+                  <strong data-en="H4 · Thin LLM" data-zh="H4 · 薄 LLM 画像">H4 · 薄 LLM 画像</strong>
+                  <em data-en="Later" data-zh="之后">之后</em>
+                </div>
+                <div class="gantt-track">
+                  <div class="gantt-bar later" data-start="2027-04-15" data-end="2027-08-15"><span data-en="Passthrough · tokens" data-zh="透传 · 抽 token">透传 · 抽 token</span></div>
+                </div>
+              </div>
+
+              <div class="gantt-row">
+                <div class="gantt-label">
+                  <strong data-en="I16 · L4 VIP" data-zh="I16 · L4 VIP">I16 · L4 VIP</strong>
+                  <em data-en="Deferred" data-zh="暂缓">暂缓</em>
+                </div>
+                <div class="gantt-track">
+                  <div class="gantt-bar defer" data-start="2027-07-01" data-end="2027-09-30"><span>I16</span></div>
+                </div>
+              </div>
+
+              <div class="gantt-row">
+                <div class="gantt-label">
+                  <strong data-en="I17 · Scale" data-zh="I17 · 规模化">I17 · 规模化</strong>
+                  <em data-en="Deferred" data-zh="暂缓">暂缓</em>
+                </div>
+                <div class="gantt-track">
+                  <div class="gantt-bar defer" data-start="2027-07-01" data-end="2027-10-31"><span data-en="YAML→MySQL · shard · etcd" data-zh="YAML 迁库 · 分片 · etcd">YAML 迁库 · 分片 · etcd</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="gantt-note" data-en="H1 is a two-day wave in December 2026; the bar is widened to the month so it stays visible. I16 / I17 have no start commitment." data-zh="H1 实际是 2026 年 12 月的两天迭代，条带按整月加宽才看得见。I16 / I17 没有开工承诺。">H1 实际是 2026 年 12 月的两天迭代，条带按整月加宽才看得见。I16 / I17 没有开工承诺。</p>
+      </div>
+    </section>
+
     <section id="roadmap">
       <div class="wrap">
         <h2 data-en="Roadmap" data-zh="开发路线图">开发路线图</h2>
-        <p class="sec-lead" data-en="Horizons, not a Gantt chart. Shipped items match the distributed-plane iteration log. What follows is product direction for a generic gateway — AI is one later profile." data-zh="按地平线排，不是甘特图。已交付项对齐控制面多副本迭代记录。后面是通用网关的产品方向——AI 只是更靠后的一种画像。">按地平线排，不是甘特图。已交付项对齐控制面多副本迭代记录。后面是通用网关的产品方向——AI 只是更靠后的一种画像。</p>
+        <p class="sec-lead" data-en="Same work as the gantt, written as horizons. Shipped items match the distributed-plane iteration log. AI is one later profile, not the product." data-zh="和甘特图是同一份工作，按地平线展开。已交付项对齐控制面多副本迭代记录。AI 只是更靠后的一种画像，不是产品名。">和甘特图是同一份工作，按地平线展开。已交付项对齐控制面多副本迭代记录。AI 只是更靠后的一种画像，不是产品名。</p>
 
         <article class="horizon">
           <div class="h-side">
@@ -545,6 +821,34 @@ HCM:  Authz → RLS → ExtRewrite → router
       apply(initial);
       btnZh.addEventListener("click", function () { apply("zh"); });
       btnEn.addEventListener("click", function () { apply("en"); });
+
+      var origin = Date.UTC(2026, 3, 1);
+      var horizon = Date.UTC(2028, 0, 1);
+      var span = horizon - origin;
+
+      function pct(iso) {
+        var t = Date.parse(iso + "T00:00:00Z");
+        return Math.min(100, Math.max(0, ((t - origin) / span) * 100));
+      }
+
+      document.querySelectorAll(".gantt-bar[data-start][data-end]").forEach(function (bar) {
+        var a = pct(bar.getAttribute("data-start"));
+        var b = pct(bar.getAttribute("data-end"));
+        bar.style.left = a + "%";
+        bar.style.width = Math.max(b - a, 0) + "%";
+      });
+
+      var todayPct = Math.min(100, Math.max(0, ((Date.now() - origin) / span) * 100));
+      var todayEl = document.getElementById("gantt-today");
+      if (todayEl) todayEl.style.left = todayPct + "%";
+
+      document.querySelectorAll(".gantt-track").forEach(function (track) {
+        var line = document.createElement("div");
+        line.className = "gantt-today";
+        line.style.left = todayPct + "%";
+        line.setAttribute("aria-hidden", "true");
+        track.appendChild(line);
+      });
     })();
   </script>
 </body>
