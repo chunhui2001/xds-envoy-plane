@@ -205,7 +205,7 @@ docs/           设计文档 + GitHub Pages 路线图
 
 | 文档 | 内容 |
 | --- | --- |
-| [路线图落地页](https://chunhui2001.github.io/xds-envoy-plane/) | 对外站点 |
+| [落地页](https://chunhui2001.github.io/xds-envoy-plane/) | 功能、技术栈、竞品对比、架构取舍、甘特图 |
 | [控制面分布式部署.md](docs/控制面分布式部署.md) | 多副本方案 |
 | [控制面分布式部署-技术选型.md](docs/控制面分布式部署-技术选型.md) | STRICT_DNS / Redis vs etcd |
 | [限流方案.md](docs/限流方案.md) | RLS 算法与 descriptor |
