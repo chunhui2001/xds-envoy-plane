@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>xds-envoy-plane</title>
-  <meta name="description" content="Multi-tenant Envoy Delta ADS control plane: features, stack, trade-offs, and roadmap.">
+  <meta name="description" content="Standalone Envoy xDS control plane. No Kubernetes or Istio required — a lighter path to operate the Envoy you already run.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -116,7 +116,7 @@
       line-height: 1.08;
       letter-spacing: -0.02em;
       margin: 0 0 22px;
-      max-width: 18ch;
+      max-width: 20ch;
     }
     .lede {
       max-width: 62ch;
@@ -600,18 +600,17 @@
   <main id="top">
     <div class="hero">
       <div class="wrap">
-        <p class="kicker" data-en="Open source · Envoy control plane" data-zh="开源 · Envoy 控制面">开源 · Envoy 控制面</p>
-        <h1 data-en="A programmable gateway you can run, not a mesh you have to adopt." data-zh="能自己跑起来的可编程网关，而不是必须上的服务网格。">能自己跑起来的可编程网关，而不是必须上的服务网格。</h1>
-        <p class="lede" data-en="xds-envoy-plane is a multi-tenant Delta ADS control plane. It compiles listeners, routes, and clusters into Envoy xDS, and splits authz, rate limit, access logs, and mutation into sidecars. The product is a generic gateway — JSON-RPC, REST, gRPC, and later LLM are profiles, not three repos." data-zh="xds-envoy-plane 是多租户 Delta ADS 控制面：把 listener / route / cluster 编译成 Envoy xDS，并把鉴权、限流、访问日志、改写拆成 sidecar。产品是通用网关——JSON-RPC、REST、gRPC 以及后续的 LLM 都是画像，不是三套仓库。">xds-envoy-plane 是多租户 Delta ADS 控制面：把 listener / route / cluster 编译成 Envoy xDS，并把鉴权、限流、访问日志、改写拆成 sidecar。产品是通用网关——JSON-RPC、REST、gRPC 以及后续的 LLM 都是画像，不是三套仓库。</p>
+        <p class="kicker" data-en="Open source · standalone · no Kubernetes · no Istio" data-zh="开源 · 独立部署 · 无需 Kubernetes · 无需 Istio">开源 · 独立部署 · 无需 Kubernetes · 无需 Istio</p>
+        <h1 data-en="Run Envoy as a gateway — without Kubernetes or Istio." data-zh="以独立控制面驾驭 Envoy，无需 Kubernetes 与 Istio。">以独立控制面驾驭 Envoy，无需 Kubernetes 与 Istio。</h1>
+        <p class="lede" data-en="xds-envoy-plane is a standalone control plane for Envoy. It delivers listener, route, and cluster configuration over Delta xDS, and runs authorization, rate limiting, and access logging as independently scalable sidecars. JSON-RPC, REST, gRPC, and later LLM traffic share one plane — not three products." data-zh="xds-envoy-plane 是面向 Envoy 的独立控制面。它通过 Delta xDS 下发 listener、route 与 cluster，并将鉴权、限流与访问日志作为可独立扩缩的 sidecar 交付。同一套控制面可承载 JSON-RPC、REST、gRPC 及后续的 LLM 流量，无需拆成多套产品。">xds-envoy-plane 是面向 Envoy 的独立控制面。它通过 Delta xDS 下发 listener、route 与 cluster，并将鉴权、限流与访问日志作为可独立扩缩的 sidecar 交付。同一套控制面可承载 JSON-RPC、REST、gRPC 及后续的 LLM 流量，无需拆成多套产品。</p>
         <aside class="thesis">
-          <p class="thesis-label" data-en="When to shortlist" data-zh="什么时候该进候选">什么时候该进候选</p>
-          <p data-en="Ask two questions in the bake-off: is the data plane Envoy, and is MySQL an acceptable source of truth? If both are yes, this control plane belongs on the shortlist — you should not have to adopt a mesh or Gateway API CRDs just to push xDS." data-zh="选型时只问两件事：数据面是不是 Envoy，配置能不能放 MySQL。两个都是，本仓就该进候选——不必为了下发 xDS 再上一套网格或 Gateway API。">选型时只问两件事：数据面是不是 Envoy，配置能不能放 MySQL。两个都是，本仓就该进候选——不必为了下发 xDS 再上一套网格或 Gateway API。</p>
+          <p class="thesis-label" data-en="The case for evaluation" data-zh="架构主张">架构主张</p>
+          <p data-en="Kubernetes and Istio are not prerequisites. Configuration is stored in MySQL, change notification runs on Redis, and the data plane remains the Envoy you already operate. For teams that need a programmable gateway without the operational weight of a mesh, this is the lighter, more deployable architecture." data-zh="本项目不以 Kubernetes 或 Istio 为运行前提。配置持久化于 MySQL，变更通知基于 Redis，数据面沿用现有 Envoy。若团队需要可编程网关，又不希望为此承担网格或容器平台的运维成本，这是一条更轻量、更易落地的架构路径。">本项目不以 Kubernetes 或 Istio 为运行前提。配置持久化于 MySQL，变更通知基于 Redis，数据面沿用现有 Envoy。若团队需要可编程网关，又不希望为此承担网格或容器平台的运维成本，这是一条更轻量、更易落地的架构路径。</p>
         </aside>
         <div class="cta">
-          <a class="btn primary" href="https://github.com/chunhui2001/xds-envoy-plane" data-en="View the repository" data-zh="打开仓库">打开仓库</a>
-          <a class="btn" href="https://github.com/chunhui2001/xds-envoy-plane/blob/main/README.md" data-en="Read the README" data-zh="阅读 README">阅读 README</a>
-          <a class="btn" href="#gantt" data-en="Jump to gantt" data-zh="看甘特图">看甘特图</a>
-          <a class="btn" href="#roadmap" data-en="Jump to roadmap" data-zh="看路线图">看路线图</a>
+          <a class="btn primary" href="https://github.com/chunhui2001/xds-envoy-plane" data-en="View on GitHub" data-zh="访问 GitHub">访问 GitHub</a>
+          <a class="btn" href="https://github.com/chunhui2001/xds-envoy-plane/blob/main/README.md" data-en="Read the docs" data-zh="阅读文档">阅读文档</a>
+          <a class="btn" href="#roadmap" data-en="See the roadmap" data-zh="查看路线图">查看路线图</a>
         </div>
         <dl class="meta-row">
           <div>
@@ -793,8 +792,8 @@ HCM:  Authz → RLS → ExtRewrite → router
 
     <section id="compare">
       <div class="wrap">
-        <h2 data-en="Compared with" data-zh="和谁比、为什么不是它们">和谁比、为什么不是它们</h2>
-        <p class="sec-lead" data-en="These are neighbors, not losers. Pick the product whose config model you already run. This repo is Envoy xDS without a mesh, without Gateway API CRDs, and without pretending to be an AI gateway." data-zh="这些是邻居，不是反派。选你已经在用的配置模型。本仓是 Envoy xDS：不是服务网格，不是 Gateway API 控制器，也不假装自己是 AI 网关。">这些是邻居，不是反派。选你已经在用的配置模型。本仓是 Envoy xDS：不是服务网格，不是 Gateway API 控制器，也不假装自己是 AI 网关。</p>
+        <h2 data-en="How to choose" data-zh="如何选择">如何选择</h2>
+        <p class="sec-lead" data-en="Istio, Envoy Gateway, and Envoy AI Gateway serve well-defined platforms. If you have not standardized on a mesh or Gateway API, and Envoy is already your proxy, xds-envoy-plane provides the control plane as a standalone process — so delivering configuration does not require operating another platform." data-zh="Istio、Envoy Gateway 与 Envoy AI Gateway 各有明确的平台场景。若团队尚未以网格或 Gateway API 为标准，且已将 Envoy 作为代理，xds-envoy-plane 以独立进程提供控制面，避免为下发配置而承担另一套平台的运维成本。">Istio、Envoy Gateway 与 Envoy AI Gateway 各有明确的平台场景。若团队尚未以网格或 Gateway API 为标准，且已将 Envoy 作为代理，xds-envoy-plane 以独立进程提供控制面，避免为下发配置而承担另一套平台的运维成本。</p>
         <div class="compare-wrap">
           <table class="compare">
             <thead>
