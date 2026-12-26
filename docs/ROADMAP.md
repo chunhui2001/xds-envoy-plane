@@ -29,6 +29,27 @@ JSON-RPC, REST, gRPC, and LLM traffic are **listener profiles** on one plane. AI
 
 A separate business control plane (suggested name `cloud-api-cp`) can own tenant lifecycle, plans, and invoices, and call this repo as an execution API.
 
+The public site draws the same schedule as a [gantt](https://chunhui2001.github.io/xds-envoy-plane/#gantt). Dates after “now” are intent, not a contract. H1 is drawn as December 2026 so a two-day wave stays visible.
+
+```mermaid
+gantt
+    title xds-envoy-plane
+    dateFormat YYYY-MM-DD
+    axisFormat %Y-%m
+    section Shipped
+    H0 Core control plane           :done,    h0, 2026-04-01, 2026-12-26
+    H1 Distributed plane I0-I15     :done,    h1, 2026-12-01, 2026-12-26
+    section Now
+    H2 Open-source packaging        :active,  h2, 2026-12-26, 2027-02-28
+    section Next
+    H3 Generic intelligent gateway  :h3, 2027-01-15, 2027-05-15
+    section Later
+    H4 Thin LLM profile             :h4, 2027-04-15, 2027-08-15
+    section Deferred
+    I16 L4 VIP                      :h16, 2027-07-01, 2027-09-30
+    I17 YAML, shard, etcd           :h17, 2027-07-01, 2027-10-31
+```
+
 ---
 
 ## Horizon 0 — Control plane core · Shipped
