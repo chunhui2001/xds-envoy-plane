@@ -122,7 +122,29 @@
       max-width: 62ch;
       color: var(--muted);
       font-size: 18px;
+      margin: 0 0 22px;
+    }
+    .thesis {
+      max-width: 64ch;
       margin: 0 0 32px;
+      padding: 16px 20px 16px 22px;
+      border-left: 3px solid var(--brass);
+      background: color-mix(in srgb, var(--brass-dim) 16%, var(--paper));
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+    .thesis-label {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--brass);
+      margin: 0 0 8px;
+    }
+    .thesis p {
+      margin: 0;
+      font-size: 17.5px;
+      color: var(--fg);
+      line-height: 1.55;
     }
     .cta { display: flex; flex-wrap: wrap; gap: 12px; }
     .btn {
@@ -581,6 +603,10 @@
         <p class="kicker" data-en="Open source · Envoy control plane" data-zh="开源 · Envoy 控制面">开源 · Envoy 控制面</p>
         <h1 data-en="A programmable gateway you can run, not a mesh you have to adopt." data-zh="能自己跑起来的可编程网关，而不是必须上的服务网格。">能自己跑起来的可编程网关，而不是必须上的服务网格。</h1>
         <p class="lede" data-en="xds-envoy-plane is a multi-tenant Delta ADS control plane. It compiles listeners, routes, and clusters into Envoy xDS, and splits authz, rate limit, access logs, and mutation into sidecars. The product is a generic gateway — JSON-RPC, REST, gRPC, and later LLM are profiles, not three repos." data-zh="xds-envoy-plane 是多租户 Delta ADS 控制面：把 listener / route / cluster 编译成 Envoy xDS，并把鉴权、限流、访问日志、改写拆成 sidecar。产品是通用网关——JSON-RPC、REST、gRPC 以及后续的 LLM 都是画像，不是三套仓库。">xds-envoy-plane 是多租户 Delta ADS 控制面：把 listener / route / cluster 编译成 Envoy xDS，并把鉴权、限流、访问日志、改写拆成 sidecar。产品是通用网关——JSON-RPC、REST、gRPC 以及后续的 LLM 都是画像，不是三套仓库。</p>
+        <aside class="thesis">
+          <p class="thesis-label" data-en="When to shortlist" data-zh="什么时候该进候选">什么时候该进候选</p>
+          <p data-en="Ask two questions in the bake-off: is the data plane Envoy, and is MySQL an acceptable source of truth? If both are yes, this control plane belongs on the shortlist — you should not have to adopt a mesh or Gateway API CRDs just to push xDS." data-zh="选型时只问两件事：数据面是不是 Envoy，配置能不能放 MySQL。两个都是，本仓就该进候选——不必为了下发 xDS 再上一套网格或 Gateway API。">选型时只问两件事：数据面是不是 Envoy，配置能不能放 MySQL。两个都是，本仓就该进候选——不必为了下发 xDS 再上一套网格或 Gateway API。</p>
+        </aside>
         <div class="cta">
           <a class="btn primary" href="https://github.com/chunhui2001/xds-envoy-plane" data-en="View the repository" data-zh="打开仓库">打开仓库</a>
           <a class="btn" href="https://github.com/chunhui2001/xds-envoy-plane/blob/main/README.md" data-en="Read the README" data-zh="阅读 README">阅读 README</a>
