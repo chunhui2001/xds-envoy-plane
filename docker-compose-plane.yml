@@ -13,21 +13,27 @@ networks:
     external: true
 
 x-plane: &plane
-  image: chunhui2001/debian_13.10:go-1.26.5
+  build:
+    context: .
+    dockerfile: docker/envoy-plane/Dockerfile
+    args:
+      APP_NAME: ${APP_NAME:-xds-envoy-plane}
+      GIT_HASH: ${GIT_HASH:-N/a}
+      COMMITER: ${COMMITER:-N/a}
+      BUILD_TIME: ${BUILD_TIME:-}
+  image: xds-envoy-plane:plane
   restart: always
   extra_hosts:
     - "host.docker.internal:host-gateway"
   working_dir: /app/xds-envoy-plane
   # entrypoint: ["/bin/sh", "-c", "while true; do echo 1 >/dev/null 2>/dev/null; sleep 1; done"]
-  entrypoint: ["make", "serve-plane"]
+  entrypoint: ["/app/xds-envoy-plane/xds-envoy-plane", "-c", "./config/bootstrap-plane.yaml"]
   volumes:
     - ${PWD}/config/bootstrap-plane-docker.yaml:/app/xds-envoy-plane/config/bootstrap-plane.yaml:ro
-    - ${PWD}/Makefile:/app/xds-envoy-plane/Makefile:ro
     - ${PWD}/views:/app/xds-envoy-plane/views:ro
     - ${PWD}/META-INF:/app/xds-envoy-plane/META-INF:ro
     - ${PWD}/logs:/app/xds-envoy-plane/logs:rw
     - ${PWD}/RichMedias:/app/xds-envoy-plane/RichMedias:ro
-    - ${PWD}/dist:/app/xds-envoy-plane/dist:ro
 
 services:
   xds-envoy-plane-a:
@@ -66,3 +72,24 @@ services:
     networks:
       br0:
         ipv4_address: 172.16.197.217
+  xds-envoy-proxy:
+    build:
+      context: .
+      dockerfile: docker/haproxy/Dockerfile
+    image: xds-envoy-plane:haproxy
+    container_name: xds-envoy-proxy
+    hostname: xds-envoy-proxy
+    restart: always
+    user: haproxy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "18360:18360" # plane-a / plane-b HTTP 反向代理
+    depends_on:
+      - xds-envoy-plane-a
+      - xds-envoy-plane-b
+    volumes:
+      - ${PWD}/config/haproxy-plane.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      br0:
+        ipv4_address: 172.16.197.216

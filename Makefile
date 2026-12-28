@@ -4,28 +4,12 @@ ROOT_DIR:=$(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 APP_NAME 	?=xds-envoy-plane
 # zone 		?=UTC
 zone 		?=Asia/Shanghai
-GIT_HASH 	?=$(shell git rev-parse HEAD)
-COMMITER 	?=$(shell git log -1 --pretty=format:'%ae')
+GIT_HASH 	?=$(shell git rev-parse HEAD 2>/dev/null || echo N/a)
+COMMITER 	?=$(shell git log -1 --pretty=format:'%ae' 2>/dev/null || echo N/a)
 TIME 		?=$(shell date +%s)
-BUILD_IMAGE 	?=chunhui2001/debian_13.10:go-1.26.5
+BUILD_TIME 	?=$(TIME)
+export APP_NAME GIT_HASH COMMITER BUILD_TIME
 
-# # 本机: darwin/arm64；容器内: linux/arm64（Linux uname -m 是 aarch64）
-TARGETARCH  ?=$(shell uname -m)
-SERVE_ARCH  := $(TARGETARCH)
-SERVE_OS    := $(shell uname -s | tr '[:upper:]' '[:lower:]')
-LD_FLARGS 	:=-s -w -X xds-envoy-plane/pkg/cli.Name=$(APP_NAME) -X xds-envoy-plane/pkg/cli.Author=$(COMMITER) -X xds-envoy-plane/pkg/cli.Commit=$(GIT_HASH) -X xds-envoy-plane/pkg/cli.Time=$(TIME)
-DIST_NAME 	:=$(APP_NAME)-$(SERVE_OS)-$(TARGETARCH)
-
-echo0:
-	echo $(DIST_NAME)
-# ifeq ($(SERVE_ARCH),aarch64)
-# SERVE_ARCH := arm64
-# endif
-# ifeq ($(SERVE_ARCH),x86_64)
-# SERVE_ARCH := amd64
-# endif
-
-CGO_ENABLED ?=0
 # goproxy.io 在 Docker Desktop 里经常 DNS 超时；Go 对网络错误不会换下一个 proxy（只在 404/410 时才会）。
 # 国内构建把 goproxy.cn 放前面。check-deps.sh 同样优先它。
 GOPROXY 	?=go env -w GO111MODULE=on && go env -w GOPROXY=https://goproxy.cn,https://goproxy.io,direct
@@ -113,43 +97,24 @@ run-plane: fmt
 run-rls: fmt
 	TZ=$(zone) go run -trimpath . -c ./config/bootstrap-rls.yaml
 
-Built2:
-	env GOOS=$(SERVE_OS) GOARCH=$(TARGETARCH) CGO_ENABLED=1 $(GOPROXY) && go build -trimpath -buildvcs -ldflags "$(LD_FLARGS)" -o ./dist/$(DIST_NAME) ./main.go
-
-Build:
-	docker run --platform linux/$(TARGETARCH) --rm -it -v $(PWD):/app:rw --name build_$(APP_NAME) $(BUILD_IMAGE) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 8g
-
-Build0:
-	docker rm -f build_$(APP_NAME) >/dev/null 2>&1 && \
-	docker run --platform linux/$(TARGETARCH) -dit -v $(PWD):/app:rw --entrypoint="top" -P --name build_$(APP_NAME) $(BUILD_IMAGE) >/dev/null 2>&1
-
-Bundle:
-	docker exec -it build_$(APP_NAME) /bin/bash -c 'cd /app && make -f Makefile Built2' -m 16g
-
 ### 通过容器启动（固定 a/b）
 up-plane:
 	docker-compose -f docker-compose-plane-scale.yml down >/dev/null 2>&1
-	docker rm -f xds-envoy-plane xds-envoy-plane-a xds-envoy-plane-b >/dev/null 2>&1
-	docker-compose -f docker-compose-plane.yml up -d
+	docker rm -f xds-envoy-plane xds-envoy-plane-a xds-envoy-plane-b xds-envoy-proxy >/dev/null 2>&1
+	docker-compose -f docker-compose-plane.yml up -d --build
 	docker-compose -f docker-compose-plane.yml logs -f
 
 ### I10：服务名 xds-envoy-plane --scale=2（Docker DNS 多 A 记录）
 up-plane-scale:
 	docker-compose -f docker-compose-plane.yml down >/dev/null 2>&1
-	docker rm -f xds-envoy-plane xds-envoy-plane-a xds-envoy-plane-b >/dev/null 2>&1
-	docker-compose -f docker-compose-plane-scale.yml up -d --scale xds-envoy-plane=2
+	docker rm -f xds-envoy-plane xds-envoy-plane-a xds-envoy-plane-b xds-envoy-proxy >/dev/null 2>&1
+	docker-compose -f docker-compose-plane-scale.yml up -d --build --scale xds-envoy-plane=2
 	docker-compose -f docker-compose-plane-scale.yml logs -f
 
 up-rls:
 	docker rm -f xds-envoy-rls-01 xds-envoy-rls-02 xds-envoy-rls-03 >/dev/null 2>&1
-	docker-compose -f docker-compose-rls.yml up -d
+	docker-compose -f docker-compose-rls.yml up -d --build
 	docker logs -f xds-envoy-rls-01
-
-serve-plane:
-	TZ=$(zone) ./dist/$(DIST_NAME) -c ./config/bootstrap-plane.yaml
-
-serve-rls:
-	TZ=$(zone) ./dist/$(DIST_NAME) -c ./config/bootstrap-rls.yaml
 
 echo:
 	echo $(shell uname -m)

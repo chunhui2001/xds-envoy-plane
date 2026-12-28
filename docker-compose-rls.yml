@@ -11,7 +11,15 @@ networks:
     external: true
 
 x-plane-rls: &plane-rls
-  image: chunhui2001/debian_13.10:go-1.26.5
+  build:
+    context: .
+    dockerfile: docker/envoy-plane/Dockerfile
+    args:
+      APP_NAME: ${APP_NAME:-xds-envoy-plane}
+      GIT_HASH: ${GIT_HASH:-N/a}
+      COMMITER: ${COMMITER:-N/a}
+      BUILD_TIME: ${BUILD_TIME:-}
+  image: xds-envoy-plane:plane
   hostname: xds-envoy-plane-rls
   restart: always
   extra_hosts:
@@ -21,12 +29,10 @@ x-plane-rls: &plane-rls
     - TZ=Asia/Shanghai
     - WORK_ROOT=/app/xds-envoy-plane
   working_dir: /app/xds-envoy-plane
-  entrypoint: ["make", "serve-rls"]
+  entrypoint: ["/app/xds-envoy-plane/xds-envoy-plane", "-c", "./config/bootstrap-rls.yaml"]
   volumes:
     - ${PWD}/config/bootstrap-rls-docker.yaml:/app/xds-envoy-plane/config/bootstrap-rls.yaml:ro
-    - ${PWD}/Makefile:/app/xds-envoy-plane/Makefile:ro
     - ${PWD}/logs:/app/xds-envoy-plane/logs:rw
-    - ${PWD}/dist:/app/xds-envoy-plane/dist:ro
 
 services:
   xds-envoy-rls-01:

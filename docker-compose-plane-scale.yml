@@ -12,20 +12,26 @@ networks:
 
 services:
   xds-envoy-plane:
-    image: chunhui2001/debian_13.10:go-1.26.5
+    build:
+      context: .
+      dockerfile: docker/envoy-plane/Dockerfile
+      args:
+        APP_NAME: ${APP_NAME:-xds-envoy-plane}
+        GIT_HASH: ${GIT_HASH:-N/a}
+        COMMITER: ${COMMITER:-N/a}
+        BUILD_TIME: ${BUILD_TIME:-}
+    image: xds-envoy-plane:plane
     restart: always
     extra_hosts:
       - "host.docker.internal:host-gateway"
     working_dir: /app/xds-envoy-plane
-    entrypoint: ["make", "serve-plane"]
+    entrypoint: ["/app/xds-envoy-plane/xds-envoy-plane", "-c", "./config/bootstrap-plane.yaml"]
     volumes:
       - ${PWD}/config/bootstrap-plane-docker-scale.yaml:/app/xds-envoy-plane/config/bootstrap-plane.yaml:ro
-      - ${PWD}/Makefile:/app/xds-envoy-plane/Makefile:ro
       - ${PWD}/views:/app/xds-envoy-plane/views:ro
       - ${PWD}/META-INF:/app/xds-envoy-plane/META-INF:ro
       - ${PWD}/logs:/app/xds-envoy-plane/logs:rw
       - ${PWD}/RichMedias:/app/xds-envoy-plane/RichMedias:ro
-      - ${PWD}/dist:/app/xds-envoy-plane/dist:ro
     ports:
       - "18230-18231:8000"
     environment:
