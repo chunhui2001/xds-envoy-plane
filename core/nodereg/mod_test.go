@@ -1,9 +1,13 @@
 package nodereg
 
 import (
+	"context"
+	"net"
 	"strings"
 	"testing"
 	"time"
+
+	"google.golang.org/grpc/peer"
 
 	"xds-envoy-plane/core"
 )
@@ -97,6 +101,60 @@ func TestDropSchemes_RemovesStalePlaneAndGRPC(t *testing.T) {
 		t.Fatalf("append: %s", got)
 	}
 }
+
+func TestAttachPlaneURLs_UsesConnectedLocalIP(t *testing.T) {
+	for _, ip := range []string{"192.168.56.10", "192.168.56.11"} {
+		n := &core.NodeInfo{
+			ConnectedLocalIP: ip,
+			ListenersInside:  "server://192.168.56.10:10000, admin://192.168.56.10:9901",
+			ListenersOutside: "server://192.168.56.10:10000, admin://192.168.56.10:19901",
+		}
+		AttachPlaneURLs(n)
+
+		if !strings.Contains(n.ListenersInside, "plane://"+ip+":8000") {
+			t.Fatalf("plane inside for %s: %s", ip, n.ListenersInside)
+		}
+		if !strings.Contains(n.ListenersInside, "grpc://"+ip+":18100") {
+			t.Fatalf("grpc inside for %s: %s", ip, n.ListenersInside)
+		}
+		if strings.Contains(n.ListenersInside, "ubuntu-x2404") {
+			t.Fatalf("hostname leaked for %s: %s", ip, n.ListenersInside)
+		}
+	}
+}
+
+func TestConnectedLocalIP_FromPeer(t *testing.T) {
+	ctx := peer.NewContext(context.Background(), &peer.Peer{
+		Addr:      &net.TCPAddr{IP: net.ParseIP("192.168.56.20"), Port: 40000},
+		LocalAddr: &net.TCPAddr{IP: net.ParseIP("192.168.56.10"), Port: 18100},
+	})
+	if got := ConnectedLocalIP(ctx); got != "192.168.56.10" {
+		t.Fatalf("ConnectedLocalIP = %q", got)
+	}
+
+	mapped := peer.NewContext(context.Background(), &peer.Peer{
+		LocalAddr: &net.TCPAddr{IP: net.ParseIP("::ffff:192.168.56.11"), Port: 18100},
+	})
+	if got := ConnectedLocalIP(mapped); got != "192.168.56.11" {
+		t.Fatalf("mapped ConnectedLocalIP = %q", got)
+	}
+
+	loopback := peer.NewContext(context.Background(), &peer.Peer{
+		LocalAddr: &net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 18100},
+	})
+	if got := ConnectedLocalIP(loopback); got != "" {
+		t.Fatalf("loopback ConnectedLocalIP = %q", got)
+	}
+
+	if got := ipFromAddr(mappedAddr("[::ffff:192.168.56.10]:18100")); got != "192.168.56.10" {
+		t.Fatalf("bracket mapped = %q", got)
+	}
+}
+
+type mappedAddr string
+
+func (a mappedAddr) Network() string { return "tcp" }
+func (a mappedAddr) String() string  { return string(a) }
 
 func TestAttachPlaneURLs_DropsStaleAndAppends(t *testing.T) {
 	t.Setenv("XDS_PUBLIC_PLANE_PORT", "18231")

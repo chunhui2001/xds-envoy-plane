@@ -4,12 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"google.golang.org/grpc/peer"
 
 	"xds-envoy-plane/core"
 	"xds-envoy-plane/pkg/conf"
@@ -197,16 +200,57 @@ func mergeByID(remote, local []core.NodeInfo) []core.NodeInfo {
 	return out
 }
 
+// ConnectedLocalIP 返回 ADS 连接的本端 IP，也就是 Envoy 实际连上的控制面地址。
+func ConnectedLocalIP(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+
+	p, ok := peer.FromContext(ctx)
+	if !ok || p == nil {
+		return ""
+	}
+
+	return ipFromAddr(p.LocalAddr)
+}
+
+func ipFromAddr(addr net.Addr) string {
+	if addr == nil {
+		return ""
+	}
+
+	host := addr.String()
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	if ip == nil || ip.IsLoopback() || ip.IsUnspecified() {
+		return ""
+	}
+
+	if v4 := ip.To4(); v4 != nil {
+		return v4.String()
+	}
+
+	return ip.String()
+}
+
 // AttachPlaneURLs 丢掉 Envoy metadata 里可能残留的 plane://、grpc://，
 // 再按当前承接 ADS 的进程补上。server://、admin:// 仍用数据面自己的地址。
+// 有连接本端 IP 时用该 IP，否则回退到 hostname。
 func AttachPlaneURLs(n *core.NodeInfo) {
 	if n == nil {
 		return
 	}
 
-	host, err := os.Hostname()
-	if err != nil || strings.TrimSpace(host) == "" {
-		host = n.PlaneID
+	host := strings.TrimSpace(n.ConnectedLocalIP)
+	if host == "" {
+		var err error
+		host, err = os.Hostname()
+		if err != nil || strings.TrimSpace(host) == "" {
+			host = n.PlaneID
+		}
 	}
 
 	planePort, grpcPort := 8000, 18100

@@ -74,7 +74,7 @@ func NewDeltaCallback(streamRequest resource.StreamRequest) *DeltaCallback {
 
 			return nil
 		},
-		StreamDeltaRequestFunc: func(_ context.Context, streamID int64, req *discovery.DeltaDiscoveryRequest) error {
+		StreamDeltaRequestFunc: func(ctx context.Context, streamID int64, req *discovery.DeltaDiscoveryRequest) error {
 			if req.GetErrorDetail() != nil {
 				logx.Infof("StreamDeltaRequest-NACK: streamID=%d, type=%s, node=%s, error=%s",
 					streamID, req.GetTypeUrl(), req.GetNode().GetId(), req.GetErrorDetail().GetMessage())
@@ -96,6 +96,14 @@ func NewDeltaCallback(streamRequest resource.StreamRequest) *DeltaCallback {
 			if conf.Conf != nil {
 				info.PlaneID = conf.Conf.Server.EffectivePlaneID()
 			}
+			info.ConnectedLocalIP = nodereg.ConnectedLocalIP(ctx)
+			if info.ConnectedLocalIP == "" {
+				cb.mu.RLock()
+				if val, exists := cb.streams[NodeID(info.NodeID)]; exists {
+					info.ConnectedLocalIP = val.ConnectedLocalIP
+				}
+				cb.mu.RUnlock()
+			}
 			nodereg.AttachPlaneURLs(info)
 
 			opened := false
@@ -110,6 +118,9 @@ func NewDeltaCallback(streamRequest resource.StreamRequest) *DeltaCallback {
 			} else {
 				val.LastSeen = info.LastSeen
 				val.PlaneID = info.PlaneID
+				if info.ConnectedLocalIP != "" {
+					val.ConnectedLocalIP = info.ConnectedLocalIP
+				}
 				val.ListenersInside = info.ListenersInside
 				val.ListenersOutside = info.ListenersOutside
 				info = val

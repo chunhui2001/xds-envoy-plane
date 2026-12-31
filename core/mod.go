@@ -24,6 +24,7 @@ type NodeInfo struct {
 	LastSeen         time.Time
 	ListenersOutside string
 	ListenersInside  string
+	ConnectedLocalIP string
 }
 
 // ResolveTenant returns tenantID if set, otherwise nodeID.
